@@ -512,6 +512,87 @@
         "free_form": "Mirrored contracts get a pin test; documented role lists match the roles the mod records."
       },
       "date": "2026-11-12"
+    },
+    {
+      "id": "EX12",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 4d8436bf",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-7"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-7 action, pr-review SKILL.md edits",
+        "indicated": "TASK-7 lists no edit to done criterion (h) of Phase 3, which needs per-agent usage a Workflow does not return"
+      },
+      "issue": {
+        "category": "spec-coverage",
+        "why_categorical": "criterion (h) unsatisfiable under -a",
+        "why_free_form": "Phase 3 (h) requires reviewer statistics rows from per-agent usage; a Workflow returns only id and returned, so every -a run would fail (h) by the skill's own rules (spec review finding B2)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "TASK-7 also edits pr-review SKILL.md (h): under -a the mod's workflow rows cover the workflow slots, and without the mod (h) is met for them with no row"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "The skill text already carries the rule; the plan names it so the item matches the shipped prose."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX13",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 4d8436bf",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-7"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-7 action, review-local SKILL.md edits",
+        "indicated": "TASK-7 adds -a to review-local but states no terminal rule for a run whose every issue is REFUTED"
+      },
+      "issue": {
+        "category": "spec-coverage",
+        "why_categorical": "unclearable sentinel on an all-refuted local run",
+        "why_free_form": "Step 5 runs the Phase 4 second run unconditionally, which arms .phase5_pending_local-<label>; with no unrefuted issue no closeout follows to clear it (spec review finding B6)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "TASK-7 also edits review-local SKILL.md Step 4: zero unrefuted issues ends the run with the Phase 5 done line and no second run"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "The rule lives in review-local Step 4 at HEAD; the plan names it so the item matches the shipped prose."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX14",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 4d8436bf",
+      "phase": "post-exec-start",
+      "items": [
+        "SPK-1"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "SPK-1 action, assumption 4",
+        "indicated": "SPK-1 verifies that a Workflow agent Writes its draft file; no assumption covers Bash"
+      },
+      "issue": {
+        "category": "spec-coverage",
+        "why_categorical": "Bash under a Workflow agent unverified by the spike",
+        "why_free_form": "Reviewers record through hpy heredocs and refuters run pytest probes; the spike ran only a Bash echo and a Write, and never asked whether the PreToolUse Bash hooks fire (spec review finding B3)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "SPK-1 records the residual: the Bash path was exercised by the PR 359 -a run and hook firing stays unverified; the spike note carries both"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "The PR 359 -a run supplies the hpy, git and pytest evidence; hook firing stays an open, recorded gap."
+      },
+      "date": "2026-11-25"
     }
   ]
 }
