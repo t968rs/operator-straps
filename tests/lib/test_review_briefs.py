@@ -20,6 +20,7 @@ from _review_ctx import brief_ctx as _ctx  # noqa: E402
 from harness_lib import review_briefs as rb  # noqa: E402
 from harness_lib import review_plan as rp  # noqa: E402
 from harness_lib.config import activate, load_config  # noqa: E402
+from harness_lib.review_adversarial import CodeSlot, RefuteSlot  # noqa: E402
 from harness_lib.review_plan import Lens, PathBucket, ScopeLens  # noqa: E402
 
 _DRIVER = Path("scripts") / "pr_review.py"
@@ -42,6 +43,22 @@ def project(make_project) -> Path:
 def _slot(sid: str, lens: str, paths=("src/a.py",), templates=()) -> rp.Slot:
     """A planned slot with ``lens`` resolved by the planner."""
     return rp.Slot(sid, lens, "opus", tuple(paths), tuple(templates))
+
+
+class TestProbeScope:
+    """A code refuter's pytest probes stay on named files, so one attacker cannot spend the run's wall time on
+    a directory or whole-suite run."""
+
+    def test_code_refuter_probes_name_files_never_a_directory(self, project: Path) -> None:
+        slot = CodeSlot("adv_code_tests", ("tests/test_a.py",))
+        brief = rb.code_refuter_brief(_ctx(project), slot, project / "d.diff", ())
+        rules = brief.split("## Rules", 1)[1].split("## Record", 1)[0]
+        assert "test files or node ids" in rules and "never a directory" in rules
+        assert "full-suite run belongs to the developer" in rules
+
+    def test_findings_refuter_brief_carries_no_probe_scope_rule(self, project: Path) -> None:
+        brief = rb.refuter_brief(_ctx(project), RefuteSlot("adv_refute_runtime", "runtime"))
+        assert "never a directory" not in brief
 
 
 class TestRole:

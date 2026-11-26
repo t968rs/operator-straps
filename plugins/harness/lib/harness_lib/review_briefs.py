@@ -312,6 +312,11 @@ ATTACK_RULE = (
     "(never with the repository root in front). No attack, no finding: style, naming and prose remarks are "
     "out of scope."
 )
+PROBE_SCOPE_RULE = (
+    "A pytest probe names test files or node ids: the scope's own test files, plus the test files that "
+    "import the changed modules (grep for each module name), never a directory or the whole suite. A "
+    "full-suite run belongs to the developer: name it in a strength or finding instead of running it."
+)
 REFUTE_RULE = (
     "For each finding `init` printed, open every `path:line` it cites (read method below) and check the "
     "claim against the code. The verdict is `refuted` only when the cited code does not show the claim; its "
@@ -376,7 +381,7 @@ def code_refuter_brief(ctx: BriefContext, slot: CodeSlot, diff_path: Path, parti
                '"attack": "the failing input, broken call path or failing test"},',)
     lists = (("FINDINGS", example), ("STRENGTHS", ('"one line per strength",',)))
     call = f'record_attacks_draft({key_literal(ctx.pr)}, "{slot.id}", {tail}'
-    rules = [ATTACK_RULE, no_repo_writes_rule(ctx), *SEVERITY_RULES]
+    rules = [ATTACK_RULE, no_repo_writes_rule(ctx), PROBE_SCOPE_RULE, *SEVERITY_RULES]
     parts = [_refuter_header(ctx, "Code refuter brief", slot.id, CODE_REFUTER_ROLE, role_line),
              paths_section(ctx, slot.paths, diff_path, partial),
              "\n".join(["## Rules", ""] + [f"- {rule}" for rule in rules]),
