@@ -1,0 +1,188 @@
+{
+  "schema_ref": "https://github.com/t968rs/operator-straps/plugins/harness/schemas/PR_REVIEW.schema.json",
+  "version": "2.3.0",
+  "pr": "local-0015-pr-review-balancing",
+  "pr_title": "0015-pr-review-balancing",
+  "branch": "0015-pr-review-balancing",
+  "base_branch": "main",
+  "base_sha": "3532c6c3f620a7ac3a74d56b165b0bdf3c718591",
+  "head_sha": "4d8436bf4050e3c71d7f6e1208ace75df0bcc6c9",
+  "review_date": "2026-11-25",
+  "verdict": "READY TO MERGE - 4 of 4 findings resolved, 0 bubbled",
+  "stats": {
+    "additions": 23,
+    "deletions": 1,
+    "files_changed": 2,
+    "source": {
+      "additions": 23,
+      "deletions": 1,
+      "files_changed": 2
+    }
+  },
+  "reviewers": [
+    "tests (sonnet)",
+    "runtime (sonnet)",
+    "overall (opus)"
+  ],
+  "scoped_review_files": [
+    "docs/_scratch/pr_review/local-0015-pr-review-balancing/local-0015-pr-review-balancing_20261126T004756Z/findings/tests.json",
+    "docs/_scratch/pr_review/local-0015-pr-review-balancing/local-0015-pr-review-balancing_20261126T004756Z/findings/runtime.json",
+    "docs/_scratch/pr_review/local-0015-pr-review-balancing/local-0015-pr-review-balancing_20261126T004756Z/findings/overall.json"
+  ],
+  "bubbles": [],
+  "strengths": [
+    "TestProbeScope builds the real code-refuter brief through code_refuter_brief and the shared brief_ctx helper, then checks the Rules section only. A rule moved to another section would fail the test, and no collaborator is stubbed.",
+    "The negative test asserts the findings-refuter brief carries no probe-scope text, which pins the rule to the code refuter, the only role that runs pytest probes.",
+    "Asserted phrases match PROBE_SCOPE_RULE in plugins/harness/lib/harness_lib/review_briefs.py:315-319 and sit on single source lines, so the checks do not depend on line wrapping.",
+    "PROBE_SCOPE_RULE is a module constant placed next to ATTACK_RULE and appended only to the code-refuter rules list, so the findings-refuter and reviewer briefs are unchanged; tests/lib/test_review_briefs.py pins both sides.",
+    "The rule's wording is consistent with no_repo_writes_rule's pytest probe command form (paths are named files or node ids) and states who owns a full-suite run.",
+    "PROBE_SCOPE_RULE is a named module constant next to ATTACK_RULE and REFUTE_RULE, so the wording has one home and tests can reference it.",
+    "test_code_refuter_probes_name_files_never_a_directory slices the brief to the Rules section before asserting, so the check cannot pass on text elsewhere in the brief and fails if the rule is dropped from the rules list.",
+    "The rule hands full-suite runs to the developer instead of forbidding the evidence, matching HARNESS_RULES.md:97 and the baseless and tdd-strapped skills.",
+    "The commit message grounds the change in a measured cost (a 16.5 min refuter against 4 min reviewer lanes on PR 359) and links issue #360."
+  ],
+  "issues": {
+    "critical": [],
+    "important": [
+      {
+        "id": "I1",
+        "name": "Harness behavior changed without a plugin version bump",
+        "file": "plugins/harness/.claude-plugin/plugin.json",
+        "files": [
+          "plugins/harness/.claude-plugin/plugin.json",
+          "docs/RELEASES/v1.1.0.md"
+        ],
+        "lines": "3",
+        "reviewer": "overall",
+        "fix_kind": "mechanical",
+        "summary": "The code-refuter brief text the harness driver writes changes, but plugins/harness/.claude-plugin/plugin.json stays at 0.90.0 (the version #359 already set). The project rule is to bump the changed plugin's version; marketplace installs update by version, so consumers already on 0.90.0 would not receive this fix.",
+        "fix": [
+          "Bump plugins/harness/.claude-plugin/plugin.json `version` to 0.90.1 (patch), update the harness row in docs/RELEASES/v1.1.0.md to 0.90.1, and add a `#<PR> Fix(harness): code-refuter pytest probes name test files or node ids, never a directory or the whole suite` line under Changes."
+        ]
+      },
+      {
+        "id": "I2",
+        "name": "Findings-refuter brief still invites unscoped pytest probes, and the new test pins the gap",
+        "file": "plugins/harness/lib/harness_lib/review_briefs.py",
+        "files": [
+          "plugins/harness/lib/harness_lib/review_briefs.py",
+          "tests/lib/test_review_briefs.py",
+          "plugins/harness/rules/HARNESS_RULES.md"
+        ],
+        "lines": "315-319,342-351,414",
+        "reviewer": "overall",
+        "fix_kind": "judgment",
+        "summary": "refuter_brief (review_briefs.py:414) carries no_repo_writes_rule, which hands every findings refuter the pytest probe form `hpy -m pytest -p no:cacheprovider <paths>` (review_briefs.py:349-351), but PROBE_SCOPE_RULE joins only the code-refuter rules (review_briefs.py:384). A findings refuter checking a 'test would fail' claim can therefore still run a test directory or the whole suite, the same wall-time failure the commit fixes, and it contradicts HARNESS_RULES.md:95 ('Test runs name files or node ids, never a directory. This binds subagent prompts too'). test_findings_refuter_brief_carries_no_probe_scope_rule (tests/lib/test_review_briefs.py:59-61) asserts the absence, so the gap is locked in rather than merely untested.\n\nAlso (overall): no_repo_writes_rule says 'A probe (a script or a pytest run) runs only under `<run>/probes`' (review_briefs.py:348-349), while PROBE_SCOPE_RULE tells the same agent to name 'the scope's own test files, plus the test files that import the changed modules' (review_briefs.py:316-317), which live in the repository's tests tree, not under probes. A literal reader can take 'runs only under probes' as restricting pytest arguments to probe files and drop the scope's own tests, or conclude the two rules conflict.",
+        "fix": [
+          "Fold the file-or-node-id clause into no_repo_writes_rule next to the pytest probe form, so every brief that offers a pytest probe also bounds it; word the scope part so it fits a findings refuter (the test files the cited finding names, plus those importing the cited module), and invert the second test to assert the bound appears in refuter_brief too.",
+          "Add a findings-refuter variant of PROBE_SCOPE_RULE to the rules list in refuter_brief (review_briefs.py:414) and replace the absence assertion with a presence assertion.",
+          "Reword review_briefs.py:348-349 to say what 'under' binds, for example 'A probe script lives under `<probes>`, and every probe (a script or a pytest run) runs with `<probes>` as its working directory; a pytest probe may name repository test files as its arguments.'"
+        ]
+      }
+    ],
+    "minor": [
+      {
+        "id": "M1",
+        "name": "Module docstring omits the new probe-scope rule",
+        "file": "plugins/harness/lib/harness_lib/review_briefs.py",
+        "lines": "12-14,384",
+        "reviewer": "runtime, overall",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "The module docstring (lines 12-14) lists the code_refuter_brief contents as 'scope, attack rule, no-repo-writes rule, record_attacks_draft heredoc'. The brief now also carries PROBE_SCOPE_RULE (line 384), so the docstring no longer matches the composition.\n\nAlso (overall): The module docstring lists the code_refuter_brief parts as 'scope, attack rule, no-repo-writes rule, record_attacks_draft heredoc' (review_briefs.py:12-13); the code now also places PROBE_SCOPE_RULE among its rules (review_briefs.py:384), so the enumerated contract no longer matches.",
+        "fix": [
+          "Add 'probe-scope rule' to the code_refuter_brief list in the module docstring, after the no-repo-writes rule",
+          "Change review_briefs.py:12-13 to read 'scope, attack rule, no-repo-writes rule, probe-scope rule, ``record_attacks_draft`` heredoc'."
+        ]
+      },
+      {
+        "id": "M2",
+        "name": "Module docstring omits refuter briefs",
+        "file": "tests/lib/test_review_briefs.py",
+        "lines": "1-7,48-61",
+        "reviewer": "tests",
+        "fix_kind": "mechanical",
+        "summary": "The module docstring (lines 1-7) scopes the file to reviewer brief composition and the driver split, but the new TestProbeScope class (lines 48-61) exercises code_refuter_brief and refuter_brief, the --adversarial refuter briefs. The prose contract no longer covers everything the file tests.",
+        "fix": [
+          "Extend the module docstring with one sentence saying the file also pins the refuter briefs' probe-scope rule (PROBE_SCOPE_RULE on the code refuter, absent from the findings refuter)."
+        ]
+      }
+    ]
+  },
+  "bubble_up": [],
+  "verification_log": {
+    "dispatch_time": {
+      "pr_metadata_check": {
+        "command": "git rev-parse --verify --quiet HEAD^{commit}; git rev-parse --verify --quiet main^{commit}; git merge-base <base sha> <head sha>; git branch --show-current; git show-ref --verify --quiet refs/heads/HEAD; git rev-list --count <merge base>..<head sha>",
+        "stdout": "4d8436bf4050e3c71d7f6e1208ace75df0bcc6c9\n3532c6c3f620a7ac3a74d56b165b0bdf3c718591\n0015-pr-review-balancing\n1\n",
+        "result": "OK (state=LOCAL; no PR)"
+      },
+      "structural_guards_check": {
+        "applies": false,
+        "command": "",
+        "stdout_tail": "",
+        "result": "SKIPPED (no CICD/test-infra paths in PR)"
+      }
+    },
+    "pre_fix_time": {
+      "current_branch_check": {
+        "command": "git rev-parse --abbrev-ref HEAD",
+        "stdout": "0015-pr-review-balancing",
+        "result": "OK"
+      },
+      "branch_match_check": {
+        "assertion": "CURRENT_BRANCH == headRefName",
+        "current_branch": "0015-pr-review-balancing",
+        "head_ref_name": "0015-pr-review-balancing",
+        "result": "OK (match)"
+      },
+      "clean_tree_check": {
+        "command": "git status --porcelain --untracked-files=all",
+        "stdout": "",
+        "filtered_stdout": "",
+        "exclusions_fixture": ".claude/pr_review_exclusions.json",
+        "result": "OK (empty after exclusions)"
+      },
+      "sha_ancestry_check": {
+        "base_sha": "3532c6c3f620a7ac3a74d56b165b0bdf3c718591",
+        "head_sha": "4d8436bf4050e3c71d7f6e1208ace75df0bcc6c9",
+        "base_ancestor_command": "git merge-base --is-ancestor 3532c6c3f620a7ac3a74d56b165b0bdf3c718591 HEAD",
+        "base_ancestor_exit": 0,
+        "head_ancestor_command": "git merge-base --is-ancestor 4d8436bf4050e3c71d7f6e1208ace75df0bcc6c9 HEAD",
+        "head_ancestor_exit": 0,
+        "result": "OK (both ancestors)"
+      },
+      "base_branch_recorded": {
+        "source": "plan.json meta.base_branch",
+        "value": "main",
+        "result": "OK (recorded; configured base)"
+      }
+    }
+  },
+  "post_review_resolutions": [
+    {
+      "id": "M1",
+      "status": "RESOLVED",
+      "date": "2026-11-25",
+      "evidence": "4d8436bf (working-tree snapshot; developer commits) - Module docstring now lists the probe-scope rule in code_refuter_brief (and the findings probe-scope rule in refuter_brief, added for I2)"
+    },
+    {
+      "id": "M2",
+      "status": "RESOLVED",
+      "date": "2026-11-25",
+      "evidence": "4d8436bf (working-tree snapshot; developer commits) - Module docstring now says the file also pins the refuter briefs' probe scope (PROBE_SCOPE_RULE on the code refuter, FINDINGS_PROBE_SCOPE_RULE on the findings refuter)"
+    },
+    {
+      "id": "I2",
+      "status": "RESOLVED",
+      "date": "2026-11-25",
+      "evidence": "4d8436bf (working-tree snapshot; developer commits) - Added FINDINGS_PROBE_SCOPE_RULE (files or node ids the checked finding cites plus importers, never a directory or the whole suite) to refuter_brief's rules; reworded no_repo_writes_rule so probes run with the probes folder as working directory and may name repository test files; inverted the absence test into a presence test; HARNESS_RULES.md: already states the file-or-node-id rule at line 95, the briefs now match it, so no edit"
+    },
+    {
+      "id": "I1",
+      "status": "RESOLVED",
+      "date": "2026-11-25",
+      "evidence": "4d8436bf (working-tree snapshot; developer commits) - bumped harness plugin.json version 0.90.0 to 0.90.1; updated the harness row in docs/RELEASES/v1.1.0.md to 0.90.1; added a Changes line for the code-refuter pytest probe fix (tagged with the local PR id, no GitHub PR number exists yet)"
+    }
+  ]
+}

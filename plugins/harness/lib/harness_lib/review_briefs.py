@@ -10,10 +10,11 @@ the ``Slot`` predicates; this module only turns it into text. The driver (the pl
 ``REMOVAL_DEFECTS`` from here.
 
 Under ``--adversarial`` the driver also writes ``code_refuter_brief`` (one per ``adv_code*`` slot: scope,
-attack rule, no-repo-writes rule, ``record_attacks_draft`` heredoc) and ``refuter_brief`` (one template per
-``adv_refute_<target>`` slot: ``init`` as the first step, refute rule, no-repo-writes rule,
-``record_refutations_draft`` heredoc). Every command a refuter brief holds carries absolute paths, since a
-workflow agent's Bash has no ``CLAUDE_PLUGIN_ROOT``; each record heredoc embeds ``run_id=``.
+attack rule, no-repo-writes rule, probe-scope rule, ``record_attacks_draft`` heredoc) and ``refuter_brief``
+(one template per ``adv_refute_<target>`` slot: ``init`` as the first step, refute rule, no-repo-writes rule,
+findings probe-scope rule, ``record_refutations_draft`` heredoc). Every command a refuter brief holds carries
+absolute paths, since a workflow agent's Bash has no ``CLAUDE_PLUGIN_ROOT``; each record heredoc embeds
+``run_id=``.
 
 Project values come from ``harness_lib.config.active()`` inside the functions: the review directory
 (``artifacts.reviews``), the test paths (``tests``) and the domain pointers (``review.domain_pointers``).
@@ -317,6 +318,11 @@ PROBE_SCOPE_RULE = (
     "import the changed modules (grep for each module name), never a directory or the whole suite. A "
     "full-suite run belongs to the developer: name it in a strength or finding instead of running it."
 )
+FINDINGS_PROBE_SCOPE_RULE = (
+    "A pytest probe names test files or node ids: the test files the checked finding cites, plus the test "
+    "files that import the cited module (grep for its name), never a directory or the whole suite. A "
+    "full-suite run belongs to the developer: say so in the verdict's evidence instead of running it."
+)
 REFUTE_RULE = (
     "For each finding `init` printed, open every `path:line` it cites (read method below) and check the "
     "claim against the code. The verdict is `refuted` only when the cited code does not show the claim; its "
@@ -345,10 +351,11 @@ def no_repo_writes_rule(ctx: BriefContext) -> str:
     probes = (_run_folder(ctx) / "probes").as_posix()
     return (f"No repository writes: create, edit or delete no file in `{ctx.repo}` through Bash or any "
             f"other tool, and run no git write (add, commit, stash, checkout, reset, restore); the draft "
-            f"file below and probe files under `{probes}` are the only files to write. A probe (a script or "
-            f"a pytest run) runs only under `{probes}`, and a pytest probe passes `-p no:cacheprovider`, so "
-            f"the clean-tree check never sees a stray file. A pytest probe runs as "
-            f"`{hpy_command()} -m pytest -p no:cacheprovider <paths>`.")
+            f"file below and probe files under `{probes}` are the only files to write. A probe script lives "
+            f"under `{probes}`, and every probe (a script or a pytest run) runs with `{probes}` as its "
+            f"working directory; a pytest probe may name repository test files as its arguments. A "
+            f"pytest probe passes `-p no:cacheprovider`, so the clean-tree check never sees a stray file, "
+            f"and runs as `{hpy_command()} -m pytest -p no:cacheprovider <paths>`.")
 
 
 def _refuter_header(ctx: BriefContext, title: str, agent: str, role_name: str, role_line: str) -> str:
@@ -411,7 +418,7 @@ def refuter_brief(ctx: BriefContext, slot: RefuteSlot) -> str:
                 'old value, as the change intends"},', '{"key": "ba9876543210", "verdict": "upheld", '
                 '"evidence": ""},')
     call = f'record_refutations_draft({key_literal(ctx.pr)}, "{slot.id}", "{slot.target}", {tail}'
-    rules = [REFUTE_RULE, _read_method(ctx), no_repo_writes_rule(ctx)]
+    rules = [REFUTE_RULE, _read_method(ctx), no_repo_writes_rule(ctx), FINDINGS_PROBE_SCOPE_RULE]
     parts = [_refuter_header(ctx, "Findings refuter brief", slot.id, REFUTER_ROLE, role_line),
              _init_section(ctx, slot), "\n".join(["## Rules", ""] + [f"- {rule}" for rule in rules]),
              _refuter_record(ctx, slot.id, (("REFUTATIONS", examples),), call)]

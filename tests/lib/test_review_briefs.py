@@ -3,7 +3,9 @@
 The reviewer brief is composed in the library from a ``BriefContext`` and a planned ``Slot``: the role line
 follows the slot's planned kind (bucket, catalog or project lens, OVERALL, roast), the rules carry the
 test-design clause for test paths and the roast voice for the roast slot only. The driver keeps no brief
-composition of its own and compares no slot lens against a hard-coded bucket or lens name.
+composition of its own and compares no slot lens against a hard-coded bucket or lens name. The file also pins
+the ``--adversarial`` refuter briefs' probe scope: ``PROBE_SCOPE_RULE`` on the code refuter and
+``FINDINGS_PROBE_SCOPE_RULE`` on the findings refuter, so every pytest probe names files or node ids.
 """
 from __future__ import annotations
 
@@ -46,8 +48,8 @@ def _slot(sid: str, lens: str, paths=("src/a.py",), templates=()) -> rp.Slot:
 
 
 class TestProbeScope:
-    """A code refuter's pytest probes stay on named files, so one attacker cannot spend the run's wall time on
-    a directory or whole-suite run."""
+    """A refuter's pytest probes stay on named files, so one refuter cannot spend the run's wall time on a
+    directory or whole-suite run."""
 
     def test_code_refuter_probes_name_files_never_a_directory(self, project: Path) -> None:
         slot = CodeSlot("adv_code_tests", ("tests/test_a.py",))
@@ -56,9 +58,12 @@ class TestProbeScope:
         assert "test files or node ids" in rules and "never a directory" in rules
         assert "full-suite run belongs to the developer" in rules
 
-    def test_findings_refuter_brief_carries_no_probe_scope_rule(self, project: Path) -> None:
+    def test_findings_refuter_probes_name_files_never_a_directory(self, project: Path) -> None:
         brief = rb.refuter_brief(_ctx(project), RefuteSlot("adv_refute_runtime", "runtime"))
-        assert "never a directory" not in brief
+        rules = brief.split("## Rules", 1)[1].split("## Record", 1)[0]
+        assert "test files or node ids" in rules and "never a directory" in rules
+        assert "the test files the checked finding cites" in rules
+        assert "full-suite run belongs to the developer" in rules
 
 
 class TestRole:
