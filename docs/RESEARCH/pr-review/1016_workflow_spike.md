@@ -110,3 +110,16 @@ counts Bash, Write and SubagentHandback. The journal (`journal.jsonl`) lists `to
 `["Bash","Write","SubagentHandback"]` per agent.
 
 The `model` value shows the agent frontmatter `model: haiku` was honored.
+
+## 9. Residual: Bash under a Workflow agent (DesignEvolution EX14)
+
+This spike ran a Bash echo and a Write from each probe, with no permission prompt (section 4). It did not run
+the commands the real refuters use: an hpy heredoc record call, read-only git and an hpy pytest probe. The
+PR 359 `-a` capture (run directory `pr359_20261126T000031Z`) exercised that path: the workflow recorded its
+refuter drafts, and the tests code refuter ran pytest probes before recording its attack draft. That run is the
+evidence for the Bash path; it was not a controlled spike.
+
+Still unverified: whether the PreToolUse Bash hooks (the Bash discipline hook among them) fire for Workflow
+agents. Section 7 shows the agent-watcher tool.call hook seeing a Workflow agent's Bash call, which is a
+different hook. A denial of a Bash call has no interactive channel in a Workflow agent, so the expected outcome
+is a refuter whose record call never lands and a `returned: false` entry for recovery; no run has produced one.
