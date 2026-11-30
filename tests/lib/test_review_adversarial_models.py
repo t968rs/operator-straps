@@ -174,6 +174,34 @@ def test_refutation_needs_evidence_when_refuted() -> None:
     _refusal(lambda: rm.Refutation(key="0123456789ab", verdict="maybe", evidence="e"))
 
 
+@pytest.mark.parametrize("evidence", [
+    "the guard already covers it",
+    "see a.py line 3",
+    "/abs/src/a.py:3 is guarded",
+    "C:/elsewhere/a.py:3 is guarded",
+    "src/a.py is guarded",
+])
+def test_refuted_evidence_without_a_repo_relative_path_line_is_refused(evidence: str) -> None:
+    message = _refusal(lambda: rm.Refutation(key="0123456789ab", verdict="refuted", evidence=evidence))
+    assert "path:line" in message
+
+
+@pytest.mark.parametrize("evidence", [
+    "src/a.py:3 is guarded",
+    "`plugins/x/lib/m.py:12-18` handles the empty case",
+    "guarded at (.claude/harness.json:4)",
+    "src\\pkg\\b.py:2 returns early",
+])
+def test_refuted_evidence_citing_a_path_line_is_accepted(evidence: str) -> None:
+    entry = rm.Refutation(key="0123456789ab", verdict="refuted", evidence=evidence)
+    assert (_verdict(entry), entry.evidence) == ("refuted", evidence)
+
+
+def test_upheld_evidence_needs_no_path_line() -> None:
+    entry = rm.Refutation(key="0123456789ab", verdict="upheld", evidence="the finding holds")
+    assert _verdict(entry) == "upheld"
+
+
 def test_record_refutations_writes_the_target_report_digest(run: Path) -> None:
     target = _target(run)
     rm.record_refutations(_PR, "adv_refute_runtime", "runtime", _entries(target, "refuted", "upheld"),

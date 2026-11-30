@@ -3,11 +3,14 @@
 The reviewer brief is composed in the library from a ``BriefContext`` and a planned ``Slot``: the role line
 follows the slot's planned kind (bucket, catalog or project lens, OVERALL, roast), the rules carry the
 test-design clause for test paths and the roast voice for the roast slot only. The driver keeps no brief
-composition of its own and compares no slot lens against a hard-coded bucket or lens name.
+composition of its own and compares no slot lens against a hard-coded bucket or lens name. The file also pins
+the ``--adversarial`` refuter briefs' probe scope: ``PROBE_SCOPE_RULE`` on the code refuter and
+``FINDINGS_PROBE_SCOPE_RULE`` on the findings refuter, so every pytest probe names files or node ids.
 """
 from __future__ import annotations
 
 import ast
+import dataclasses
 import sys
 from pathlib import Path
 from typing import Set
@@ -20,6 +23,7 @@ from _review_ctx import brief_ctx as _ctx  # noqa: E402
 from harness_lib import review_briefs as rb  # noqa: E402
 from harness_lib import review_plan as rp  # noqa: E402
 from harness_lib.config import activate, load_config  # noqa: E402
+from harness_lib.review_adversarial import CodeSlot, RefuteSlot  # noqa: E402
 from harness_lib.review_plan import Lens, PathBucket, ScopeLens  # noqa: E402
 
 _DRIVER = Path("scripts") / "pr_review.py"
@@ -42,6 +46,45 @@ def project(make_project) -> Path:
 def _slot(sid: str, lens: str, paths=("src/a.py",), templates=()) -> rp.Slot:
     """A planned slot with ``lens`` resolved by the planner."""
     return rp.Slot(sid, lens, "opus", tuple(paths), tuple(templates))
+
+
+class TestProbeScope:
+    """A refuter's pytest probes stay on named files, so one refuter cannot spend the run's wall time on a
+    directory or whole-suite run."""
+
+    def test_code_refuter_probes_name_files_never_a_directory(self, project: Path) -> None:
+        slot = CodeSlot("adv_code_tests", ("tests/test_a.py",))
+        brief = rb.code_refuter_brief(_ctx(project), slot, project / "d.diff", ())
+        rules = brief.split("## Rules", 1)[1].split("## Record", 1)[0]
+        assert "test files or node ids" in rules and "never a directory" in rules
+        assert "the scope's own test files" in rules
+        assert "the test files the checked finding cites" not in rules
+        assert "full-suite run belongs to the developer" in rules
+
+    def test_findings_refuter_probes_name_files_never_a_directory(self, project: Path) -> None:
+        brief = rb.refuter_brief(_ctx(project), RefuteSlot("adv_refute_runtime", "runtime"))
+        rules = brief.split("## Rules", 1)[1].split("## Record", 1)[0]
+        assert "test files or node ids" in rules and "never a directory" in rules
+        assert "the test files the checked finding cites" in rules
+        assert "full-suite run belongs to the developer" in rules
+
+    def test_off_head_briefs_forbid_probes(self, project: Path) -> None:
+        """Off the PR head a probe would run against the wrong tree, so both refuter briefs swap the probe
+        scope rules for the no-probes rule; at the head they keep the scope rules."""
+        code_slot = CodeSlot("adv_code_tests", ("tests/test_a.py",))
+        refute_slot = RefuteSlot("adv_refute_runtime", "runtime")
+        off = dataclasses.replace(_ctx(project), at_head=False)
+        for ctx, expect_probes in ((_ctx(project), True), (off, False)):
+            for brief in (rb.code_refuter_brief(ctx, code_slot, project / "d.diff", ()),
+                          rb.refuter_brief(ctx, refute_slot)):
+                rules = brief.split("## Rules", 1)[1].split("## Record", 1)[0]
+                assert ("test files or node ids" in rules) is expect_probes
+                assert ("No probes: the working tree is not the PR head" in rules) is not expect_probes
+                assert ("run no script or pytest" in rules) is not expect_probes
+                assert ("using git show for the head content" in rules) is not expect_probes
+                assert ("-m pytest" in rules) is expect_probes
+                assert ("probe files under" in brief) is expect_probes
+                assert "as its working directory" not in rules
 
 
 class TestRole:

@@ -30,7 +30,8 @@ Every subcommand but ``capture`` works on the run that ``<artifacts.scratch>/<KE
     beside the reviewer briefs, and the Workflow script is copied into the run directory (the Workflow tool
     reads a ``scriptPath`` only under the working directory, so an ``-a`` capture runs in the session's
     own project, with no ``--repo`` pointing elsewhere). The status line is followed by
-    ``scriptPath=<abs copy>`` and ``args=<one-line JSON>`` (one Workflow call) instead of the dispatch rows.
+    ``scriptPath=<abs copy>`` and ``args=<one-line JSON>`` (one Workflow call) instead of the dispatch rows;
+    the same JSON is written to ``workflow_args.json`` beside the copy, where a recovery reads its entry.
     Without ``-a`` nothing of this is written.
 ``init --pr N --agent adv_refute_<t> --run-id ID``
     A findings refuter's first step. Refuses a run id that is not ``current`` and a target that has not
@@ -86,13 +87,21 @@ Every subcommand but ``capture`` works on the run that ``<artifacts.scratch>/<KE
     id ``refuted``; a developer ``refute`` / ``unrefute`` counts as Phase 5 begun.
 ``refute --pr N ID --evidence TEXT``
     Close one issue of the built review as ``REFUTED`` (a developer overrule, any phase after build, with or
-    without ``-a``); refused for an unknown or already closed id. Prints the id, tier, name and
-    ``file:lines``; the phase stays (``done`` stays ``done``); under ``-a`` the id joins ``refuted_ids``.
+    without ``-a``); refused for an unknown or already closed id, for an id a planned fixer of the run
+    bubbled or recorded fixed (closeout settles it), and, inside an open Phase 5 pass, for an id assigned to a
+    planned fixer that has no fix report yet. Prints the id, tier, name and ``file:lines``; the phase
+    stays (``done`` stays ``done``); under ``-a`` the id joins ``refuted_ids``.
 ``unrefute --pr N ID (--bubble --classification C --reason R | --fix [--reason R])``
     Overrule a refutation (latest status ``REFUTED``, else refused): ``--fix`` appends ``NOT_RESOLVED``
-    (default evidence ``refutation overruled``) so the next ``waves`` plans it, and ``done`` moves to
-    ``fix``; ``--bubble`` appends ``BUBBLED`` and bubbles the id as ``bubble`` does (phase ``fix-plan``).
-    Clears the issue's ``refuted`` key in ``draft.json``; under ``-a`` the id joins ``unrefuted_ids``.
+    (default evidence ``refutation overruled``) so the next ``waves`` plans it; ``--bubble`` appends
+    ``BUBBLED`` and bubbles the id as ``bubble`` does. Inside an open Phase 5 pass the phase stays as it is
+    (``fix-plan`` / ``fix``) for ``--fix`` or becomes ``fix-plan`` for ``--bubble``; otherwise (``done``, or
+    before Phase 5) it becomes ``consolidate`` and ``next: Phase 4 second run, then waves --ids <ID>``
+    prints for ``--fix``, ``next: surface the bubble (Phase 5 Step 5); a fix-as-directed answer takes the
+    Phase 4 second run, then waves --ids <ID>`` for ``--bubble``. Clears the issue's
+    ``refuted`` key in ``draft.json``; under ``-a`` the id joins ``unrefuted_ids``.
+    Both overrules refuse while the governing review schema (a pinned copy first) lacks ``REFUTED``,
+    ``BUBBLED`` or ``NOT_RESOLVED``, naming the file.
 ``bubble --pr N ID --classification C --reason R``
     Bubble one issue for the developer and recompute the verdict. An id whose latest resolution is
     ``NOT_RESOLVED`` also gains a ``BUBBLED`` resolution; a ``REFUTED`` id is refused, naming ``unrefute``.
@@ -137,9 +146,10 @@ Every review write is validated in process (schema, pending rule, issue counts),
 run through the real schema hook, which also clears the Phase 5 sentinel. Every failure, an argument error
 included, exits 1 with one ``problem: ...`` line per defect on stderr. Each successful subcommand records
 the run's position in ``plan.json`` ``phase``: ``review`` (capture, fold before build), ``consolidate``
-(merge, amend, build, fold after build outside an open pass), ``fix-plan`` (bubble, unrefute --bubble),
-``fix`` (waves; closeout with problems or undispositioned ids; unrefute --fix from ``done``; fold after build
-inside an open pass keeps ``fix-plan`` / ``fix``), ``done`` (closeout with every issue id dispositioned).
+(merge, amend, build, fold after build or unrefute outside an open pass), ``fix-plan`` (bubble, unrefute
+--bubble inside an open pass), ``fix`` (waves; closeout with problems or undispositioned ids; fold after build
+or unrefute --fix inside an open pass keeps ``fix-plan`` / ``fix``), ``done`` (closeout with every issue id
+dispositioned).
 ``init`` and ``refute`` leave the phase as it is.
 
 Project and paths: ``--repo`` names the project (default: the git top level of the working directory); its
@@ -775,17 +785,22 @@ def stage_workflow_script(run: Path) -> Path:
     return staged
 
 
+WORKFLOW_ARGS = "workflow_args.json"
+
+
 def workflow_lines(run: Path, key: RunKey, run_id: str, scope: Scope, refuters: ra.RefuterPlan,
                    script: Path) -> List[str]:
-    """The Workflow row: ``scriptPath=<abs>`` (``script``, the staged copy) and ``args=<one-line JSON>``."""
+    """The Workflow row: ``scriptPath=<abs>`` (``script``, the staged copy) and ``args=<one-line JSON>``.
+    The same JSON goes to ``WORKFLOW_ARGS`` beside the script, where a recovery reads its entry."""
     def prompt(agent: str, role: str) -> str:
         return agent_prompt(agent, role, run_id, key, run / "briefs" / f"{agent}.md")
 
     reviewers = [{"id": s.id, "model": s.model, "prompt": prompt(s.id, "reviewer")} for s in scope.slots]
     prompts = {s.id: prompt(s.id, CODE_REFUTER_ROLE) for s in refuters.code}
     prompts.update({s.id: prompt(s.id, REFUTER_ROLE) for s in refuters.refute})
-    args = ra.workflow_args(str(key), run_id, reviewers, refuters, prompts)
-    return [f"scriptPath={script.resolve().as_posix()}", f"args={json.dumps(args)}"]
+    args = json.dumps(ra.workflow_args(str(key), run_id, reviewers, refuters, prompts))
+    _write_text(script.with_name(WORKFLOW_ARGS), args)
+    return [f"scriptPath={script.resolve().as_posix()}", f"args={args}"]
 
 
 def capture_lines(run: Path, key: RunKey, plan: Mapping[str, object], scope: Scope,
@@ -995,23 +1010,26 @@ def _cmd_merge(repo: Path, args: argparse.Namespace) -> int:
     return 0
 
 
-def _amend_one(issues: List[Dict[str, object]], kind: str, value: str) -> Tuple[List[Dict[str, object]], str]:
+def _amend_one(issues: List[Dict[str, object]], kind: str,
+               value: str) -> Tuple[List[Dict[str, object]], str, List[str]]:
     """Apply one ``regrade`` (``I3=minor`` moves the severity; ``I3=mechanical`` sets the fix kind in
-    place) or ``merge`` (``I3+I7``) operation; return issues and a note."""
+    place) or ``merge`` (``I3+I7``) operation; return issues, a result line and the merge notes (a mixed
+    group's dropped refutations, ``rmg.merge_ids_noted``; none for a regrade)."""
     if kind == "regrade":
         issue_id, _, severity = value.partition("=")
         kind_value = severity.strip().lower()
         if kind_value in rmg.FIX_KINDS:
             out = rmg.set_fix_kind(issues, issue_id.strip(), kind_value)
-            return out, f"{issue_id.strip()} -> {kind_value}"
+            return out, f"{issue_id.strip()} -> {kind_value}", []
         before = {str(i["id"]) for i in issues}
         out = rmg.regrade(issues, issue_id.strip(), severity.strip())
         new = sorted({str(i["id"]) for i in out} - before)
-        return out, f"{issue_id.strip()} -> {', '.join(new)}"
+        return out, f"{issue_id.strip()} -> {', '.join(new)}", []
     ids = [i.strip() for i in value.split("+") if i.strip()]
     if len(ids) < 2:
         raise CaptureError([f"--merge {value!r} needs KEEP+DROP[+DROP...]"])
-    return rmg.merge_ids(issues, ids[0], ids[1:]), f"{'+'.join(ids[1:])} folded into {ids[0]}"
+    merged, notes = rmg.merge_ids_noted(issues, ids[0], ids[1:])
+    return merged, f"{'+'.join(ids[1:])} folded into {ids[0]}", notes
 
 
 def _cmd_amend(repo: Path, args: argparse.Namespace) -> int:
@@ -1023,14 +1041,21 @@ def _cmd_amend(repo: Path, args: argparse.Namespace) -> int:
     if not args.ops:
         raise CaptureError(["amend needs at least one --regrade or --merge"])
     issues = list(draft["issues"])  # type: ignore[call-overload]
+    printed: List[str] = []
     for kind, value in args.ops:
-        issues, note = _amend_one(issues, kind, value)
-        draft.setdefault("amend", []).append({"op": kind, "value": value, "result": note})  # type: ignore[union-attr]
+        issues, result, notes = _amend_one(issues, kind, value)
+        entry: Dict[str, object] = {"op": kind, "value": value, "result": result}
+        if notes:
+            entry["notes"] = notes
+        draft.setdefault("amend", []).append(entry)  # type: ignore[union-attr]
+        printed.extend(notes)
     draft["issues"] = issues
     _write_json(path, draft)
     save_plan(run, plan, "consolidate")
     print(issue_table(issues, len(draft.get("strengths") or []),  # type: ignore[arg-type]
                       bool(plan.get("adversarial"))))
+    if printed:
+        print("\n".join(f"note: {n}" for n in printed))
     return 0
 
 
@@ -2380,15 +2405,81 @@ def fixer_bubbled_problem(issue_id: str, shown: str) -> str:
             f"{shown} unchanged")
 
 
+def counted_fixes(reports: Sequence[rm.FixReport], parts: Mapping[str, Mapping[str, object]]) -> Set[str]:
+    """Ids a planned fixer whose parts assign it that id recorded as fixed (``counted_bubbles``'s rule)."""
+    return {e.id for r in reports for e in r.fixed if e.id in parts.get(r.fixer, {})}
+
+
+def fixer_fixed_problem(issue_id: str, shown: str) -> str:
+    """The refusal of ``refute`` for an id a planned fixer of the run recorded as fixed: the fix sits in the
+    tree, and only closeout settles it."""
+    return (f"{issue_id}: a planned fixer of this run recorded it fixed; refute refused (the fix is in the "
+            f"tree); settle it with closeout --closed {issue_id}=\"rationale\", or with closeout, which "
+            f"resolves a fix it accepts; {shown} unchanged")
+
+
+def inflight_fixers(reports: Sequence[rm.FixReport], parts: Mapping[str, Mapping[str, object]],
+                    issue_id: str) -> List[str]:
+    """Planned fixers whose parts assign them ``issue_id`` and that have no fix report yet."""
+    reported = {r.fixer for r in reports}
+    return sorted(f for f, owned in parts.items() if issue_id in owned and f not in reported)
+
+
+def fixer_inflight_problem(issue_id: str, fixers: Sequence[str], shown: str) -> str:
+    """The refusal of ``refute`` for an id an open pass assigned to a fixer that has not recorded: its later
+    ``fixed`` entry would be dropped for a ``REFUTED`` id with no problem line."""
+    return (f"{issue_id}: planned for {', '.join(fixers)}, which has not recorded yet; refute refused "
+            f"(its fix would go unresolved); let the fixer record, then settle it with closeout or "
+            f"closeout --closed {issue_id}=\"rationale\"; {shown} unchanged")
+
+
+def closed_refusal(doc: Mapping[str, object], issue_id: str, shown: str) -> Optional[str]:
+    """``apply_refute``'s refusal for an id whose latest status already closes it, else None."""
+    if issue_id not in closed_ids(doc):
+        return None
+    latest = [str(r.get("status")) for r in doc.get("post_review_resolutions") or []  # type: ignore[union-attr]
+              if str(r.get("id")) == issue_id][-1]
+    return f"refute refused; {issue_id} is already closed ({latest}); {shown} unchanged"
+
+
+def overrule_schema_refusal(command: str) -> None:
+    """Raise, as ``capture -a`` does, when the governing (possibly pinned) review schema lacks any of
+    ``REFUTED``, ``BUBBLED`` or ``NOT_RESOLVED`` (the statuses the overrules write); the problem names
+    ``command`` (``refute`` / ``unrefute``) as what the schema must be updated before."""
+    problem = ra.schema_problem(schema_path(rmg.SCHEMA_NAME, active()), command)
+    if problem:
+        raise CaptureError([f"{problem}; {command} refused"])
+
+
+def refute_refusals(run: Path, phase: str, doc: Mapping[str, object], issue_id: str,
+                    shown: str) -> List[str]:
+    """Why ``refute`` refuses ``issue_id``: already refuted or closed, a planned fixer of the run bubbled or
+    fixed it (waves count either as done and closeout replays it), or, inside an open pass, a fixer assigned
+    it has not recorded yet."""
+    if issue_id in ra.refuted_now(doc):
+        return [ra.refuted_problem(issue_id, shown)]
+    closed = closed_refusal(doc, issue_id, shown)
+    if closed:
+        return [closed]
+    reports, parts = rm.load_fix_reports(run / "fixes"), fixer_parts(run)
+    if issue_id in counted_bubbles(reports, parts):
+        return [fixer_bubbled_problem(issue_id, shown)]
+    if issue_id in counted_fixes(reports, parts):
+        return [fixer_fixed_problem(issue_id, shown)]
+    pending = inflight_fixers(reports, parts, issue_id) if phase in OPEN_PASS_PHASES else []
+    return [fixer_inflight_problem(issue_id, pending, shown)] if pending else []
+
+
 def _cmd_refute(repo: Path, args: argparse.Namespace) -> int:
     """Run ``refute``: close one built-review issue as ``REFUTED`` (a developer overrule). The phase stays, so
-    plan.json is never written, a hook problem included. An id a planned fixer of the run bubbled is refused
-    (``fixer_bubbled_problem``), so a later ``unrefute --fix`` keeps the id open."""
-    run, _, path, doc, issue = _overrule_target(repo, args, "refuting")
-    if args.id in ra.refuted_now(doc):
-        raise CaptureError([ra.refuted_problem(args.id, _rel(repo, path))])
-    if args.id in counted_bubbles(rm.load_fix_reports(run / "fixes"), fixer_parts(run)):
-        raise CaptureError([fixer_bubbled_problem(args.id, _rel(repo, path))])
+    plan.json is never written, a hook problem included. An id a planned fixer of the run bubbled or fixed
+    is refused, and so is one an open pass assigned to a fixer that has not recorded (``refute_refusals``), so
+    a later ``unrefute --fix`` keeps the id open and no fix in the tree goes unresolved."""
+    overrule_schema_refusal("refute")
+    run, plan, path, doc, issue = _overrule_target(repo, args, "refuting")
+    refused = refute_refusals(run, str(plan.get("phase") or ""), doc, args.id, _rel(repo, path))
+    if refused:
+        raise CaptureError(refused)
     try:
         out = review_edit.apply_refute(doc, args.id, args.evidence, date.today().isoformat())
     except ValueError as exc:
@@ -2424,18 +2515,40 @@ def unrefuted_review(doc: Mapping[str, object], args: argparse.Namespace, mode: 
     return ra.with_overrule(with_bubble(out, bubble) if bubble else out, unrefuted=[args.id])
 
 
+def unrefuted_phase(phase: str, mode: str) -> str:
+    """The phase ``unrefute`` saves: inside an open Phase 5 pass ``fix-plan`` (``bubble``) or the pass's own
+    phase (``fix``); otherwise (``done``, or before Phase 5) ``consolidate``, since no pass is open and the
+    sentinel is not armed, so Phase 5 starts again at the second run (as ``folded_phase``)."""
+    if phase in OPEN_PASS_PHASES:
+        return "fix-plan" if mode == "bubble" else phase
+    return "consolidate"
+
+
+def unrefute_next_line(issue_id: str, mode: str) -> str:
+    """The ``next:`` line ``unrefute`` prints outside an open pass: ``fix`` goes to the second run and the
+    waves; ``bubble`` surfaces the bubble first, since only a fix-as-directed answer needs a fixer."""
+    waves = f"Phase 4 second run, then waves --ids {issue_id}"
+    if mode == "bubble":
+        return f"next: surface the bubble (Phase 5 Step 5); a fix-as-directed answer takes the {waves}"
+    return f"next: {waves}"
+
+
 def _cmd_unrefute(repo: Path, args: argparse.Namespace) -> int:
-    """Run ``unrefute``: reopen a ``REFUTED`` issue for the waves (``--fix``; ``done`` moves to ``fix``) or
-    bubble it (``--bubble``; phase ``fix-plan``, as ``bubble``); the draft forgets the refutation. The review
-    is written before the hook runs, so a hook problem still saves the new phase, then raises."""
+    """Run ``unrefute``: reopen a ``REFUTED`` issue for the waves (``--fix``) or bubble it (``--bubble``); the
+    phase is ``unrefuted_phase``, and outside an open pass an ``unrefute_next_line`` follows. The draft
+    forgets the refutation. The review is written before the hook runs, so a hook problem still saves the new
+    phase, then raises."""
+    overrule_schema_refusal("unrefute")
     mode = unrefute_mode(args)
     run, plan, path, doc, issue = _overrule_target(repo, args, "unrefuting")
     out = unrefuted_review(doc, args, mode, _rel(repo, path))
     problems = commit_review(repo, path, out)
     clear_draft_refuted(run, args.id)
-    phase = str(plan.get("phase") or "")
-    save_plan(run, plan, "fix-plan" if mode == "bubble" else ("fix" if phase == "done" else phase))
+    phase = unrefuted_phase(str(plan.get("phase") or ""), mode)
+    save_plan(run, plan, phase)
     print(overrule_line(f"unrefuted ({mode})", issue, out))
+    if phase not in OPEN_PASS_PHASES:
+        print(unrefute_next_line(args.id, mode))
     if problems:
         raise CaptureError(problems)
     return 0

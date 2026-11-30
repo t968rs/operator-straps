@@ -52,3 +52,23 @@ def test_pending_bubbles_skip_ids_the_review_already_holds(tmp_path: Path) -> No
         post_review_resolutions=[{"id": "I4", "status": "CLOSED_NO_ACTION"}],
     )
     assert [b.id for _, b in pending_bubbles(doc, tmp_path)] == ["I5"]
+
+
+def test_pending_bubbles_list_a_fixer_bubble_of_a_reopened_id(tmp_path: Path) -> None:
+    """A refuted id reopened by ``unrefute --fix`` (latest NOT_RESOLVED) that a fixer bubbles again is
+    pending, even though its earlier bubble_up entry names it."""
+    _write_report(tmp_path, "fixer_a", [_bubble("M1")])
+    doc = _doc(
+        bubble_up=[{"id": "M1", "classification": "out_of_scope", "reason": "refuted"}],
+        post_review_resolutions=[{"id": "M1", "status": "REFUTED"}, {"id": "M1", "status": "NOT_RESOLVED"}],
+    )
+    assert [b.id for _, b in pending_bubbles(doc, tmp_path)] == ["M1"]
+
+
+def test_pending_bubbles_hide_a_bubble_up_id_that_was_never_reopened(tmp_path: Path) -> None:
+    _write_report(tmp_path, "fixer_a", [_bubble("M1")])
+    doc = _doc(
+        bubble_up=[{"id": "M1", "classification": "out_of_scope", "reason": "refuted"}],
+        post_review_resolutions=[{"id": "M1", "status": "REFUTED"}],
+    )
+    assert pending_bubbles(doc, tmp_path) == []

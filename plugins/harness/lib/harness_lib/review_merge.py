@@ -190,21 +190,17 @@ def _summary(records: Sequence[_Record]) -> str:
     return "\n\n".join(parts)
 
 
-def _combine(records: Sequence[_Record], shaped: Optional[int] = None) -> _Record:
-    """One record from ``records``; the first supplies the name and primary file, the best rank wins.
-
-    With ``shaped``, only the first ``shaped`` records (the upheld ones of a mixed group) supply the rank,
-    summary, attacks and fix kind; files, lines, fixes and reviewers union over every record.
-    """
-    first, shape = records[0], records[:shaped or len(records)]
+def _combine(records: Sequence[_Record]) -> _Record:
+    """One record from ``records``; the first supplies the name and primary file, the best rank wins."""
+    first = records[0]
     others = _union(f for r in records for f in (r.file, *r.also))
     fixes = _union(f for r in records for f in r.fix)
     return _Record(
-        min(r.rank for r in shape), first.name, _summary(shape), fixes,
+        min(r.rank for r in records), first.name, _summary(records), fixes,
         first.file, tuple(f for f in others if f != first.file),
         _merge_ranges(rng for r in records if r.file == first.file for rng in r.ranges),
-        _union(s for r in records for s in r.slots), any(r.judgment for r in shape),
-        _union(a for r in shape for a in r.attacks),
+        _union(s for r in records for s in r.slots), any(r.judgment for r in records),
+        _union(a for r in records for a in r.attacks),
     )
 
 
@@ -534,25 +530,44 @@ def set_fix_kind(issues: Sequence[Issue], issue_id: str, fix_kind: str) -> List[
     return out
 
 
-def _folded(merged: Sequence[Issue], keep: str) -> Issue:
-    """``merged`` (keep first) combined into one issue under ``keep``, upheld issues (no ``refuted`` key)
-    ordered first and shaping it; ``refuted`` kept only when every issue carries it."""
+def _dropped_note(keep: str, issue: Issue) -> str:
+    """Merge note for a refuted ``issue`` a mixed group leaves out of ``keep``: its evidence."""
+    source = f"{issue['id']} ({issue.get('reviewer', '')}) {issue['name']}"
+    return f"{keep}: refuted {source} dropped: {issue['refuted']}"
+
+
+def _folded(merged: Sequence[Issue], keep: str) -> Tuple[Issue, List[str]]:
+    """``merged`` (keep first) combined into one issue under ``keep``, plus a note per dropped issue.
+
+    With any upheld issue (no ``refuted`` key) only the upheld ones combine and each refuted one leaves
+    a ``_dropped_note``; with none, every issue combines and ``refuted`` joins their distinct evidence.
+    """
     upheld = [i for i in merged if "refuted" not in i]
     refuted = [i for i in merged if "refuted" in i]
-    records = [_Record.of_issue(i) for i in [*upheld, *refuted]]
-    combined = _combine(records, len(upheld) or None)
+    combined = _combine([_Record.of_issue(i) for i in upheld or refuted])
     out = replace(combined, rank=_RANK[_tier(keep)]).issue(keep)
     if not upheld:
         out["refuted"] = "\n\n".join(_union(str(i["refuted"]) for i in refuted))
-    return out
+        return out, []
+    return out, [_dropped_note(keep, i) for i in refuted]
 
 
 def merge_ids(issues: Sequence[Issue], keep: str, drop: Sequence[str]) -> List[Issue]:
-    """Issues with each ``drop`` id folded into ``keep`` (fixes, files, lines, reviewers, fix kind).
+    """``merge_ids_noted`` without its notes."""
+    return merge_ids_noted(issues, keep, drop)[0]
 
-    In a mixed group (some issues carry ``refuted``) the upheld issues supply the name, primary file,
-    summary and fix kind; files, lines, fixes and reviewers union over every issue; the id stays ``keep``.
-    The refuted issues' evidence is dropped in a mixed group (the merged issue is upheld).
+
+def merge_ids_noted(issues: Sequence[Issue], keep: str,
+                    drop: Sequence[str]) -> Tuple[List[Issue], List[str]]:
+    """Issues with each ``drop`` id folded into ``keep`` (fixes, files, lines, reviewers, fix kind), and
+    the merge notes of the fold.
+
+    A mixed group (some issues carry ``refuted``) is built from its upheld issues only, as
+    ``merge_adversarial`` builds one: they supply the name, files, lines, summary, fixes, reviewers and fix
+    kind; each refuted issue contributes only its evidence, as one
+    ``<keep>: refuted <id> (<reviewers>) <name> dropped: <evidence>`` note. The id stays ``keep``, and the
+    merged issue is upheld, so a refuted ``keep`` must sit at the highest upheld tier; ``ValueError``
+    (regrade first) otherwise. A group whose every issue is refuted combines all of them and leaves no note.
     """
     if not drop or keep in drop:
         raise ValueError("merge needs at least one id to drop, and keep must not be dropped")
@@ -561,8 +576,12 @@ def merge_ids(issues: Sequence[Issue], keep: str, drop: Sequence[str]) -> List[I
     dropped = [_find(out, d) for d in drop]
     if any(_RANK[_tier(d)] < _RANK[_tier(keep)] for d in drop):
         raise ValueError(f"cannot fold a higher-severity issue into {keep}; regrade first")
-    out[out.index(kept)] = _folded([kept, *dropped], keep)
-    return [i for i in out if i["id"] not in drop]
+    # A refuted keep must not lend its tier to upheld content: the merged issue is upheld.
+    upheld = [i for i in [kept, *dropped] if "refuted" not in i]
+    if upheld and min(_RANK[_tier(str(i["id"]))] for i in upheld) != _RANK[_tier(keep)]:
+        raise ValueError(f"{keep} is refuted and outranks the upheld issues; regrade first")
+    out[out.index(kept)], notes = _folded([kept, *dropped], keep)
+    return [i for i in out if i["id"] not in drop], notes
 
 
 def refuted_resolutions(issues: Sequence[Issue], date: str) -> List[Dict[str, str]]:

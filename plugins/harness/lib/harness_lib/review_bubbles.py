@@ -20,7 +20,9 @@ def fixer_bubbles(run: Path) -> List[Tuple[str, rm.FixBubble]]:
 
 
 def pending_bubbles(doc: Mapping[str, object], run: Path) -> List[Tuple[str, rm.FixBubble]]:
-    """Fixer bubbles whose id is not closed and in neither the review's ``bubbles`` nor its ``bubble_up``."""
+    """Fixer bubbles whose id is not closed and in neither the review's ``bubbles`` nor its ``bubble_up``;
+    a ``bubble_up`` id reopened since (latest resolution ``NOT_RESOLVED``) counts as unknown again."""
     known = {str(b) for b in doc.get("bubbles") or []} | closed_ids(doc)  # type: ignore[union-attr]
-    known |= {str(b["id"]) for b in doc.get("bubble_up") or []}  # type: ignore[union-attr, index]
+    reopened = rmg.reopened_ids(doc.get("post_review_resolutions") or [])  # type: ignore[arg-type]
+    known |= {str(b["id"]) for b in doc.get("bubble_up") or []} - reopened  # type: ignore[union-attr, index]
     return [(fixer, b) for fixer, b in fixer_bubbles(run) if b.id not in known]

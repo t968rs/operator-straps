@@ -34,8 +34,9 @@ or dropping an existing one; the latest entry per id is the one ``review_merge.c
 ``resolve_all`` is the idempotent batch: it skips an entry whose id already has a latest resolution of the
 same status, so re-running one proposal adds no duplicate history.
 
-Issue ids and dispositions move together: ``regrade_issue`` renames the id in ``bubbles``, ``bubble_up`` and
-``post_review_resolutions`` too, ``merge_issue_ids`` refuses to drop an id that carries a disposition (or
+Issue ids and dispositions move together: ``regrade_issue`` renames the id in ``bubbles``, ``bubble_up``,
+``post_review_resolutions`` and the ``refuted_ids`` / ``unrefuted_ids`` of ``verification_log`` ``adversarial_check``
+too, ``merge_issue_ids`` refuses to drop an id that carries a disposition (or
 to fold into a ``keep`` id already closed or bubbled), and ``add_issue`` numbers past every id an issue or a
 disposition still names, so a new issue never inherits an existing disposition. An id freed by a regrade or a
 merge names nothing afterwards and can be issued again.
@@ -56,7 +57,8 @@ from harness_lib.validation.id_handling import REOPENED_STATUS
 Doc = Dict[str, object]
 
 KNOWN_VERSIONS = (rmg.SCHEMA_VERSION,)
-RESOLUTION_STATUSES = ("RESOLVED", "DOWNGRADED_TO_MINOR", "DOWNGRADED_TO_IMPORTANT", "CLOSED_NO_ACTION")
+# The ``resolve`` vocabulary; ``REFUTED`` comes only from ``apply_refute``, undone by ``apply_unrefute``.
+RESOLUTION_STATUSES =("RESOLVED", "DOWNGRADED_TO_MINOR", "DOWNGRADED_TO_IMPORTANT", "CLOSED_NO_ACTION")
 BUBBLE_CLASSIFICATIONS = ("architectural_ambiguity", "out_of_scope", "needs_follow_up", "fixer_failed")
 VERIFICATION_PHASES = ("skipped", "dispatch_time", "pre_fix_time")
 _SHA = re.compile(r"^(?:[0-9a-f]{7,40}|[0-9a-f]{64})$")
@@ -351,13 +353,27 @@ def _renamed_dispositions(doc: Mapping[str, object], old: str, new: str) -> Dict
     return out
 
 
+def _renamed_check(doc: Doc, old: str, new: str) -> Doc:
+    """``doc`` (modified in place) with ``old`` renamed to ``new`` in the ``refuted_ids`` and
+    ``unrefuted_ids`` of ``verification_log.dispatch_time.adversarial_check``; no check, no change."""
+    log = doc.get("verification_log")
+    dispatch = log.get("dispatch_time") if isinstance(log, dict) else None
+    check = dispatch.get("adversarial_check") if isinstance(dispatch, dict) else None
+    if isinstance(check, dict):
+        for name in ("refuted_ids", "unrefuted_ids"):
+            if name in check:
+                check[name] = [new if str(i) == old else i for i in check[name] or []]
+    return doc
+
+
 def regrade_issue(doc: Mapping[str, object], issue_id: str, severity: str) -> Doc:
     """``issue_id`` moved to ``severity`` under a new id (``review_merge.regrade``); its ``bubbles``,
-    ``bubble_up`` and ``post_review_resolutions`` entries follow it to the new id."""
+    ``bubble_up`` and ``post_review_resolutions`` entries and its place in the ``adversarial_check`` id lists
+    follow it to the new id."""
     before = set(_issue_ids(doc))
     out = _with_issues(doc, rmg.regrade(_flat_issues(doc), issue_id, severity))
     new_id = next(i for i in _issue_ids(out) if i not in before)
-    return _with(out, **_renamed_dispositions(out, issue_id, new_id))
+    return _renamed_check(_with(out, **_renamed_dispositions(out, issue_id, new_id)), issue_id, new_id)
 
 
 def merge_issue_ids(doc: Mapping[str, object], keep: str, drop: Sequence[str]) -> Doc:
@@ -433,9 +449,12 @@ def resolve(doc: Mapping[str, object], issue_id: str, status: str, evidence: str
     """A ``post_review_resolutions`` entry for ``issue_id`` (date default: today), always appended.
 
     Earlier entries for the id stay as history; the latest one decides the verdict. Every status needs
-    non-blank evidence; for ``CLOSED_NO_ACTION`` it is the rationale.
+    non-blank evidence; for ``CLOSED_NO_ACTION`` it is the rationale. An id whose latest status is
+    ``REFUTED`` is refused: the refutation is overruled through ``apply_unrefute`` first.
     """
     _require_issue(doc, issue_id)
+    if _latest_status(doc, issue_id) == "REFUTED":
+        raise ValueError(f"resolve refused; {issue_id} latest status is REFUTED (run unrefute first)")
     if status not in RESOLUTION_STATUSES:
         raise ValueError(f"status must be one of {', '.join(RESOLUTION_STATUSES)}")
     if not evidence.strip():

@@ -56,6 +56,7 @@ _RUN_ID_SHAPE = "pr<N>_<yyyymmddTHHMMSSZ> or local-<label>_<yyyymmddTHHMMSSZ>"
 ISSUE_ID = r"^[CIM]\d+$"
 LINES = r"^\d+(-\d+)?(,\s*\d+(-\d+)?)*$"
 _DRIVE = re.compile(r"^[A-Za-z]:")
+_EVIDENCE_CITE = re.compile(r"(?<![\w./\\:-])(?:[\w.-]+[/\\])*[\w.-]*\w\.[A-Za-z0-9]+:\d+(?:-\d+)?(?!\d)")
 _MODEL_CONFIG = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
 _M = TypeVar("_M", bound=BaseModel)
 
@@ -352,9 +353,11 @@ class Refutation(BaseModel):
 
     @model_validator(mode="after")
     def _refuted_has_evidence(self) -> Refutation:
-        """A refuted verdict needs non-blank evidence."""
-        if self.verdict is RefutationVerdict.refuted and not self.evidence:
-            raise ValueError(f"refutation {self.key}: a refuted verdict needs evidence")
+        """A refuted verdict needs evidence citing at least one repo-relative ``path:line`` (or
+        ``path:start-end``); whether the file exists at the PR head is not checked."""
+        if self.verdict is RefutationVerdict.refuted and not _EVIDENCE_CITE.search(self.evidence):
+            raise ValueError(f"refutation {self.key}: a refuted verdict needs evidence citing a "
+                             f"repo-relative path:line (path/to/file.ext:12 or :12-18)")
         return self
 
 

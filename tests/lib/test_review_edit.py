@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Optional
 
 import pytest
 
@@ -225,6 +225,43 @@ def test_regrade_carries_dispositions(doc: Dict[str, object]) -> None:
     assert [i["id"] for i in added["issues"]["minor"]] == ["M1", "M2"]  # type: ignore[index]
 
 
+def _adv_issue(issue_id: str) -> Dict[str, object]:
+    return {"id": issue_id, "name": f"n {issue_id}", "file": "src/a.py", "reviewer": "runtime",
+            "fix_kind": "mechanical", "summary": f"s {issue_id}", "fix": ["f"]}
+
+
+def _adv_doc(check: Optional[Dict[str, object]]) -> Dict[str, object]:
+    """C1 closed as REFUTED and I1 reopened; ``check``, when given, is ``dispatch_time.adversarial_check``."""
+    dispatch: Dict[str, object] = {"pr_metadata_check": {"result": "OK (state=OPEN)"}}
+    if check is not None:
+        dispatch["adversarial_check"] = check
+    return {"verdict": "NOT READY TO MERGE - important: I1",
+            "issues": {"critical": [_adv_issue("C1")], "important": [_adv_issue("I1")], "minor": []},
+            "bubbles": [], "bubble_up": [],
+            "post_review_resolutions": [
+                {"id": "C1", "status": "REFUTED", "date": "2026-11-12", "evidence": "guarded at :2"},
+                {"id": "I1", "status": "REFUTED", "date": "2026-11-12", "evidence": "guarded at :5"},
+                {"id": "I1", "status": "NOT_RESOLVED", "date": "2026-11-12", "evidence": "overruled"}],
+            "verification_log": {"dispatch_time": dispatch}}
+
+
+def test_regrade_issue_renames_the_id_in_adversarial_check() -> None:
+    check = {"applies": True, "counts": {"refuted": 2}, "result": "OK", "refuted_ids": ["C1"],
+             "unrefuted_ids": ["I1"]}
+    out = red.regrade_issue(red.regrade_issue(_adv_doc(check), "C1", "minor"), "I1", "minor")
+    assert [i["id"] for i in out["issues"]["minor"]] == ["M1", "M2"]  # type: ignore[index]
+    assert [e["id"] for e in out["post_review_resolutions"]] == ["M1", "M2", "M2"]  # type: ignore[union-attr]
+    renamed = out["verification_log"]["dispatch_time"]["adversarial_check"]  # type: ignore[index]
+    assert renamed == {**check, "refuted_ids": ["M1"], "unrefuted_ids": ["M2"]}
+
+
+def test_regrade_issue_leaves_a_review_without_adversarial_check_untouched() -> None:
+    doc = _adv_doc(None)
+    out = red.regrade_issue(doc, "C1", "minor")
+    assert out["verification_log"] == doc["verification_log"]
+    assert "adversarial_check" not in out["verification_log"]["dispatch_time"]  # type: ignore[index]
+
+
 def test_merge_refuses_dispositioned_drop(doc: Dict[str, object]) -> None:
     out = red.resolve(doc, "M2", "RESOLVED", "done", "2026-10-02")
     with pytest.raises(ValueError, match="M2 carries a resolution or bubble"):
@@ -307,6 +344,23 @@ def test_resolve_all_clears_closed_bubbles(doc: Dict[str, object]) -> None:
     closed = red.resolve_all(out, entries, _SHA)
     assert closed["bubbles"] == ["M2"]
     assert [b["id"] for b in closed["bubble_up"]] == ["M1"]  # type: ignore[union-attr]
+
+
+def test_resolve_refuses_a_latest_refuted_id(doc: Dict[str, object]) -> None:
+    refuted = red.apply_refute(doc, "M1", "guarded at :3", "2026-10-02")
+    with pytest.raises(ValueError, match="M1 latest status is REFUTED .*unrefute"):
+        red.resolve(refuted, "M1", "RESOLVED", "fixed", "2026-10-03")
+    overruled = red.apply_unrefute(refuted, "M1", "fix", "not guarded", "2026-10-03")
+    out = red.resolve(overruled, "M1", "RESOLVED", "fixed", "2026-10-03")
+    assert out["post_review_resolutions"][-1]["status"] == "RESOLVED"  # type: ignore[index]
+
+
+def test_resolve_all_refuses_a_latest_refuted_id(doc: Dict[str, object]) -> None:
+    refuted = red.apply_refute(doc, "M1", "guarded at :3", "2026-10-02")
+    entries = [{"id": "M2", "status": "RESOLVED", "evidence": "re-exported", "date": "2026-10-03"},
+               {"id": "M1", "status": "RESOLVED", "evidence": "typo fixed", "date": "2026-10-03"}]
+    with pytest.raises(ValueError, match="entry 2 \\(M1\\).*unrefute"):
+        red.resolve_all(refuted, entries, _SHA)
 
 
 def test_recompute_holds_ready_while_pre_fix_pending(doc: Dict[str, object]) -> None:

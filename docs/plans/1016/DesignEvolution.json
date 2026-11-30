@@ -512,6 +512,444 @@
         "free_form": "Mirrored contracts get a pin test; documented role lists match the roles the mod records."
       },
       "date": "2026-11-12"
+    },
+    {
+      "id": "EX12",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 4d8436bf",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-7"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-7 action, pr-review SKILL.md edits",
+        "indicated": "TASK-7 lists no edit to done criterion (h) of Phase 3, which needs per-agent usage a Workflow does not return"
+      },
+      "issue": {
+        "category": "spec-coverage",
+        "why_categorical": "criterion (h) unsatisfiable under -a",
+        "why_free_form": "Phase 3 (h) requires reviewer statistics rows from per-agent usage; a Workflow returns only id and returned, so every -a run would fail (h) by the skill's own rules (spec review finding B2)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "TASK-7 also edits pr-review SKILL.md (h): under -a the mod's workflow rows cover the workflow slots, and without the mod (h) is met for them with no row"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "The skill text already carries the rule; the plan names it so the item matches the shipped prose."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX13",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 4d8436bf",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-7"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-7 action, review-local SKILL.md edits",
+        "indicated": "TASK-7 adds -a to review-local but states no terminal rule for a run whose every issue is REFUTED"
+      },
+      "issue": {
+        "category": "spec-coverage",
+        "why_categorical": "unclearable sentinel on an all-refuted local run",
+        "why_free_form": "Step 5 runs the Phase 4 second run unconditionally, which arms .phase5_pending_local-<label>; with no unrefuted issue no closeout follows to clear it (spec review finding B6)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "TASK-7 also edits review-local SKILL.md Step 4: zero unrefuted issues ends the run with the Phase 5 done line and no second run"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "The rule lives in review-local Step 4 at HEAD; the plan names it so the item matches the shipped prose."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX14",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 4d8436bf",
+      "phase": "post-exec-start",
+      "items": [
+        "SPK-1"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "SPK-1 action, assumption 4",
+        "indicated": "SPK-1 verifies that a Workflow agent Writes its draft file; no assumption covers Bash"
+      },
+      "issue": {
+        "category": "spec-coverage",
+        "why_categorical": "Bash under a Workflow agent unverified by the spike",
+        "why_free_form": "Reviewers record through hpy heredocs and refuters run pytest probes; the spike ran only a Bash echo and a Write, and never asked whether the PreToolUse Bash hooks fire (spec review finding B3)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "SPK-1 records the residual: the Bash path was exercised by the PR 359 -a run and hook firing stays unverified; the spike note carries both"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "The PR 359 -a run supplies the hpy, git and pytest evidence; hook firing stays an open, recorded gap."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX15",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 174baaf0 and fixed on the 0015 branch",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-5",
+        "TASK-7"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-5 action, unrefute --fix",
+        "indicated": "unrefute --fix moves phase done -> fix; unrefute --bubble always saves fix-plan"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "done -> fix is an open pass the sentinel does not guard",
+        "why_free_form": "closeout clears the sentinel at done; fix and fix-plan mean the second run is skipped, so fold after an unrefute from done printed 'Phase 5 pass open: no second run' (finding A3)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "unrefute outside an open pass saves consolidate and prints the second-run next line; inside an open pass --fix keeps the phase and --bubble saves fix-plan"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "Phase 5 re-enters at the second run, which re-arms the sentinel (pr-review Rule 6)."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX16",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 174baaf0 and fixed on the 0015 branch",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-5"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-5 action, refute and bubble refusals",
+        "indicated": "refute refuses a REFUTED or fixer-bubbled id; pending_bubbles treats every bubble_up id as known"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "two fixer paths left unguarded",
+        "why_free_form": "A fixer's fixed entry for an id later refuted is dropped by closeout with no problem line, and a later unrefute --fix plans no fixer (A5); a reopened id's new fixer bubble stays hidden by its old bubble_up entry (A1); refute and unrefute ran no schema check against a pinned schema (C15)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "refute also refuses a fixer-fixed id; pending_bubbles subtracts reopened ids; refute and unrefute name a pinned schema without the new statuses"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "Refusals and listings follow the latest-status rule the rest of the driver uses."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX17",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 174baaf0 and fixed on the 0015 branch",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-5",
+        "TASK-7"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-5 action, Workflow row; formats entry",
+        "indicated": "capture prints the Workflow row; recovery reads the printed args; the format example shows the plugin-root script path"
+      },
+      "issue": {
+        "category": "spec-coverage",
+        "why_categorical": "recovery after compaction impossible; format example stale",
+        "why_free_form": "The args went to stdout only, so after compaction the only exit was a fresh capture (B4); the staged copy (#285) replaced the plugin-root path the plan still shows (B1)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "capture -a writes <run>/workflow_args.json; the recovery step and the formats example follow"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "The args file and the staged path are what capture writes and prints."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX18",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 174baaf0 and fixed on the 0015 branch",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-5"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-5 action, refuter briefs",
+        "indicated": "both refuter briefs always carry a probe-scope rule"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "a probe on the wrong tree can refute a real finding",
+        "why_free_form": "With the working tree not at the PR head a pytest probe runs another tree, and a passing probe is cited as the code handling the case (B5)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "off the PR head both briefs carry NO_PROBES_RULE in place of the probe-scope rule"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "Off the head the briefs forbid probes and ask for a reproduction by reading."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX19",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 174baaf0 and fixed on the 0015 branch",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-4"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-4 action, merge_ids and regrade",
+        "indicated": "merge_ids of a mixed group keeps the refuted keep's tier; regrade leaves adversarial_check ids"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "a minor finding promoted into an open critical; dangling ids",
+        "why_free_form": "amend --merge C1+M3 (C1 refuted, M3 upheld) built an open critical holding minor content and flipped the verdict (B7); regrade left refuted_ids naming a retired id (C8)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "merge_ids refuses with 'regrade first'; regrade_issue renames the ids in adversarial_check"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "A refuted keep must sit at the highest upheld tier, and ids follow a regrade everywhere they appear."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX20",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 174baaf0 and fixed on the 0015 branch",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-6",
+        "TASK-3"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-6 and TASK-3 planned tests",
+        "indicated": "the workflow script has text-level tests only; the adversarial_check result strings are pinned by prefix"
+      },
+      "issue": {
+        "category": "spec-coverage",
+        "why_categorical": "script logic and result strings unpinned",
+        "why_free_form": "The model option, the guidance fold, the problem-reply and null-stage skips, and the orphan and repeat rows were untested JS logic (B9, C16); result was asserted with startswith (C10)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "a model-option text check, a node stub-harness test (skipped without node) and exact result strings"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "Each behavior has a test that fails when the behavior is mutated."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX21",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 174baaf0 and fixed on the 0015 branch",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-7"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-7 action, doc citations",
+        "indicated": "schemas/README.md :40 and :283 status prose; a Model floor row"
+      },
+      "issue": {
+        "category": "spec-coverage",
+        "why_categorical": "wrong doc cites",
+        "why_free_form": ":283 is the verification_log shape contract, not status prose; Model floor is a section (C12)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "README :40 status prose and the verification_log shape contract; a refuter line in the Model floor section"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "The citations match the shipped files."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX22",
+      "discovered_by": "pr-review of PR 361 (run pr361_20261130T153744Z), fixed in Phase 5",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-5",
+        "TASK-7"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-5 action, unrefute next line",
+        "indicated": "unrefute --fix and --bubble outside an open pass both print 'next: Phase 4 second run, then waves --ids <ID>'"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "the next line plans a fixer for a bubbled id",
+        "why_free_form": "After unrefute --bubble the printed step led to waves --ids on an id just handed to the developer, which _selected does not hold back (PR 361 review I3)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "--fix keeps the second-run/waves line; --bubble prints 'next: surface the bubble (Phase 5 Step 5); a fix-as-directed answer takes the Phase 4 second run, then waves --ids <ID>'"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "pr-review Rule 6 re-enters a --bubble overrule at Step 5, the bubble pause."
+      },
+      "date": "2026-11-30"
+    },
+    {
+      "id": "EX23",
+      "discovered_by": "pr-review of PR 361 (run pr361_20261130T153744Z), fixed in Phase 5",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-5",
+        "TASK-6"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-5 refute refusals and refuter briefs; TASK-6 workflow run test",
+        "indicated": "refute refuses only ids a planned fixer recorded fixed or bubbled; probes run with <probes> as working directory; the stub harness catches a throwing stage"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "three gaps left by the spec-review fixes",
+        "why_free_form": "A refute between waves and the fixer's record still orphaned the fix (I2); the working-directory rule needed cd chains the Bash discipline denies (I1); the throwing-agent test passed only through the stub's catch (I5) (PR 361 review)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "refute refuses an in-flight fixer's id inside an open pass; pytest probes name absolute test paths, none off the head; dispatch() catches a rejected agent()"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "Each guard sits where the behavior lives: the refusal in the driver, the catch in the script, a probe form the agent's own rules allow."
+      },
+      "date": "2026-11-30"
+    },
+    {
+      "id": "EX24",
+      "discovered_by": "spec-review findings B8, C1, C6, C7 folded into PR 361 (adhoc_1), fixed in Phase 5 wave 2",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-3"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-3 action, classification table",
+        "indicated": "NNNN/** follows the plan numbered NNNN"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "mutable plan files classed frozen",
+        "why_free_form": "Receipts, DesignEvolution.json and live.js are written after a freeze, yet they were classed frozen and left out of the code refuter's plans scope (spec review C1; PR 361 M10)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "only NNNN/tests/** and NNNN/registry_entries.json follow the plan's state; other NNNN/ paths are unfrozen"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "Frozen matches what a freeze seals: the plan JSON, <id>/tests/** and registry_entries.json."
+      },
+      "date": "2026-11-30"
+    },
+    {
+      "id": "EX25",
+      "discovered_by": "spec-review findings B8, C1, C6, C7 folded into PR 361 (adhoc_1), fixed in Phase 5 wave 2",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-4",
+        "TASK-5"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-4 action, amend --merge mixed group",
+        "indicated": "files, lines, fixes and reviewers union over every merged issue"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "amend and merge built a mixed group differently",
+        "why_free_form": "amend --merge unioned files, fixes and credit over refuted issues and dropped their evidence silently, while merge_adversarial builds from upheld findings with a note (spec review C7; PR 361 M12)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "a mixed group is built from its upheld issues; each dropped refutation is a note amend prints and logs"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "One rule for both paths, the spec's upheld-only reading."
+      },
+      "date": "2026-11-30"
+    },
+    {
+      "id": "EX26",
+      "discovered_by": "spec-review findings B8, C1, C6, C7 folded into PR 361 (adhoc_1), fixed in Phase 5 wave 2",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-1"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-1 action, review_edit resolve",
+        "indicated": "RESOLUTION_STATUSES excludes the adversarial statuses; resolve reads no latest status"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "resolve could append over a refutation",
+        "why_free_form": "A hand review_edit.py resolve or a pr-team resolve_all appended RESOLVED over a latest REFUTED id, bypassing unrefute (spec review C6; PR 361 M11)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "resolve and resolve_all refuse a latest-REFUTED id naming unrefute; the constant is labeled the resolve vocabulary"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "Every writer that closes an id refuses a refuted one and names unrefute, as closeout does."
+      },
+      "date": "2026-11-30"
+    },
+    {
+      "id": "EX27",
+      "discovered_by": "spec-review findings B8, C1, C6, C7 folded into PR 361 (adhoc_1), fixed in Phase 5 wave 2",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-2"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-2 action, Refutation model; decisions",
+        "indicated": "a refuted verdict needs non-blank evidence; no decision on severity gating"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "refuted closure rested on shape-checked text",
+        "why_free_form": "A refuted critical closed at build on any non-blank evidence, and the plan recorded no decision on whether severity gates that closure (spec review B8; PR 361 I6)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "refuted evidence must cite a path:line token; D15 chooses no severity gate"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "The refuter contract already asks for the path:line opened; the model now enforces it, and D15 records the gating decision."
+      },
+      "date": "2026-11-30"
     }
   ]
 }

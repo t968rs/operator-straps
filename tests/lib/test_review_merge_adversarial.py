@@ -1,7 +1,8 @@
 """``review_merge`` and ``review_edit`` under ``--adversarial``: the REFUTED (closing), BUBBLED and
 NOT_RESOLVED (non-closing) statuses, the Layer 2 exemption, ``merge_findings_traced``, ``merge_adversarial``,
 the ``refuted`` key on a draft issue (``refuted_resolutions``, ``strip_refuted``, ``merge_ids``,
-``review_document``) and the developer overrule (``issue_info``, ``apply_refute``, ``apply_unrefute``)."""
+``merge_ids_noted``, ``review_document``) and the developer overrule (``issue_info``, ``apply_refute``,
+``apply_unrefute``)."""
 from __future__ import annotations
 
 import copy
@@ -270,6 +271,44 @@ def test_merge_ids_mixed_group_takes_its_shape_from_upheld_issues() -> None:
     assert issue["id"] == "M1" and issue["name"] == "Typo in message", issue
     assert str(issue["summary"]).startswith("The message misspells"), issue["summary"]
     assert "refuted" not in issue
+
+
+def test_merge_ids_mixed_group_matches_merge_adversarial_and_notes_the_evidence() -> None:
+    wrong = _finding("Wrong guard", "3", summary="The guard is wrong.", also=["docs/x.md"], fix=["g"])
+    typo = _finding("Typo in message", "4", summary="The message misspells received.")
+    runtime, overall = _report("runtime", wrong), _report("overall", typo)
+    refutations = {"runtime": _refute(runtime, "refuted"), "overall": _refute(overall, "upheld")}
+    built, _ = rmg.merge_adversarial([runtime, overall], refutations)
+    evidence = _evidence(runtime.findings[0])
+    issues = [_issue("M1", refuted=evidence, name="Wrong guard", summary="The guard is wrong.", lines="3",
+                     files=["src/a.py", "docs/x.md"], fix=["g"]),
+              _issue("M2", name="Typo in message", summary="The message misspells received.", lines="4",
+                     reviewer="overall")]
+    merged, notes = rmg.merge_ids_noted(issues, "M1", ["M2"])
+    assert merged == built and rmg.merge_ids(issues, "M1", ["M2"]) == built
+    assert notes == [f"M1: refuted M1 (runtime) Wrong guard dropped: {evidence}"]
+
+
+def test_merge_ids_noted_leaves_no_note_when_every_issue_is_refuted() -> None:
+    merged, notes = rmg.merge_ids_noted([_issue("M1", refuted="a"), _issue("M2", refuted="b")], "M1", ["M2"])
+    assert merged[0].get("refuted") == "a\n\nb" and notes == []
+
+
+@pytest.mark.parametrize("keep, drop", [("C1", "M3"), ("I1", "M3")])
+def test_merge_ids_refuses_a_refuted_keep_above_the_upheld_tier(keep: str, drop: str) -> None:
+    issues = [_issue(keep, refuted="src/a.py:3 is guarded"), _issue(drop)]
+    with pytest.raises(ValueError, match="is refuted and outranks the upheld issues"):
+        rmg.merge_ids(issues, keep, [drop])
+
+
+def test_merge_ids_merges_a_refuted_keep_at_the_upheld_tier() -> None:
+    merged = rmg.merge_ids([_issue("I1", refuted="e1"), _issue("I2")], "I1", ["I2"])
+    assert [i["id"] for i in merged] == ["I1"] and "refuted" not in merged[0]
+
+
+def test_merge_ids_lets_an_upheld_keep_absorb_a_lower_refuted_drop() -> None:
+    merged = rmg.merge_ids([_issue("C1"), _issue("M3", refuted="e3")], "C1", ["M3"])
+    assert [i["id"] for i in merged] == ["C1"] and "refuted" not in merged[0]
 
 
 def _meta() -> Dict[str, object]:

@@ -52,8 +52,8 @@ roots and registry (`tests.*`), the structural guard suites and brief pointers (
 | `merge [--force]` | 3 | Merges the slot reports, then the folded sources, into `draft.json`, assigns ids, prints the issue table and merge candidates; an unregistered `findings/*.json` is a problem. Under `-a` the code refuters' reports join the merge, every refute slot needs `refutations/<target>.json` matching the target's current report (else `refutation stale: rerun adv_refute_<target>`, and no draft is written), an issue whose every finding was refuted carries `refuted`, the table gains a `refuted` / `upheld` column and a mixed group's refuted findings print as `note:` lines |
 | `amend [--regrade I3=minor\|I3=mechanical ...] [--merge I3+I7 ...]` | 3 | Applies severity regrades (`I3=minor` moves the severity), fix-kind regrades (`I3=mechanical` or `I3=judgment` sets the fix kind in place) and merges to the draft, logs them, reprints the table |
 | `build [--replace] [--waive-head-ancestry]` | 3 | Runs the Phase 4 first run, writes `<reviews>/<NNNN>_<slug>.json` with `pre_fix_time` inserted, records `build_head`. `--waive-head-ancestry` accepts a first run whose only STOP is a head-ancestry desync (Phase 4 waiver). A draft issue carrying `refuted` becomes a `REFUTED` resolution and a `refuted: <id> (<evidence first line>)` line; under `-a` `build` first repeats merge's refutation check, then completes `adversarial_check` (build-time counts and `refuted_ids`) |
-| `refute ID --evidence TEXT` | 5 | Developer overrule: closes one built-review issue as `REFUTED`, any time after `build` (Phase 4 first run passed), with or without `-a`; refused for an unknown id or one whose latest status already closes it; the phase stays (`done` stays `done`); under `-a` the id joins `adversarial_check.refuted_ids` |
-| `unrefute ID (--bubble --classification C --reason R \| --fix [--reason R])` | 5 | Developer overrule of a refutation (latest status `REFUTED`, else refused; Phase 4 first run passed): `--fix` appends `NOT_RESOLVED` (default evidence `refutation overruled`) so the next `waves` plans the id, and `done` moves to `fix`; `--bubble` appends `BUBBLED` and bubbles the id as `bubble` does (phase `fix-plan`). Clears the id's `refuted` mark in `draft.json`; under `-a` the id joins `adversarial_check.unrefuted_ids` |
+| `refute ID --evidence TEXT` | 5 | Developer overrule: closes one built-review issue as `REFUTED`, any time after `build` (Phase 4 first run passed), with or without `-a`; refused for an unknown id, one whose latest status already closes it, or one a planned fixer of the run bubbled or recorded fixed (closeout settles those), and, inside an open Phase 5 pass, one assigned to a planned fixer that has not recorded yet; the phase stays (`done` stays `done`); under `-a` the id joins `adversarial_check.refuted_ids` |
+| `unrefute ID (--bubble --classification C --reason R \| --fix [--reason R])` | 5 | Developer overrule of a refutation (latest status `REFUTED`, else refused; Phase 4 first run passed): `--fix` appends `NOT_RESOLVED` (default evidence `refutation overruled`) so the next `waves` plans the id; `--bubble` appends `BUBBLED` and bubbles the id as `bubble` does. Inside an open Phase 5 pass the phase stays as it is (`fix-plan` / `fix`) for `--fix` or becomes `fix-plan` for `--bubble`; otherwise (`done`, or before Phase 5) it becomes `consolidate` and the command prints `next: Phase 4 second run, then waves --ids <ID>` (`--fix`) or `next: surface the bubble (Phase 5 Step 5); a fix-as-directed answer takes the Phase 4 second run, then waves --ids <ID>` (`--bubble`). Clears the id's `refuted` mark in `draft.json`; under `-a` the id joins `adversarial_check.unrefuted_ids` |
 | `bubble ID --classification C --reason R` | 5 | Adds a bubble, recomputes the verdict. An id whose latest status is `NOT_RESOLVED` also gains a `BUBBLED` resolution; a `REFUTED` id is refused, naming `unrefute` |
 | `bubbles` | 5 | Prints fixer bubbles not yet in the review (read-only) |
 | `waves [--ids I3,M2]` | 5 | Plans fix waves, writes fixer briefs, prints `agent=harness:pr-fixer model=<m>` rows per wave; a `REFUTED` id never gets a fixer, and naming one in `--ids` is refused, naming `unrefute` |
@@ -61,11 +61,12 @@ roots and registry (`tests.*`), the structural guard suites and brief pointers (
 | `closeout --resolved I5="what changed"` | 5 | Resolves a fix in the tree that no accepted fixer entry records (developer-directed work, or a fixer edit closeout rejected); one of the issue's files must have changed since `build_head` |
 
 Each successful subcommand writes the run's position to `plan.json` `phase`: `review` (capture, fold before
-build), `consolidate` (merge, amend, build, fold after build outside an open Phase 5 pass), `fix-plan` (bubble,
-`unrefute --bubble`), `fix` (waves; closeout with problems or undispositioned ids; `unrefute --fix` from `done`),
-`done` (closeout with every issue id dispositioned). `init` and `refute` leave the phase as it is.
-A fold after build inside an open pass keeps `fix-plan` / `fix`, so only `bubble`, `waves` and `unrefute` (as
-listed) open a pass.
+build), `consolidate` (merge, amend, build, and a fold after build or an `unrefute` outside an open Phase 5
+pass), `fix-plan` (bubble; `unrefute --bubble` inside an open pass), `fix` (waves; closeout with problems or
+undispositioned ids), `done` (closeout with every issue id dispositioned). `init` and `refute` leave the phase as
+it is. A fold after build or an `unrefute --fix` inside an open pass keeps `fix-plan` / `fix`, so only `bubble`
+and `waves` open a pass; after `done`, both a fold and an `unrefute --fix` send Phase 5 back to the second run,
+while an `unrefute --bubble` surfaces the bubble first (only a fix-as-directed answer takes the second run).
 
 Every failure exits 1 with one `problem: ...` line per defect on stderr. An exit 1 is a STOP unless the step below
 names the recovery. Every write to the review JSON goes through one writer that validates against
@@ -150,7 +151,12 @@ PR head checked out (see Check 2).
 **Before running `capture` with `-a`:** an `-a` run is dispatched by the `Workflow` tool, and no script can see
 the session's tools. When the session has no `Workflow` tool, print
 `problem: -a needs the Workflow tool, which this session does not have; rerun without -a or in a session that has it`
-and do not run `capture`. Capture copies the Workflow script into the run directory because the Workflow tool reads
+and run no `capture -a`. Its entries never go out as `Agent` calls in place of the Workflow: the Phase 2 recovery
+dispatch is only for an entry a Workflow run reported `returned: false`. Stop at the problem line and ask: a
+capture without `-a` is a different review, with no refuter and no `REFUTED` issue, so it runs only on a yes
+given after the developer has seen the problem line. A fallback written into the request ("if `-a` is a
+problem, do the normal review") was given before the developer knew why `-a` cannot run, and it is not that
+yes. Capture copies the Workflow script into the run directory because the Workflow tool reads
 a `scriptPath` only under the session's working directory or an added directory, so run an `-a` capture from the
 session's own checkout, with no `--repo` pointing elsewhere.
 
@@ -269,13 +275,26 @@ findings refuter whose target is not in `args`, and `"repeat": true` on a findin
 entry already covers (the script never runs it). A `problem:` reply counts as not returned.
 
 **Recovery** of an entry with `returned: false` (an `orphan: true` or `repeat: true` entry is not recovered, since the
-script never ran it): dispatch it as a plain `Agent` call with that entry's `agentType`, `model` and `prompt` from the printed `args`, verbatim; when
+script never ran it): dispatch it as a plain `Agent` call with that entry's `agentType`, `model` and `prompt`
+from the run's `workflow_args.json` (written by capture beside the staged script; the same JSON as the printed
+`args=`, and still on disk after the capture output has left the context), verbatim; when
 the session set `args.guidance`, append a final line `Developer guidance: <text>`, runs of whitespace folded
 to one space, as the script does. Reviewer or code refuter first, and only after it returns, its findings
 refuter (a refuter whose target has not recorded fails fast: its `init` exits 1 with
 `reviewer <slot> has not recorded`). Run every recovery before `merge`; `merge` refuses a refute slot without
 refutations, and one whose target re-recorded after it (`refutation stale: rerun adv_refute_<target>`):
 re-dispatch that refuter entry, then rerun `merge`.
+
+A Workflow call that errors, is cancelled or returns no list has no per-entry result: treat every entry as
+`returned: false` and run `merge`, whose problems name what is missing (reviewer and code-refuter reports
+first, then refutations), recover exactly those entries as above and rerun `merge` until it passes. Or, before
+any recovery dispatch, resume it with
+`Workflow(scriptPath=<the printed path>, resumeFromRunId=<the run id the errored call reported>)` (the run id
+the errored call's result or completion notification names, not the task id the launching call returned), then
+run `merge` as above; once an `Agent` recovery has run, do not resume, since a resumed run can re-run a
+reviewer whose re-record makes its findings refuter's report stale. No slot's refutation is ever waived:
+when an entry cannot be recovered, the exit is a fresh `capture -a`, or a capture without `-a` (`refute` and
+`unrefute` need a built review, so they cannot stand in for a missing refuter).
 
 ### Model floor (reviewer dispatch)
 
@@ -489,7 +508,9 @@ The review JSON is the source of truth, written only by `build`; the chat summar
 
    Operations run in the order given: merge candidates and regrade severity first, then set the fix kind on the
    resulting id, since a merge with a `judgment` issue makes the kept issue `judgment` and a severity regrade
-   renumbers the id.
+   renumbers the id. One exception: a merge whose kept id is refuted and outranks every upheld member is
+   refused (`<keep> is refuted and outranks the upheld issues; regrade first`); regrade the kept id first (a
+   separate `amend --regrade`, since the regrade renumbers it), then merge under the new id.
 
    `amend` logs each operation in the draft and reprints the table; `merge` refuses to overwrite an amended draft
    without `--force`. Once `build` has written the review, `merge` and `amend` both refuse (a draft change would
@@ -1048,25 +1069,35 @@ re-plans a split issue for its missing parts only and a rejected issue whole. A 
 problem of an id stops once that id ends a closeout `RESOLVED` or `CLOSED_NO_ACTION` by any path, the same
 closeout included; a rejected bubble, `--closed`, `--deferred` or `--resolved` problem stays until its cause is
 gone (re-dispatch the fixer, or drop the flag). `waves --ids` (which re-plans the named ids whole) is for bubble
-answers. A `--resolved` id whose latest status is `REFUTED` is refused, naming `unrefute`, before anything is
-written; the done line counts refuted ids apart from resolved ones (`, <K> refuted` only when `K > 0`).
+answers. A `--resolved`, `--closed` or `--deferred` id whose latest status is `REFUTED` is refused, naming
+`unrefute`, before anything is written; the done line counts refuted ids apart from resolved ones (`, <K> refuted` only when `K > 0`).
 
 **Rule 6 — `refute` and `unrefute` are the developer's overrules.** Both run only when the developer asks, on
 any review (with or without `-a`), any time after `build`; like `bubble` and `waves`, they refuse while the
-Phase 4 first run has not passed (`pre_fix_time` pending). Each reads the issue from the built review, prints
+Phase 4 first run has not passed (`pre_fix_time` pending), and while the governing review schema (the pinned
+copy first) lacks `REFUTED`, `BUBBLED` or `NOT_RESOLVED`, naming the file, as `capture -a` does. Each reads the issue from the built review, prints
 `<action> <id> (<tier>) <name> <file>:<lines> | verdict: <v>`, recomputes the verdict in one validated write and
 runs the hook.
 
 - `refute <ID> --evidence "<path:line opened and what it showed>"` closes an open id as `REFUTED`; the id gets no
-  fixer, leaves `bubbles` (its `bubble_up` entry stays) and the phase is unchanged.
+  fixer, leaves `bubbles` (its `bubble_up` entry stays) and the phase is unchanged. It is refused for an id a
+  planned fixer of the run bubbled (waves count that bubble as done and closeout replays it; settle it with
+  `bubble` or `closeout --closed <ID>="rationale"`) and for an id a planned fixer recorded fixed (the fix is in
+  the tree; `closeout --closed <ID>="rationale"`, or `closeout`, which resolves a fix it accepts), each problem
+  line naming `closeout`. Inside an open pass it is also refused for an id assigned to a planned fixer that has
+  not recorded yet (closeout would drop that fixer's fix for a `REFUTED` id); let the fixer record first. An id
+  whose latest status already closes it gets the `already closed` refusal before these checks.
 - `unrefute <ID> --fix [--reason R]` appends `NOT_RESOLVED`: the id is open again and the next `waves` plans a
-  fixer for it. The phase moves from `done` to `fix`; after Step 0 skipped Phase 5 it stays `consolidate`
-  (`waves` and `closeout` need only the passed Phase 4 first run and `build_head`, never a phase). After a
-  completed closeout, or after Step 0 skipped Phase 5, re-enter at Step 1 (the second run arms the sentinel),
-  then `waves` for the id, its wave and `closeout` (Steps 3-8); mid-pass, plan `waves` for the id and
-  continue to `closeout`.
-- `unrefute <ID> --bubble --classification <C> --reason "<R>"` appends `BUBBLED` and bubbles the id; the phase
-  becomes `fix-plan`, and only a `closeout` that leaves no problem and no undispositioned id sets `done` again.
+  fixer for it. Inside an open Phase 5 pass (`fix-plan` / `fix`) the phase stays; otherwise (`done`, or after
+  Step 0 skipped Phase 5) it becomes `consolidate` and the command prints `next: Phase 4 second run, then waves
+  --ids <ID>`, so a later fold names the second run too (`waves` and `closeout` need only the passed Phase 4
+  first run and `build_head`, never a phase). After a completed closeout, or after Step 0 skipped Phase 5,
+  re-enter at Step 1 (the second run arms the sentinel), then `waves` for the id, its wave and `closeout`
+  (Steps 3-8); mid-pass, plan `waves` for the id and continue to `closeout`.
+- `unrefute <ID> --bubble --classification <C> --reason "<R>"` appends `BUBBLED` and bubbles the id; inside an
+  open pass the phase becomes `fix-plan`, otherwise `consolidate` with the line
+  `next: surface the bubble (Phase 5 Step 5); a fix-as-directed answer takes the Phase 4 second run, then waves --ids <ID>`,
+  and only a `closeout` that leaves no problem and no undispositioned id sets `done` again.
   After a completed closeout, or after Step 0 skipped Phase 5, re-enter at Step 5: surface the bubble, fold in
   the answer (Step 6; a fix-as-directed id first takes Step 1, the second run, before `waves --ids <ID>`), then
   `closeout` (Step 7) and Step 8. Mid-pass, Step 5 surfaces it like any other bubble.
@@ -1194,8 +1225,8 @@ Example report format:
 - `harness:pr-reviewer` agent (`${CLAUDE_PLUGIN_ROOT}/agents/pr-reviewer.md`) — every Phase 2 slot, roast included
 - `harness:pr-fixer` agent (`${CLAUDE_PLUGIN_ROOT}/agents/pr-fixer.md`) — every Phase 5 fixer row
 - `harness:adversarial-reviewer` agent (`${CLAUDE_PLUGIN_ROOT}/agents/adversarial-reviewer.md`) — every code and
-  findings refuter of an `-a` run, dispatched by the run directory's copy of `${CLAUDE_PLUGIN_ROOT}/workflows/adversarial-review.js`
-  Workflow script (staged by capture, or by a recovery `Agent` call)
+  findings refuter of an `-a` run, dispatched by the run directory's copy of the `${CLAUDE_PLUGIN_ROOT}/workflows/adversarial-review.js`
+  Workflow script (staged by capture), or by a recovery `Agent` call
 
 **Alternative:** `harness:pr-team` — for large multi-bucket PRs where main-session context must be bounded; it wraps this
 skill's phase logic in a shimmed parallel dispatch and keeps strict lens additivity. It takes no `-a`.

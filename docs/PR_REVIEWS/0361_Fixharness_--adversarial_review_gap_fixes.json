@@ -1,0 +1,546 @@
+{
+  "schema_ref": "https://github.com/t968rs/operator-straps/plugins/harness/schemas/PR_REVIEW.schema.json",
+  "version": "2.3.0",
+  "pr": 361,
+  "pr_title": "Fix(harness): `--adversarial` review gap fixes",
+  "branch": "0015-pr-review-balancing",
+  "base_branch": "main",
+  "base_sha": "3532c6c3f620a7ac3a74d56b165b0bdf3c718591",
+  "head_sha": "6a9c307f1f1d2ad1d1aafbd323e49cfd4cb1b7bc",
+  "review_date": "2026-11-30",
+  "verdict": "READY TO MERGE - 17 of 17 findings resolved, 0 bubbled",
+  "stats": {
+    "additions": 1386,
+    "deletions": 118,
+    "files_changed": 25,
+    "source": {
+      "additions": 1198,
+      "deletions": 118,
+      "files_changed": 24
+    }
+  },
+  "reviewers": [
+    "tests (opus)",
+    "runtime (opus)",
+    "docs (opus)",
+    "skill_package (opus)",
+    "overall (opus)",
+    "system_shape (opus)",
+    "roast (opus)",
+    "adhoc_1 (adhoc)"
+  ],
+  "scoped_review_files": [
+    "docs/_scratch/pr_review/0361/pr361_20261130T153744Z/findings/tests.json",
+    "docs/_scratch/pr_review/0361/pr361_20261130T153744Z/findings/runtime.json",
+    "docs/_scratch/pr_review/0361/pr361_20261130T153744Z/findings/docs.json",
+    "docs/_scratch/pr_review/0361/pr361_20261130T153744Z/findings/skill_package.json",
+    "docs/_scratch/pr_review/0361/pr361_20261130T153744Z/findings/overall.json",
+    "docs/_scratch/pr_review/0361/pr361_20261130T153744Z/findings/system_shape.json",
+    "docs/_scratch/pr_review/0361/pr361_20261130T153744Z/findings/roast.json",
+    "docs/_scratch/pr_review/0361/pr361_20261130T153744Z/findings/adhoc_1.json"
+  ],
+  "bubbles": [],
+  "strengths": [
+    "The new refute and unrefute refusal tests (pre_fix_time pending, fixer bubbled, fixer fixed, pinned schema without REFUTED) each compare the review file byte for byte before and after, so a refusal that half-writes the review fails.",
+    "_assert_refused_until_build_replace also proves that the refusal leaves build --replace usable once Phase 4 succeeds, which pins the recovery path and not only the error.",
+    "test_unrefute_from_done_moves_to_consolidate_naming_the_second_run and test_unrefute_inside_an_open_pass_keeps_the_pass are parametrized over both unrefute modes, which covers every branch of unrefuted_phase through the real CLI.",
+    "test_adversarial_workflow_run.py runs the real Workflow script under node against recording stubs and checks prompts, options, result rows and logs. This tests the script's behavior, not mock-call wiring, and it skips cleanly when node is absent.",
+    "The pending_bubbles tests pair the reopened case with a never-reopened control, so the reopened_ids subtraction is pinned in both directions.",
+    "The regrade_issue tests cover both the rename inside adversarial_check and the no-check case, and they apply two regrades in sequence to confirm that ids stay distinct (M1, M2).",
+    "merge_ids' new refuted-keep guard is tight: it can only fire when keep itself is refuted, and the error message and docstring state exactly that.",
+    "_renamed_check mutates only the deep copy _with returns, so regrade_issue keeps the module's never-mutate-the-input contract.",
+    "refute_refusals pulls the three refusal checks out of _cmd_refute into one testable function sharing counted_bubbles' planned-and-assigned rule.",
+    "pending_bubbles reuses review_merge's reopened_ids, so a NOT_RESOLVED id's stale bubble_up entry no longer hides a fresh fixer bubble.",
+    "workflow_lines writes the exact printed args JSON to workflow_args.json, so recovery reads the same bytes the Workflow call got.",
+    "The new refute refusals in SKILL.md Rule 6 match pr_review.py refute_refusals / fixer_bubbled_problem / fixer_fixed_problem exactly, including each problem line naming closeout.",
+    "The closeout REFUTED refusal now covers --closed and --deferred in SKILL.md:1059, matching closeout_refusals in pr_review.py.",
+    "workflow_args.json recovery is wired consistently across pr-review SKILL.md, review-local Stop Recovery, the adversarial-reviewer example and pr_review.py workflow_lines (same JSON as the printed args).",
+    "The phase paragraph (SKILL.md:63-68) now agrees with unrefuted_phase and folded_phase: consolidate outside an open pass, second run after done.",
+    "DesignEvolution EX12-EX21 record each spec-review gap with its finding id, and the r1.3 freeze pins the head ActionPlan blob (aa2f4ea9).",
+    "The release table bump 0.90.0 -> 0.90.2 matches the harness plugin.json at the merge base and head.",
+    "The recovery source moved to `workflow_args.json` in both skills (pr-review SKILL.md:273, review-local SKILL.md:163) and matches the code: `workflow_lines` writes the same JSON it prints beside the staged script (pr_review.py WORKFLOW_ARGS), and the adversarial-reviewer agent example names the same file.",
+    "Rule 6's new schema refusal, the refute refusals for fixer-bubbled and fixer-fixed ids, and the closeout `--closed` / `--deferred` REFUTED refusal each match a concrete code path (`overrule_schema_refusal`, `refute_refusals`, the `refuted_problem` check over all three closeout flags), and the problem texts name `closeout` as the prose promises.",
+    "The phase paragraph (SKILL.md:63-68), the subcommand table and the pr_review.py module docstring were updated together, keeping the `consolidate` outside-an-open-pass rule for unrefute aligned with `folded_phase`.",
+    "review-local keeps delegating the -a recovery and Rule 6 to pr-review with its step map intact, so no dangling step reference was introduced.",
+    "merge_ids' refuted-keep guard runs after the existing higher-severity check, so it can fire only for a refuted keep; tests cover the refused case at two tiers and both allowed directions (same-tier refuted keep, upheld keep over a lower refuted drop).",
+    "regrade_issue now carries the id into adversarial_check.refuted_ids / unrefuted_ids; the in-place mutation is safe because _with deep-copies first, and tests pin both the renamed lists and a review with no check.",
+    "workflow_args.json is written from the same json.dumps string as the printed args=, and the test asserts byte equality, so a recovery after compaction reads exactly what capture printed.",
+    "unrefuted_phase mirrors folded_phase's open-pass rule (OPEN_PASS_PHASES), which fixes the old done->fix shortcut that left the Phase 5 sentinel unarmed; parametrized driver tests cover both modes inside and outside a pass.",
+    "Refusal tests in the driver suite compare the review file's bytes before and after (refute on a pending first run, on fixer-bubbled and fixer-fixed ids, under a pinned schema), so 'nothing written' is checked directly rather than inferred.",
+    "pending_bubbles subtracts only reopened ids (latest NOT_RESOLVED) from bubble_up, and the paired tests show a never-reopened bubble_up id stays hidden.",
+    "The plan stays aligned: the r1.3 freeze records ActionPlan blob aa2f4ea9, which matches the head, and the TASK-5/6/7 action text carries each post-review change.",
+    "unrefuted_phase reuses OPEN_PASS_PHASES and the folded_phase rule, so fold and unrefute share one definition of an open Phase 5 pass, and the module docstring, the SKILL phase paragraph and the command rows were all rewritten to match it.",
+    "The r1.3 freeze records ActionPlan blob aa2f4ea9, which matches the head index of 1016_pr_review_adversarial_ActionPlan.json, and each post-review plan edit names its DesignEvolution entry (EX12-EX21).",
+    "refute_refusals puts the three refusal reasons in one helper, and counted_fixes uses the same planned-fixer-parts rule as counted_bubbles, so the bubbled and fixed refusals cannot drift apart.",
+    "The workflow_args.json write reuses the exact string printed as args=, and the test asserts byte equality between the two, so recovery after a compaction reads the same entries capture printed.",
+    "The new node stub-harness test exercises the real Workflow script's guidance fold, problem-line skip, orphan and repeat flags and result rows, not text matches.",
+    "regrade_issue now renames ids inside adversarial_check through a helper that leaves a review without the check unchanged, and both branches are tested.",
+    "`refute_refusals` puts the three refusal reasons in one pure function, and `counted_fixes` reuses `counted_bubbles`'s planned-and-assigned rule instead of inventing a second one.",
+    "`unrefuted_phase` mirrors `folded_phase`, so fold and unrefute now agree on when a Phase 5 pass is open; the done-to-fix sentinel hole (EX15) is closed in code, docstring and SKILL.md together.",
+    "`merge_ids` refuses a refuted keep that outranks every upheld issue, with tests for the refusal, the same-tier merge and an upheld keep absorbing a lower refuted drop, so B7 is pinned from both sides.",
+    "`regrade_issue` now carries the id into `adversarial_check.refuted_ids` / `unrefuted_ids` and has a test for the no-check path, so a regrade leaves no stale id behind.",
+    "test_adversarial_workflow_run.py runs the real Workflow script under node against stub globals and pins guidance folding, problem-reply and null-stage skips, orphan/repeat rows and a throwing agent; the stubs are only collaborators.",
+    "`workflow_args.json` is written from the same JSON string that is printed, and the test asserts byte equality, so a recovery after compaction reads exactly what capture printed.",
+    "`pending_bubbles` subtracting `reopened_ids` follows the latest-status rule `_settled_ids` already uses, with tests for both the reopened and the never-reopened case."
+  ],
+  "issues": {
+    "critical": [],
+    "important": [
+      {
+        "id": "I1",
+        "name": "Probe working-directory rule cannot be followed under the agent's own one-command Bash rules",
+        "file": "plugins/harness/lib/harness_lib/review_briefs.py",
+        "files": [
+          "plugins/harness/lib/harness_lib/review_briefs.py",
+          "plugins/harness/agents/adversarial-reviewer.md",
+          "plugins/harness/hooks/bash_discipline.py",
+          "tests/lib/test_review_briefs.py"
+        ],
+        "lines": "22-27,316-325,337,352-367",
+        "reviewer": "system_shape, roast, runtime, overall",
+        "both_reviewers": true,
+        "fix_kind": "judgment",
+        "summary": "no_repo_writes_rule now requires that 'every probe (a script or a pytest run) runs with `<run>/probes` as its working directory' (review_briefs.py:358-360), but the pytest form it gives right after (`<hpy> -m pytest -p no:cacheprovider <paths>`) sets no directory, and adversarial-reviewer.md:97-98 forbids `&&`/`;` and says to use `git -C` instead of `cd`. Subagent Bash calls start from a reset cwd, so the only way to meet the rule is `cd <probes> && ...` or `cd <probes>; ...`, which bash_discipline.py:44 and the top-level `;` check deny. The spike note added in this PR (1016_workflow_spike.md:121-125) says such a denial has no interactive channel in a Workflow agent, so a refuter that tries to comply ends with a record call that never lands.\n\nAlso (roast): `no_repo_writes_rule` (review_briefs.py:358-362) now says every probe \"runs with `<probes>` as its working directory\", then gives the command as `sh .../hpy -m pytest -p no:cacheprovider <paths>` with no way to set that directory. adversarial-reviewer.md:97-98 forbids `&&` and `;` and says to use `git -C` instead of `cd`, and `bash_discipline.py` denies `&&` chains. A workflow agent's cwd also does not carry over between Bash calls. So the refuter either runs `cd <probes> && ...` and risks a denial, which docs/RESEARCH/pr-review/1016_workflow_spike.md section 9 expects to leave the record call unlanded, or it ignores the rule. The rule also says probes \"may name repository test files\" but never says those paths must be absolute, and a relative `tests/...` path fails from the probes directory.\n\nAlso (runtime): no_repo_writes_rule now says every probe runs with the probes folder as its working directory and that a pytest probe 'may name repository test files as its arguments', while PROBE_SCOPE_RULE / FINDINGS_PROBE_SCOPE_RULE ask for test files or node ids and ATTACK_RULE / REFUTE_RULE train the agent on repo-relative paths. A refuter that follows both and passes `tests/<area>/test_x.py` from `<run>/probes` gets pytest's 'file or directory not found', since relative arguments resolve against the cwd, not the repo.\n\nAlso (runtime): probe_rule swaps the scope rule for NO_PROBES_RULE when ctx.at_head is false, but no_repo_writes_rule (always included in both refuter briefs) still says probe files under `<run>/probes` may be written, that every probe runs there, and gives the pytest probe command; REFUTER_DRAFT_CLOSING likewise says 'write only probe files under the run directory'. The same Rules list then says 'No probes ... run no script or pytest', so an off-head brief carries contradictory instructions.\n\nAlso (overall): probe_rule swaps the scope rule for NO_PROBES_RULE off the PR head ('run no script or pytest'), but no_repo_writes_rule is still emitted unchanged in the same Rules list (review_briefs.py:352-362, 400, 430-431). It says every probe (a script or a pytest run) runs with the probes folder as working directory and gives the pytest command line, and REFUTER_DRAFT_CLOSING (line 337) still invites probe files. An off-head refuter gets two rules that contradict each other. The module docstring (lines 12-17) also lists the probe-scope rules without the off-head swap. test_off_head_briefs_forbid_probes does not check that the pytest command is absent.\n\nAlso (system_shape): When ctx.at_head is false, probe_rule swaps in NO_PROBES_RULE ('run no script or pytest'), but the same Rules list still includes no_repo_writes_rule, which says probe files may be written, gives the probe working directory, and gives the pytest probe command (review_briefs.py:356-362). REFUTER_DRAFT_CLOSING (line 337) also says 'write only probe files under the run directory'. The brief tells the agent how to probe and then forbids probing. The module docstring (lines 22-27) lists only the probe-scope rules and does not mention the off-head swap.\n\nAlso (roast): Off the PR head, `probe_rule` swaps in NO_PROBES_RULE (\"run no script or pytest\"), but the same Rules list still carries `no_repo_writes_rule`. That rule describes probe scripts, the probe working directory and the exact pytest command (review_briefs.py:356-362). REFUTER_DRAFT_CLOSING (review_briefs.py:337) still says \"write only probe files under the run directory\". Two rules saying opposite things leaves the agent to pick one.",
+        "fix": [
+          "Drop the working-directory clause: keep 'a probe script lives under `<probes>` and runs by its absolute path; a pytest probe names repository test files' and the `-p no:cacheprovider` form.",
+          "Or give an exact single-command form that sets the directory without `cd` (for example `env -C \"<probes>\" sh \"<plugin>/scripts/hpy\" -m pytest -p no:cacheprovider <paths>`), write it into the brief, and confirm the Bash hooks allow it.",
+          "Drop the working-directory requirement and state that pytest arguments are absolute repository test paths, e.g. `<hpy> -m pytest -p no:cacheprovider \"<repo>/tests/lib/test_x.py\"`; `-p no:cacheprovider` already keeps the tree clean.",
+          "Or give a cwd form that passes the discipline hook (for example a single quoted `sh -c 'cd <probes> && ...'` with absolute test paths), spell it in the rule, and pin it in test_review_briefs.py.",
+          "Say the arguments are absolute: 'a pytest probe names repository test files by absolute path (`{ctx.repo}/tests/...`, node ids as `{ctx.repo}/tests/...::name`)' in no_repo_writes_rule or in both probe-scope rules.",
+          "Make no_repo_writes_rule drop its probe sentences (and the refuter draft closing drop the probe clause) when ctx.at_head is false, leaving NO_PROBES_RULE as the only probe instruction.",
+          "Have no_repo_writes_rule drop its probe sentences when `ctx.at_head` is False (keep the no-writes and no-git-write part), make the draft closing say 'write nothing else' off head, mention the NO_PROBES_RULE swap in the module docstring, and assert in test_off_head_briefs_forbid_probes that `-m pytest` is absent off head.",
+          "Give no_repo_writes_rule an at_head branch: off the head, keep only the no-writes sentence and drop the probe-folder and pytest-form text; mention NO_PROBES_RULE in the module docstring.",
+          "Pass `ctx.at_head` into `no_repo_writes_rule` and drop the probe sentences (and the probe clause of the draft closing) off the head; extend `test_off_head_briefs_forbid_probes` to assert `-m pytest` is absent off the head."
+        ]
+      },
+      {
+        "id": "I2",
+        "name": "refute still silently orphans a fix from an in-flight fixer",
+        "file": "plugins/harness/scripts/pr_review.py",
+        "files": [
+          "plugins/harness/scripts/pr_review.py",
+          "tests/scripts/test_pr_review_adversarial.py",
+          "plugins/harness/skills/pr-review/SKILL.md",
+          "plugins/harness/lib/harness_lib/review_adversarial.py"
+        ],
+        "lines": "2395-2405,2408-2413,2416-2431",
+        "reviewer": "roast, runtime, overall, system_shape",
+        "both_reviewers": true,
+        "fix_kind": "judgment",
+        "summary": "`refute_refusals` (pr_review.py:2416-2424) refuses only ids a planned fixer has already recorded as fixed or bubbled. If `refute` runs after `waves` assigned the id and before the fixer records, the refute goes through. The fixer then records `fixed`, and closeout drops that entry for a REFUTED id with no problem line, which is the A5 defect DesignEvolution EX16 describes. The new test `test_unrefute_inside_an_open_pass_keeps_the_pass` (test_pr_review_adversarial.py:800-811) does exactly this: it refutes the planned `attack` id mid-pass. The `_cmd_refute` docstring says \"no fix in the tree goes unresolved\", and this ordering breaks that promise.\n\nAlso (runtime): refute_refusals refuses any id in counted_fixes, which counts every fixed entry by a planned, assigned fixer across all reports, without closeout's changed/created check. An id whose fix closeout rejected (and re-planned) stays refused for refute forever with 'settle it with closeout, which resolves the fix', which closeout will not do; an id closeout already RESOLVED gets the same 'settle it with closeout' text instead of apply_refute's 'already closed' message, because refute_refusals runs before apply_refute.\n\nAlso (runtime): The docstring says it raises when the schema 'lacks a status `command` (`refute` / `unrefute`) writes', but it calls ra.schema_problem, which requires all three adversarial statuses, so `refute` (which writes only REFUTED) is refused when only BUBBLED or NOT_RESOLVED is missing. The module docstring (pr_review.py:195-196) describes the all-three behavior correctly. The reused message also tells a plain (non -a) refute to 'update the schema before an --adversarial run'.\n\nAlso (overall): The docstring says it raises when the schema 'lacks a status `command` writes' (pr_review.py:2408-2413), but it calls ra.schema_problem, which requires all three of REFUTED, BUBBLED and NOT_RESOLVED. refute writes only REFUTED, so it is refused on a schema missing only BUBBLED. The problem text also ends 'update the schema before an --adversarial run; refute refused', which is misleading for a refute or unrefute on a review captured without -a (Rule 6 allows both).\n\nAlso (overall): refute_refusals checks counted_bubbles and counted_fixes before apply_refute's closed-status check runs (pr_review.py:2416-2424, 2434-2440). For an id a planned fixer fixed and closeout has already RESOLVED, refute fails with 'recorded it fixed; refute refused (the fix is in the tree); settle it with closeout, which resolves the fix', when the id is already settled. The 'already closed (RESOLVED)' refusal from review_edit.apply_refute never shows.\n\nAlso (system_shape): overrule_schema_refusal reuses ra.schema_problem, whose text ends 'update the schema before an --adversarial run' (review_adversarial.py:342-343), then adds '; refute refused' (pr_review.py:2411-2413). refute and unrefute run on reviews made without -a (SKILL.md Rule 6, test_refute_names_a_pinned_schema_without_refuted uses _plain_built), so the problem line names a run mode the developer is not using.\n\nAlso (roast): `overrule_schema_refusal` (pr_review.py:2408-2413) reuses `ra.schema_problem`, whose text ends `update the schema before an --adversarial run`, and appends `; refute refused`. `refute` and `unrefute` also run on reviews built without `-a`, so on those the developer is told about a run that never happened. The message is accurate on the cause and confused on the occasion.",
+        "fix": [
+          "Refuse `refute` for any id that `fixer_parts(run)` assigns to a fixer while the phase is in `OPEN_PASS_PHASES` and that fixer has no report yet, naming closeout. Rework the open-pass unrefute test to refute before `waves`.",
+          "Or make closeout emit a problem line for an accepted `fixed` entry whose id's latest status is REFUTED, naming `unrefute <ID> --fix` or `closeout --closed`, so a fix in the tree is never dropped silently.",
+          "Check the closed latest status first (return apply_refute's 'already closed' refusal before the fixer checks), and either limit counted_fixes to entries closeout accepts (closeout_checked, as _follow_up does) or reword fixer_fixed_problem to lead with `closeout --closed`.",
+          "Reword the docstring to 'lacks any of REFUTED, BUBBLED or NOT_RESOLVED (the statuses the overrules write)', and optionally strip the '--adversarial run' tail from the message for the overrule case.",
+          "Reword the docstring to say the check requires every adversarial status (as capture -a does), and append a command-neutral suffix such as '; refute refused (the overrules need REFUTED, BUBBLED and NOT_RESOLVED)' instead of relying on schema_problem's '--adversarial run' wording.",
+          "Or pass the statuses each command writes (REFUTED for refute; REFUTED, BUBBLED, NOT_RESOLVED for unrefute) into a narrowed check, and update the SKILL.md Rule 6 sentence to match.",
+          "In refute_refusals, return the closed refusal first when the id's latest status is in rmg.CLOSED_STATUSES (e.g. `if issue_id in closed_ids(doc): return [f\"{issue_id}: already closed ...; refute refused, {shown} unchanged\"]`), before the fixer checks.",
+          "Give schema_problem a `purpose` argument (default 'an --adversarial run') and pass 'refute' / 'unrefute' from overrule_schema_refusal, so the line reads '...; update the schema before refute'.",
+          "Give `schema_problem` an optional `purpose` argument (default `an --adversarial run`) and pass `refute` / `unrefute` from `overrule_schema_refusal`, so the line reads `update the schema before refute`; adjust the two pinned-schema tests if they match the tail."
+        ]
+      },
+      {
+        "id": "I3",
+        "name": "unrefute --bubble outside an open pass points the next step at waves for a bubbled id",
+        "file": "plugins/harness/scripts/pr_review.py",
+        "files": [
+          "plugins/harness/scripts/pr_review.py",
+          "plugins/harness/skills/pr-review/SKILL.md",
+          "tests/scripts/test_pr_review_adversarial.py",
+          "docs/plans/1016_pr_review_adversarial_ActionPlan.json"
+        ],
+        "lines": "2472-2499",
+        "reviewer": "runtime, overall, system_shape, roast, docs, skill_package",
+        "both_reviewers": true,
+        "fix_kind": "judgment",
+        "summary": "_cmd_unrefute prints `next: Phase 4 second run, then waves --ids <ID>` whenever the saved phase is outside OPEN_PASS_PHASES, regardless of mode. For `--bubble` the id has just been bubbled to the developer (BUBBLED resolution, `bubbles` and `bubble_up` entries), yet `waves --ids` goes through wave_inputs -> _selected, which refuses only unknown and REFUTED ids and returns held=[] (pr_review.py:1771-1772). Following the printed step therefore plans and dispatches a fixer on an issue handed to the developer, which contradicts the bubble. The module docstring (pr_review.py:191-193) states the same mode-blind line, so the code and docs agree with each other but not with what --bubble means.\n\nAlso (overall): _cmd_unrefute prints `next: Phase 4 second run, then waves --ids <ID>` for both modes whenever the saved phase is not an open pass (pr_review.py:2495-2496). For `--bubble` the id has just been bubbled for the developer; SKILL.md Rule 6 (lines 1083-1087) says to re-enter at Step 5, surface the bubble and fold in the answer, and only a fix-as-directed answer takes the second run before `waves --ids <ID>`. The same Rule 6 bullet also says --bubble prints 'the same next: line as --fix', so the skill contradicts itself, and an agent following the printed line runs `waves --ids <ID>` (which re-plans a named id whole) and dispatches a fixer before the developer answered, or after a close/defer answer. test_unrefute_from_done_moves_to_consolidate_naming_the_second_run[bubble] pins the wrong line. The plan (TASK-5 post-review EX15-EX18) prescribes the same line for both modes, so the plan needs the change too.\n\nAlso (system_shape): _cmd_unrefute prints `next: Phase 4 second run, then waves --ids <ID>` for both modes whenever the phase is not fix-plan/fix (pr_review.py:2495-2496), and test_unrefute_from_done_moves_to_consolidate_naming_the_second_run (tests/scripts/test_pr_review_adversarial.py:776-791) pins that line for `--bubble` too. Rule 6 in the same PR says the opposite for `--bubble`: after a completed closeout or a skipped Phase 5, re-enter at Step 5, surface the bubble, fold in the answer, and only a fix-as-directed id takes the second run before `waves --ids <ID>` (SKILL.md:1082-1087). A session that follows the printed next line runs `waves --ids` on an id the developer has not answered yet (the --ids path `_selected` plans any id that is not REFUTED, a BUBBLED one included), so the bubble is skipped and a fixer gets dispatched for work the developer may close. SKILL.md:1083 ('otherwise `consolidate` with the same `next:` line as `--fix`') then contradicts the next sentence of the same bullet.\n\nAlso (roast): Outside an open pass `_cmd_unrefute` prints `next: Phase 4 second run, then waves --ids <ID>` for both modes (pr_review.py:2495-2496), and the parametrized test pins that exact line for `--bubble` too (test_pr_review_adversarial.py:788). For `--bubble` the id was just bubbled for the developer, and SKILL.md Rule 6 (SKILL.md:1082-1088) says to re-enter at Step 5 and surface the bubble first, with the second run and `waves --ids` only for a fix-as-directed answer. `waves --ids` re-plans named ids whole, so an agent that follows the printed line plans a fixer for an id the developer has not answered yet. The `--ids <ID>` narrowing is also wrong before Phase 5 (phase `consolidate` after build, or after a fold from `done`): other open ids still need planning, and `waves --ids <ID>` skips them. The next: line contradicts the skill's own recovery order, and the agent will follow the line.\n\nAlso (docs, skill_package): Rule 6 (SKILL.md:1082-1087) says `unrefute --bubble` outside an open pass prints 'the same `next:` line as `--fix`', i.e. `next: Phase 4 second run, then waves --ids <ID>` (pr_review.py:2495-2496 prints it for both modes), yet the next sentence routes a bubbled id to Step 5: surface the bubble, fold in the developer's answer, and only a fix-as-directed answer takes Step 1 before `waves --ids <ID>`. An agent following the printed line arms the sentinel and plans a fixer for an id the developer has not answered (waves --ids does not skip held ids); a closed or deferred answer never needed the second run. The printed instruction and the skill's procedure disagree for --bubble.\n\nAlso (skill_package): Rule 6 says `unrefute --bubble` outside an open pass re-enters at Step 5 (surface the bubble, fold in the answer; only a fix-as-directed answer takes Step 1, then `waves --ids <ID>`). The same bullet (SKILL.md:1083) and the subcommand table (SKILL.md:56) say it prints 'the same `next:` line as `--fix`', and the code does: `_cmd_unrefute` prints `next: Phase 4 second run, then waves --ids <ID>` for both modes whenever the phase is not an open pass (pr_review.py:2495-2496). `waves --ids` re-plans the named id whole (SKILL.md:1061), so a session that follows the printed line dispatches a fixer for an id the developer just chose to bubble, before the developer has answered it. SKILL.md:68 repeats the over-claim ('after `done`, both a fold and an `unrefute` send Phase 5 back to the second run'), which is not true of `--bubble` per SKILL.md:1085 (a `closed` answer goes straight to `closeout --closed`, with no second run).\n\nAlso (docs): The subcommand row (SKILL.md:56) says 'Inside an open Phase 5 pass the phase stays `fix` (`--fix`)'. `unrefuted_phase` (pr_review.py:2476-2477) returns the pass's own phase for --fix, so a `fix-plan` pass stays `fix-plan`. Rule 6 (SKILL.md:1076) states it correctly ('the phase stays'); the row and the module docstring (pr_review.py:96) do not.\n\nAlso (skill_package): The `unrefute` table row reads 'Inside an open Phase 5 pass the phase stays `fix` (`--fix`)'. `unrefuted_phase` (pr_review.py:2472-2478) returns the current phase for `--fix` inside either open-pass phase, so a `--fix` during `fix-plan` keeps `fix-plan`, not `fix`. Rule 6 (SKILL.md:1076) and the phase paragraph (SKILL.md:67) state it correctly ('the phase stays', 'keeps `fix-plan` / `fix`'); the module docstring in pr_review.py repeats the table's wording.",
+        "fix": [
+          "Print the waves line only for `--fix`; for `--bubble` print a next step that surfaces the bubble (for example `next: Phase 4 second run, then surface <ID> to the developer before closeout`), and update the docstring at pr_review.py:191-193 to match.",
+          "Keep `--bubble` on `fix-plan` in every phase (as `bubble` does at pr_review.py:1702) and print the `consolidate`/second-run line only for `--fix`.",
+          "Print a mode-specific line outside an open pass: keep `next: Phase 4 second run, then waves --ids <ID>` for --fix, and for --bubble print e.g. `next: surface the bubble (Phase 5 Step 5); a fix-as-directed answer takes the Phase 4 second run, then waves --ids <ID>`; update the [bubble] case of test_unrefute_from_done_moves_to_consolidate_naming_the_second_run, the SKILL.md Rule 6 --bubble bullet and table row, the module docstring, and the ActionPlan TASK-5 text (refreeze).",
+          "Make the next line depend on the mode: for `bubble` outside an open pass print e.g. `next: surface the bubble (Phase 5 Step 5); a fix-as-directed answer takes the Phase 4 second run, then waves --ids <ID>`; keep the current line for `fix`. Update the parametrized test to assert each mode's line, and change SKILL.md:1083 and the module docstring (pr_review.py:93-104) to name the bubble line.",
+          "Or keep one line and change it to name only the second run (`next: Phase 4 second run`), leaving the waves step to Rule 6, then adjust the test and SKILL.md:1081-1083 to match.",
+          "Make the next: line depend on mode: for `bubble` print `next: surface the bubble (Step 5); a fix-as-directed answer takes the Phase 4 second run, then waves --ids <ID>`; for `fix` print `next: Phase 4 second run, then waves` (plain `waves` plans every open id, the reopened one included). Split the parametrized test into the two expected lines.",
+          "Keep `--ids <ID>` only when the phase before unrefute was `done` and the reopened id is the only undispositioned one; otherwise name plain `waves`, and update SKILL.md Rule 6 and the pr_review.py module docstring to match.",
+          "In pr_review.py `_cmd_unrefute`, print a mode-specific line outside an open pass for --bubble (for example `next: Step 5, surface the bubble; a fix-as-directed answer takes the Phase 4 second run, then waves --ids <ID>`), and update SKILL.md:56, SKILL.md:1082-1084 and the pr_review.py module docstring (lines 93-99) to name that line instead of 'the same `next:` line as `--fix`'.",
+          "Keep the printed line and add to SKILL.md Rule 6 (line 1083) and the table row (line 56) that under --bubble the printed `next:` applies only after a fix-as-directed answer; the first step is still Step 5.",
+          "Print a mode-specific line in `_cmd_unrefute` for `--bubble` outside an open pass (for example `next: surface the bubble (Phase 5 Step 5); a fix-as-directed answer takes the Phase 4 second run, then waves --ids <ID>`), and update SKILL.md:56, SKILL.md:68 and SKILL.md:1083 to name that line instead of 'the same `next:` line as `--fix`'; add a test in tests/scripts/test_pr_review_adversarial.py pinning both lines.",
+          "Print the `next:` line only for `--fix` and state in SKILL.md:56, :68 and :1083 that `--bubble` prints none and re-enters at Step 5.",
+          "SKILL.md:56: replace 'the phase stays `fix` (`--fix`)' with 'the phase stays as it is (`--fix`)'; same wording in pr_review.py:96.",
+          "In SKILL.md:56 replace 'the phase stays `fix` (`--fix`) or becomes `fix-plan` (`--bubble`)' with 'the phase stays as it is (`fix-plan` / `fix`) for `--fix` or becomes `fix-plan` for `--bubble`', and make the same edit in the `unrefute` entry of the pr_review.py module docstring."
+        ]
+      },
+      {
+        "id": "I5",
+        "name": "Throwing-agent case passes only because the node stub swallows stage rejections",
+        "file": "tests/contract/test_adversarial_workflow_run.py",
+        "files": [
+          "tests/contract/test_adversarial_workflow_run.py",
+          "plugins/harness/workflows/adversarial-review.js"
+        ],
+        "lines": "43-54,171-178",
+        "reviewer": "tests, overall, system_shape",
+        "both_reviewers": true,
+        "fix_kind": "judgment",
+        "summary": "test_a_throwing_agent_returns_false_and_the_rest_still_run asserts that a rejected agent() leaves the other pipelines running and that the workflow finishes with the 'not returned (recover with a plain Agent dispatch, reviewer first)' log. The script gives no such guarantee: dispatch() in plugins/harness/workflows/adversarial-review.js:35-41 has only a .then(), no .catch(), so a rejected agent promise propagates out of the stage. The test passes only because the _HARNESS stub's runItem (lines 43-54) wraps each stage in try/catch and turns a throw into null. The plan 1016 spike (docs/RESEARCH/pr-review/1016_workflow_spike.md, section 5) confirmed only that pipeline short-circuits a null; nothing in the repo shows that the real runtime isolates a thrown stage. If the real pipeline or parallel rejects instead, the whole workflow aborts, no result rows come back and the recovery log the test pins never prints. The test then stays green while the behavior it names is false.\n\nAlso (overall): The stub `runItem` in _HARNESS wraps every stage in try/catch and turns a rejected stage into a null item (test_adversarial_workflow_run.py:43-54). The script's `dispatch` (workflows/adversarial-review.js:35-41) has no `.catch`, so the behavior test_a_throwing_agent_returns_false_and_the_rest_still_run asserts (other items still run, a `not returned` log line, a full results list) comes from the stub, not the script. The spike (1016_workflow_spike.md, row 5) confirmed only that a `null` stage short-circuits; how the real `pipeline` treats a rejected stage is unverified. If it rejects the whole pipeline, `parallel` throws and the script returns no rows, yet this test still passes: for the script's error handling it cannot fail.\n\nAlso (system_shape): test_a_throwing_agent_returns_false_and_the_rest_still_run (tests/contract/test_adversarial_workflow_run.py:171-178) passes only because the harness's own runItem wraps each stage in try/catch (lines 46-50). adversarial-review.js:35-41 has no catch, and the spike verified only null-stage short-circuiting (1016_workflow_spike.md:62-71), not rejected stages. The case therefore pins an assumed runtime behavior. If the real pipeline propagates a rejection, the whole Workflow errors, which the new SKILL recovery paragraph covers (SKILL.md:282-286), but the test reports the opposite as script behavior.",
+        "fix": [
+          "Make the script guarantee the isolation itself: chain .catch(() => { returned[entry.id] = false; return null }) onto dispatch() in adversarial-review.js. Then remove the try/catch from the stub's runItem so that stage throws propagate, and the test proves the script's catch rather than the stub's.",
+          "Or confirm throw isolation against the real Workflow runtime (a spike probe whose agent rejects), record the result in docs/RESEARCH/pr-review/1016_workflow_spike.md, and cite that section in the stub comment at test_adversarial_workflow_run.py:28-29 and in the module docstring.",
+          "Handle the rejection in the script: chain `.catch(() => { returned[entry.id] = false; return null })` onto `dispatch`, drop the try/catch from the stub `runItem` so a rejected stage propagates, and keep the throwing-agent test as the check of the script's own catch.",
+          "Or keep the script and stub as they are, and change the throwing test to assert only what the script controls (the stub's catch documented as an unverified runtime assumption), noting the residual in the spike's section 9.",
+          "Make the behavior the script's own: add `.catch(() => { returned[entry.id] = false; return null })` to dispatch in adversarial-review.js, and drop the try/catch from the stub runItem so the test exercises the script.",
+          "Or keep the script and rename/re-docstring the case as a pin of the stub's assumed pipeline semantics, noting that the spike left them unverified."
+        ]
+      },
+      {
+        "id": "I6",
+        "name": "Refuted evidence is only checked for non-blank text, and no decision records whether severity gates a refuted closure",
+        "file": "plugins/harness/lib/harness_lib/review_models.py",
+        "files": [
+          "plugins/harness/lib/harness_lib/review_models.py",
+          "tests/lib/test_review_adversarial_models.py"
+        ],
+        "lines": "321-358",
+        "reviewer": "adhoc_1",
+        "fix_kind": "judgment",
+        "summary": "Spec review B8 (review-adversarial-spec run): a refuted critical or important closes at build on evidence that need only be non-blank. Confirmed: Refutation._refuted_has_evidence (review_models.py:354-357) checks only that evidence is non-empty, so a refutation citing no path:line closes the issue. Plan 1016 records no decision on severity gating.",
+        "fix": [
+          "Add a validator on Refutation: a refuted verdict's evidence must hold at least one repo-relative path:line token (path/to/file.ext:12 or :12-18), without checking the file exists at the PR head; test it in tests/lib/test_review_adversarial_models.py (refuted without a path:line refused, with one accepted, upheld unaffected). The plan side (decision D15 'severity does not gate closure') is a tracking edit the main session makes."
+        ]
+      }
+    ],
+    "minor": [
+      {
+        "id": "M1",
+        "name": "Release lines tagged with the branch key instead of the PR number",
+        "file": "docs/RELEASES/v1.1.0.md",
+        "lines": "176-177",
+        "reviewer": "docs, overall, system_shape, roast",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "v1.1.0.md:5 says each change line is 'tagged with its PR number' and every other line uses `#NNN`; the two new lines (176-177) are tagged `local-0015-pr-review-balancing`. The branch is PR #361. Line 177 is also one unwrapped line where the rest of the file wraps near 118 columns.\n\nAlso (overall): docs/RELEASES/v1.1.0.md:3-5 says each change line is tagged with its PR number (every other line uses `#NNN`), but lines 176-177 start with `local-0015-pr-review-balancing`; this is PR #361. Line 176 names only code-refuter probes, while the change also scopes findings-refuter probes (FINDINGS_PROBE_SCOPE_RULE).\n\nAlso (system_shape): docs/RELEASES/v1.1.0.md:4-5 says each change line is 'tagged with its PR number', and every other line in Changes starts with `#<N>`. The two lines this PR adds (176-177) start with `local-0015-pr-review-balancing`. The first line also mentions only code-refuter probes, but FINDINGS_PROBE_SCOPE_RULE scopes the findings refuter's probes too.\n\nAlso (roast): The two new v1.1.0 lines (docs/RELEASES/v1.1.0.md:176-177) start with `local-0015-pr-review-balancing`. The file's header asks for one line per change \"tagged with its PR number\", and every other entry uses `#NNN`. This PR is #361.",
+        "fix": [
+          "Replace `local-0015-pr-review-balancing` with `#361` on lines 176 and 177, and wrap line 177 with two-space continuation indents like the other entries.",
+          "Replace `local-0015-pr-review-balancing` with `#361` on lines 176-177 and make line 176 read 'code- and findings-refuter pytest probes name test files or node ids, never a directory or the whole suite.'",
+          "Replace `local-0015-pr-review-balancing` with `#361` on both lines, and say 'refuter pytest probes (code and findings refuters)' in the first.",
+          "Replace `local-0015-pr-review-balancing` with `#361` on both lines (and wrap line 177 like its neighbours)."
+        ]
+      },
+      {
+        "id": "M2",
+        "name": "Spike section 9 cites section 7 for evidence it does not hold",
+        "file": "docs/RESEARCH/pr-review/1016_workflow_spike.md",
+        "files": [
+          "docs/RESEARCH/pr-review/1016_workflow_spike.md",
+          "docs/plans/1016/DesignEvolution.json"
+        ],
+        "lines": "121-125",
+        "reviewer": "docs, system_shape",
+        "both_reviewers": true,
+        "fix_kind": "judgment",
+        "summary": "1016_workflow_spike.md:123 says 'Section 7 shows the agent-watcher tool.call hook seeing a Workflow agent's Bash call'. Section 7 (lines 83-96) records the opposite kind of result: zero turn.complete rows, and concludes Workflow agents are invisible to the agent-watcher usage log; it says nothing about a tool.call hook or a Bash call. The residual's reasoning ('which is a different hook') rests on a cross-reference that does not exist.\n\nAlso (system_shape): 1016_workflow_spike.md:123-124 says 'Section 7 shows the agent-watcher tool.call hook seeing a Workflow agent's Bash call'. Section 7 (lines 83-96) reports only that no usage row reached agent_usage.jsonl and that 'Workflow agents are invisible to the agent-watcher usage log'. DesignEvolution.json:314 goes further: 'agent-watcher's turn.complete, turn.step and tool.call hooks never record Workflow agents'. So the residual's reasoning that a different hook was seen firing has no source, and it conflicts with the plan's own record.",
+        "fix": [
+          "Rewrite line 123 to cite the actual evidence for a hook seeing a Workflow agent's Bash call (the run or file that shows it), or drop the sentence and state only that PreToolUse firing for Workflow agents is unverified.",
+          "Rewrite the sentence to match the evidence, e.g. 'Section 7 found no agent-watcher record of Workflow agents at all (DesignEvolution EX4), so no hook evidence exists either way.'"
+        ]
+      },
+      {
+        "id": "M3",
+        "name": "review_edit module docstring omits the adversarial_check rename",
+        "file": "plugins/harness/lib/harness_lib/review_edit.py",
+        "lines": "37-38",
+        "reviewer": "runtime",
+        "fix_kind": "mechanical",
+        "summary": "The module docstring says regrade_issue renames the id in `bubbles`, `bubble_up` and `post_review_resolutions`; the function now also renames it in `verification_log.dispatch_time.adversarial_check` `refuted_ids` / `unrefuted_ids` (_renamed_check), as its own docstring says.",
+        "fix": [
+          "Extend review_edit.py:37-38 to name the adversarial_check id lists alongside the other disposition fields."
+        ]
+      },
+      {
+        "id": "M4",
+        "name": "Workflow resume path names no run id source and no ordering with recovery",
+        "file": "plugins/harness/skills/pr-review/SKILL.md",
+        "lines": "282-286",
+        "reviewer": "skill_package",
+        "fix_kind": "judgment",
+        "summary": "The new errored-Workflow paragraph offers 'or resume the run with `Workflow({scriptPath, resumeFromRunId})`' without saying where the run id comes from (the skill only mentions the task id the launching call returns, SKILL.md:264-265), whether `args` (and the set `args.guidance`) carry over, or that the resume replaces the per-entry recovery rather than following it. A resume after some entries were already recovered by `Agent` calls can re-run a reviewer, which re-records and makes its findings refuter's report stale (SKILL.md:279). The notation also differs from the call form the skill uses elsewhere (`Workflow(scriptPath=..., args=...)`, SKILL.md:239). No research or reference doc in the repo documents the resume semantics.",
+        "fix": [
+          "Rewrite the clause in SKILL.md:284 as: 'or, before any recovery dispatch, resume it with `Workflow(scriptPath=<the printed path>, resumeFromRunId=<the run id the errored call reported>)`, then run `merge` as above', naming where that id appears.",
+          "Drop the resume alternative from SKILL.md:284 and keep the merge-driven recovery as the one path."
+        ]
+      },
+      {
+        "id": "M5",
+        "name": "amend guidance does not name the new refuted-keep refusal and orders merge before regrade",
+        "file": "plugins/harness/skills/pr-review/SKILL.md",
+        "files": [
+          "plugins/harness/skills/pr-review/SKILL.md",
+          "plugins/harness/lib/harness_lib/review_merge.py"
+        ],
+        "lines": "491-500",
+        "reviewer": "system_shape",
+        "fix_kind": "mechanical",
+        "summary": "merge_ids now raises '<keep> is refuted and outranks the upheld issues; regrade first' (review_merge.py:565-570). The Phase 3 amend step (SKILL.md:496-500) still says 'merge candidates and regrade severity first' and does not mention the refusal. Following that order for a refuted C1 with an upheld M3 hits the error, and the fix is not obvious because a severity regrade renumbers the kept id, so the `--merge` operand has to change. The capture/amend row (SKILL.md:53) does not mention it either.",
+        "fix": [
+          "Add one sentence to the amend step: a merge whose kept id is refuted and outranks every upheld member is refused; regrade the kept id first (a separate `amend --regrade`, since the regrade renumbers it), then merge under the new id."
+        ]
+      },
+      {
+        "id": "M6",
+        "name": "agent(...) model check silently skips semicolon-terminated calls",
+        "file": "tests/contract/test_adversarial_workflow.py",
+        "lines": "134-139",
+        "reviewer": "tests",
+        "fix_kind": "mechanical",
+        "summary": "test_agent_calls_pass_the_entry_model collects calls with the regex \\bagent\\(([^;]*?)\\)\\s*\\n. A call written as agent(p, { model: 'opus' }); never matches, because [^;] cannot cross the ';' and the ')' is not followed by a newline, so the call is never checked. The 'calls' assertion catches the case where every call ends in ';', but a script that mixes styles, or that gains a second call ending in ';', passes unchecked. Today's script uses no semicolons, so the hole is latent.",
+        "fix": [
+          "Count the calls independently and require every one to match, e.g. assert len(calls) == len(re.findall(r'\\bagent\\(', _code())).",
+          "Or extract each call's argument list with a balanced-paren walk, the way _meta() walks braces, instead of the newline-anchored regex."
+        ]
+      },
+      {
+        "id": "M7",
+        "name": "Code-refuter probe test cannot tell the two probe-scope rules apart",
+        "file": "tests/lib/test_review_briefs.py",
+        "lines": "79-84",
+        "reviewer": "tests",
+        "fix_kind": "mechanical",
+        "summary": "The module docstring (test_review_briefs.py:6-8) says the file pins PROBE_SCOPE_RULE on the code refuter and FINDINGS_PROBE_SCOPE_RULE on the findings refuter. test_code_refuter_probes_name_files_never_a_directory checks only for 'test files or node ids', 'never a directory' and 'full-suite run belongs to the developer', and both rules contain all three. A code_refuter_brief that wrongly used FINDINGS_PROBE_SCOPE_RULE would still pass. The findings-refuter test does tell them apart, through 'the test files the checked finding cites'.",
+        "fix": [
+          "In the code-refuter test, add assert \"the scope's own test files\" in rules and assert 'the test files the checked finding cites' not in rules."
+        ]
+      },
+      {
+        "id": "M8",
+        "name": "Refuted-keep merge test matches a message both guards share",
+        "file": "tests/lib/test_review_merge_adversarial.py",
+        "lines": "208-212",
+        "reviewer": "tests",
+        "fix_kind": "mechanical",
+        "summary": "test_merge_ids_refuses_a_refuted_keep_above_the_upheld_tier uses pytest.raises(ValueError, match='regrade first'). The pre-existing guard in merge_ids ('cannot fold a higher-severity issue into {keep}; regrade first') ends with the same phrase as the new guard ('{keep} is refuted and outranks the upheld issues; regrade first'). The test therefore cannot tell which guard fired. The current parameters do reach the new guard, but a change that let the old guard fire instead would still pass.",
+        "fix": [
+          "Match the new guard's own text: pytest.raises(ValueError, match='is refuted and outranks the upheld issues')."
+        ]
+      },
+      {
+        "id": "M9",
+        "name": "Bubble-refute-unrefute closeout test ignores closeout's exit code",
+        "file": "tests/scripts/test_pr_review_adversarial.py",
+        "files": [
+          "tests/scripts/test_pr_review_adversarial.py",
+          "plugins/harness/scripts/pr_review.py"
+        ],
+        "lines": "825-838",
+        "reviewer": "tests",
+        "fix_kind": "judgment",
+        "summary": "test_closeout_after_bubble_refute_unrefute_fix_keeps_fix_phase runs closeout without checking its return value, then asserts phase == 'fix'. _cmd_closeout (plugins/harness/scripts/pr_review.py:2204) saves 'fix' either when closeout hit problems or when undispositioned_ids is non-empty. Because rc is unchecked, a closeout that failed with problems also yields 'fix', so the driver-level assertion does not show that the reopened bubble_up id is what kept the phase. Only the direct rmg.undispositioned_ids check covers that path.",
+        "fix": [
+          "Capture closeout's rc and assert it is 0 (no problems), so the 'fix' phase can come only from the undispositioned reopened id. Or assert that the printed Phase 5 line lists the id as still open."
+        ]
+      },
+      {
+        "id": "M10",
+        "name": "Frozen-plan classification counts receipts, DesignEvolution and live.js as frozen",
+        "file": "plugins/harness/lib/harness_lib/review_adversarial.py",
+        "files": [
+          "plugins/harness/lib/harness_lib/review_adversarial.py",
+          "tests/lib/test_review_adversarial.py"
+        ],
+        "lines": "152-165",
+        "reviewer": "adhoc_1",
+        "fix_kind": "judgment",
+        "summary": "Spec review C1: the freeze seals the plan JSON, <id>/tests/** and registry_entries.json; receipts/, DesignEvolution.json and live.js are written after the freeze. Confirmed: _subject (review_adversarial.py:160-161) maps every NNNN/** path to the plan's state, so those mutable files are classed frozen and leave the code refuter's plans scope. The PIP follows the plan (:164-165) though render rewrites it on refreeze only.",
+        "fix": [
+          "Limit frozen NNNN/ paths to NNNN/tests/** and NNNN/registry_entries.json (they follow the plan's state); every other NNNN/ path (receipts, DesignEvolution.json, live.js) returns None (never frozen); keep the plan JSON following its state; update the module docstring (:8-14) and flip the tests in tests/lib/test_review_adversarial.py that pin receipts or DesignEvolution as frozen, adding one that pins NNNN/receipts/X.json unfrozen under a frozen plan."
+        ]
+      },
+      {
+        "id": "M11",
+        "name": "review_edit resolve and resolve_all append over a latest REFUTED id",
+        "file": "plugins/harness/lib/harness_lib/review_edit.py",
+        "files": [
+          "plugins/harness/lib/harness_lib/review_edit.py",
+          "tests/lib/test_review_edit.py"
+        ],
+        "lines": "60,446-461",
+        "reviewer": "adhoc_1",
+        "fix_kind": "judgment",
+        "summary": "Spec review C6: resolve (review_edit.py:446-461) checks the id exists, the status is in RESOLUTION_STATUSES and the evidence is non-blank, but never reads the id's latest status, so a hand review_edit.py resolve or a pr-team resolve_all appends RESOLVED over a REFUTED issue, bypassing unrefute. closeout refuses the same case (naming unrefute). Confirmed by reading resolve and resolve_all (:507-530).",
+        "fix": [
+          "In resolve, raise ValueError naming unrefute when _latest_status(doc, issue_id) == 'REFUTED' (resolve_all inherits it); add tests in tests/lib/test_review_edit.py for resolve and resolve_all on a latest-REFUTED id, and reword the RESOLUTION_STATUSES comment as the review_edit resolve vocabulary."
+        ]
+      },
+      {
+        "id": "M12",
+        "name": "amend --merge of a mixed group unions files, fixes and credit over refuted records and drops their evidence",
+        "file": "plugins/harness/lib/harness_lib/review_merge.py",
+        "files": [
+          "plugins/harness/lib/harness_lib/review_merge.py",
+          "tests/lib/test_review_merge_adversarial.py"
+        ],
+        "lines": "537-570",
+        "reviewer": "adhoc_1",
+        "fix_kind": "judgment",
+        "summary": "Spec review C7: merge_adversarial builds a mixed group from the upheld findings only and leaves a note per refuted one (review_merge.py:308-310), but amend --merge's _folded (review_merge.py:537-547) combines records of upheld and refuted issues, so files, lines, fixes and reviewer credit come from refuted issues and the refuter's evidence is discarded without a note. Confirmed by reading both paths.",
+        "fix": [
+          "In _folded, combine only the upheld records when any exist (refuted-only groups keep today's behavior), and return the dropped refuted issues' evidence so the amend log or table prints a 'note: <id>: refuted ... dropped' line; update merge_ids' docstring (:551-556) and pin both paths on the same group with a test in tests/lib/test_review_merge_adversarial.py."
+        ]
+      }
+    ]
+  },
+  "bubble_up": [],
+  "verification_log": {
+    "dispatch_time": {
+      "pr_metadata_check": {
+        "command": "gh pr view 361 --json number,title,headRefName,baseRefName,state,url,commits,headRefOid,mergeCommit --jq '{number, title, headRefName, baseRefName, state, url, headRefOid, mergeCommit: .mergeCommit.oid, commits_count: (.commits|length), first_sha: .commits[0].oid, last_sha: .commits[-1].oid}'",
+        "stdout": "{\"baseRefName\":\"main\",\"commits_count\":6,\"first_sha\":\"4d8436bf4050e3c71d7f6e1208ace75df0bcc6c9\",\"headRefName\":\"0015-pr-review-balancing\",\"headRefOid\":\"6a9c307f1f1d2ad1d1aafbd323e49cfd4cb1b7bc\",\"last_sha\":\"6a9c307f1f1d2ad1d1aafbd323e49cfd4cb1b7bc\",\"mergeCommit\":null,\"number\":361,\"state\":\"OPEN\",\"title\":\"Fix(harness): `--adversarial` review gap fixes\",\"url\":\"https://github.com/t968rs/operator-straps/pull/361\"}\n",
+        "result": "OK (state=OPEN)"
+      },
+      "structural_guards_check": {
+        "applies": false,
+        "command": "",
+        "stdout_tail": "",
+        "result": "SKIPPED (no CICD/test-infra paths in PR)"
+      }
+    },
+    "pre_fix_time": {
+      "current_branch_check": {
+        "command": "git rev-parse --abbrev-ref HEAD",
+        "stdout": "0015-pr-review-balancing",
+        "result": "OK"
+      },
+      "branch_match_check": {
+        "assertion": "CURRENT_BRANCH == headRefName",
+        "current_branch": "0015-pr-review-balancing",
+        "head_ref_name": "0015-pr-review-balancing",
+        "result": "OK (match)"
+      },
+      "clean_tree_check": {
+        "command": "git status --porcelain --untracked-files=all",
+        "stdout": "",
+        "filtered_stdout": "",
+        "exclusions_fixture": ".claude/pr_review_exclusions.json",
+        "result": "OK (empty after exclusions)"
+      },
+      "sha_ancestry_check": {
+        "base_sha": "4d8436bf4050e3c71d7f6e1208ace75df0bcc6c9",
+        "head_sha": "6a9c307f1f1d2ad1d1aafbd323e49cfd4cb1b7bc",
+        "base_ancestor_command": "git merge-base --is-ancestor 4d8436bf4050e3c71d7f6e1208ace75df0bcc6c9 HEAD",
+        "base_ancestor_exit": 0,
+        "head_ancestor_command": "git merge-base --is-ancestor 6a9c307f1f1d2ad1d1aafbd323e49cfd4cb1b7bc HEAD",
+        "head_ancestor_exit": 0,
+        "result": "OK (both ancestors)"
+      },
+      "base_branch_recorded": {
+        "source": "gh pr view <PR> --json baseRefName --jq .baseRefName",
+        "value": "main",
+        "result": "OK (recorded; configured base)"
+      }
+    }
+  },
+  "post_review_resolutions": [
+    {
+      "id": "M4",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "6a9c307f (working-tree snapshot; developer commits) - Errored-Workflow paragraph now offers the resume only before any recovery dispatch, in the skill's call form Workflow(scriptPath=<the printed path>, resumeFromRunId=<the run id the errored call reported>), names where the run id comes from (the errored call's result or completion notification, not the launch task id), then merge; a resume after an Agent recovery is ruled out (stale refuter report)"
+    },
+    {
+      "id": "M5",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "6a9c307f (working-tree snapshot; developer commits) - Phase 3 amend step names the refuted-keep merge refusal and its route: regrade the kept id first in a separate amend --regrade (it renumbers), then merge under the new id; fix is the amend-step sentence in plugins/harness/skills/pr-review/SKILL.md (other part, owned by the other fixer); this part needs no edit"
+    },
+    {
+      "id": "M9",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "6a9c307f (working-tree snapshot; developer commits) - test_closeout_after_bubble_refute_unrefute_fix_keeps_fix_phase captures closeout's rc and asserts 0, so the fix phase can only come from the reopened id; pr_review.py: cited _cmd_closeout phase rule, no edit needed"
+    },
+    {
+      "id": "I2",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "6a9c307f (working-tree snapshot; developer commits) - refute_refusals now returns apply_refute's already-closed refusal before the fixer checks and, inside an open pass, refuses an id assigned to a planned fixer with no report (inflight_fixers, fixer_inflight_problem); fixer_fixed_problem leads with closeout --closed; schema_problem takes a purpose (default an --adversarial run) and overrule_schema_refusal passes the command, docstring names all three statuses; module docstring, SKILL.md refute row and Rule 6 updated; open-pass unrefute test reworked to overrule the build-refuted, never-planned id, and a new test pins the in-flight refusal"
+    },
+    {
+      "id": "I3",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "6a9c307f (working-tree snapshot; developer commits) - unrefute prints a mode-specific next line outside an open pass (unrefute_next_line): --fix keeps the second-run/waves line, --bubble prints 'next: surface the bubble (Phase 5 Step 5); a fix-as-directed answer takes the Phase 4 second run, then waves --ids <ID>'; parametrized test asserts each mode's line; SKILL.md table row (phase stays as it is for --fix), phase paragraph and Rule 6 --bubble bullet, the pr_review.py module docstring and the ActionPlan TASK-5 post-review text updated (plan needs a refreeze)"
+    },
+    {
+      "id": "M7",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "6a9c307f (working-tree snapshot; developer commits) - test_code_refuter_probes_name_files_never_a_directory now asserts the scope's own test files clause is present and the checked-finding clause is absent, so a brief carrying FINDINGS_PROBE_SCOPE_RULE fails it"
+    },
+    {
+      "id": "I1",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "6a9c307f (working-tree snapshot; developer commits) - no_repo_writes_rule drops the probe working-directory clause, has pytest probes name repository test files by absolute path ({repo}/<path>, node ids {repo}/<path>::<name>) in one command, and off the PR head keeps only the no-writes sentence; new draft_closing() gives 'write no file' off head; module docstring names the NO_PROBES_RULE swap; test_off_head_briefs_forbid_probes asserts -m pytest and probe-file text are absent off head and no working-directory clause; adversarial-reviewer.md: already one-command with absolute paths and states no cwd requirement, bash_discipline.py: its deny of cd chains is correct and no probe form needs cd now"
+    },
+    {
+      "id": "M2",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "6a9c307f (working-tree snapshot; developer commits) - Section 9 now states that section 7 found no agent-watcher record of Workflow agents at all (DesignEvolution EX4), so no hook evidence exists either way; DesignEvolution.json:314 already holds that record and needs no edit"
+    },
+    {
+      "id": "I5",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "6a9c307f (working-tree snapshot; developer commits) - dispatch() in adversarial-review.js now chains .catch that marks the entry not returned and yields null; the stub runItem no longer swallows stage throws, so the throwing-agent case checks the script's own catch; docstring and script comment updated"
+    },
+    {
+      "id": "M1",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "6a9c307f (working-tree snapshot; developer commits) - v1.1.0.md lines 176-177 tagged #361 instead of local-0015-pr-review-balancing; line 176 now names code- and findings-refuter probes; line 177 wrapped with two-space continuation indents"
+    },
+    {
+      "id": "M3",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "6a9c307f (working-tree snapshot; developer commits) - review_edit.py module docstring now names the refuted_ids / unrefuted_ids of verification_log adversarial_check in the regrade_issue rename list"
+    },
+    {
+      "id": "M6",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "6a9c307f (working-tree snapshot; developer commits) - test_agent_calls_pass_the_entry_model accepts calls terminated by ';' or newline and asserts every agent( call in the code view is captured"
+    },
+    {
+      "id": "M8",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "6a9c307f (working-tree snapshot; developer commits) - refuted-keep merge test matches the new guard's text 'is refuted and outranks the upheld issues'"
+    },
+    {
+      "id": "I6",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "e97e2504 (working-tree snapshot; developer commits) - Refutation._refuted_has_evidence now requires a refuted verdict's evidence to cite at least one repo-relative path:line or path:start-end token (_EVIDENCE_CITE), file existence unchecked; tests cover refuted without a path:line refused, with one accepted, upheld unaffected. Plan decision D15 left to the main session."
+    },
+    {
+      "id": "M10",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "e97e2504 (working-tree snapshot; developer commits) - _subject now maps only NNNN/tests/** and NNNN/registry_entries.json (new _sealed helper, plan_registry.ENTRIES_NAME) to the plan's state; other NNNN/ paths (receipts, DesignEvolution.json, live.js) return None; module docstring updated; test rows flipped to tests/registry_entries as frozen, receipts/DesignEvolution/live.js/design.md unfrozen, note rows moved to NNNN/tests/, plus a test pinning 1016/receipts/X.json unfrozen without a note under frozen plan 1016"
+    },
+    {
+      "id": "M11",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "e97e2504 (working-tree snapshot; developer commits) - resolve raises ValueError naming unrefute when the id's latest status is REFUTED (resolve_all inherits it with its entry prefix); RESOLUTION_STATUSES comment names it the resolve vocabulary; tests added for resolve and resolve_all on a latest-REFUTED id"
+    },
+    {
+      "id": "M12",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "e97e2504 (working-tree snapshot; developer commits) - _folded now combines only the upheld issues of a mixed group (refuted-only groups unchanged) and returns a '<keep>: refuted <id> (<reviewers>) <name> dropped: <evidence>' note per refuted issue; new merge_ids_noted returns (issues, notes) and merge_ids wraps it so its callers keep their signature; _combine lost its now-unused shaped parameter; merge_ids_noted docstring states the mixed-group rule; tests pin merge_ids against merge_adversarial on the same group plus the no-note all-refuted case. Printing the notes in the amend output needs pr_review._amend_one (plugins/harness/scripts/pr_review.py:1029) to call merge_ids_noted, outside this file set."
+    }
+  ]
+}
