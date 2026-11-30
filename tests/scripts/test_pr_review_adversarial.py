@@ -295,14 +295,38 @@ def test_capture_adversarial_refuses_a_missing_script_before_the_run(script, rep
     assert _current(repo) == before
 
 
-def test_capture_adversarial_refuses_a_pinned_schema_without_refuted(script, repo, plugin_root,
-                                                                     capsys) -> None:
+def test_capture_adversarial_writes_the_printed_args_beside_the_script(script, repo, capsys) -> None:
+    """A recovery reads its entry from the run folder, not from capture output a compaction may have lost."""
+    assert _capture(script, repo, "-a") == 0
+    row = _workflow_lines(capsys.readouterr().out)
+    saved = Path(row["scriptPath"]).with_name("workflow_args.json")
+    assert saved.read_text(encoding="utf-8") == row["args"]
+
+
+def test_capture_refuter_prompts_carry_the_four_header_lines(script, repo, capsys) -> None:
+    assert _capture(script, repo, "-a") == 0
+    args = json.loads(_workflow_lines(capsys.readouterr().out)["args"])
+    run_id = str(_plan(repo)["run_id"])
+    for entries, role in ((args["code"], "code_refuter"), (args["refute"], "refuter")):
+        assert entries, role
+        for entry in entries:
+            assert entry["prompt"].splitlines()[:4] == [
+                f"AGENT_ID: {entry['id']}", f"AGENT_ROLE: {role}", f"RUN_ID: {run_id}", f"PR: {_KEY}"], entry
+
+
+def _pin_schema_without_adversarial(repo: Path, plugin_root: Path) -> None:
+    """Pin the review schema under the project with REFUTED, BUBBLED and NOT_RESOLVED dropped."""
     schema = json.loads((plugin_root / "schemas" / rmg.SCHEMA_NAME).read_text(encoding="utf-8"))
     status = schema["definitions"]["post_review_resolution"]["properties"]["status"]
     status["enum"] = [s for s in status["enum"] if s not in ("REFUTED", "BUBBLED", "NOT_RESOLVED")]
     pinned = repo / ".claude" / "agent-schemas" / rmg.SCHEMA_NAME
     pinned.parent.mkdir(parents=True, exist_ok=True)
     pinned.write_text(json.dumps(schema, indent=2), encoding="utf-8")
+
+
+def test_capture_adversarial_refuses_a_pinned_schema_without_refuted(script, repo, plugin_root,
+                                                                     capsys) -> None:
+    _pin_schema_without_adversarial(repo, plugin_root)
     assert _capture(script, repo) == 0
     before = _current(repo)
     capsys.readouterr()
@@ -330,6 +354,20 @@ def test_init_prints_each_target_finding_under_its_key(script, repo, capsys) -> 
     assert rc == 0, out.err
     expected = f"[{rm.finding_key(finding)}] minor Wrong value src/pkg/a.py:2"
     assert expected in [line.strip() for line in out.out.splitlines()], out.out
+
+
+def test_init_prints_summary_and_attack_under_each_key(script, repo, capsys) -> None:
+    assert _capture(script, repo, "-a") == 0
+    _record_reviewers(repo)
+    _record_code(repo)
+    finding = rm.load_report(_run_folder(repo) / "findings" / "adv_code.json").findings[0]
+    capsys.readouterr()
+    rc = _init(script, repo, "adv_refute_adv_code", str(_plan(repo)["run_id"]))
+    out = capsys.readouterr()
+    assert rc == 0, out.err
+    lines = out.out.splitlines()
+    at = lines.index(f"[{rm.finding_key(finding)}] minor Breaks on call tests/test_a.py:1")
+    assert lines[at + 1:at + 3] == ["    summary: s", f"    attack: {_ATTACK_TEXT}"], out.out
 
 
 def test_init_refuses_before_the_reviewer_recorded(script, repo, capsys) -> None:
@@ -533,6 +571,113 @@ def _planned_ids(repo: Path) -> Set[str]:
     return {str(i) for wave in store["waves"] for fixer in wave for i in fixer["issue_ids"]}
 
 
+def _fixer_of(repo: Path, issue_id: str) -> str:
+    """The id of the planned fixer ``waves.json`` assigns ``issue_id``."""
+    store = json.loads((_run_folder(repo) / "waves.json").read_text(encoding="utf-8"))
+    return next(str(f["id"]) for wave in store["waves"] for f in wave
+                if issue_id in [str(i) for i in f["issue_ids"]])
+
+
+def _review_path(repo: Path) -> Path:
+    return next((repo / "docs" / "PR_REVIEWS").glob("LOCAL_*.json"))
+
+
+def _built_then_waves(script: ModuleType, repo: Path, monkeypatch: pytest.MonkeyPatch,
+                      capsys: pytest.CaptureFixture) -> str:
+    """An ``-a`` review built, then ``waves`` run; the upheld "Breaks on call" id, now planned."""
+    attack = _id_of(_built(script, repo, monkeypatch, capsys), "Breaks on call")
+    rc = _run(script, repo, "waves", "--pr", _KEY)
+    assert rc == 0, capsys.readouterr().err
+    return attack
+
+
+def _failed_first_run(script: ModuleType, repo: Path, monkeypatch: pytest.MonkeyPatch,
+                      capsys: pytest.CaptureFixture) -> Dict[str, object]:
+    """An ``-a`` review built while the Phase 4 first run STOPs: ``pre_fix_time`` stays pending."""
+    _merged(script, repo, capsys)
+    _phase4(script, monkeypatch, 1, _STOP)
+    assert _run(script, repo, "build", "--pr", _KEY) == 1
+    return _review(repo)
+
+
+def _assert_refused_until_build_replace(script: ModuleType, repo: Path, monkeypatch: pytest.MonkeyPatch,
+                                        capsys: pytest.CaptureFixture, rc: int, before: bytes) -> None:
+    """``rc`` (a refute or unrefute) refused on the pending first run, the review unchanged; ``build
+    --replace`` then still lands."""
+    err = capsys.readouterr().err
+    assert rc == 1 and "Phase 4 first run has not succeeded" in err, err
+    assert _review_path(repo).read_bytes() == before
+    _phase4(script, monkeypatch, 0, _PRE_FIX)
+    replaced = _run(script, repo, "build", "--pr", _KEY, "--replace")
+    assert replaced == 0, capsys.readouterr().err
+
+
+def test_refute_refuses_while_pre_fix_time_pending(script, repo, monkeypatch, capsys) -> None:
+    attack = _id_of(_failed_first_run(script, repo, monkeypatch, capsys), "Breaks on call")
+    before = _review_path(repo).read_bytes()
+    capsys.readouterr()
+    rc = _refute(script, repo, attack)
+    _assert_refused_until_build_replace(script, repo, monkeypatch, capsys, rc, before)
+
+
+def test_unrefute_refuses_while_pre_fix_time_pending(script, repo, monkeypatch, capsys) -> None:
+    wrong = _id_of(_failed_first_run(script, repo, monkeypatch, capsys), "Wrong value")
+    before = _review_path(repo).read_bytes()
+    capsys.readouterr()
+    rc = _unrefute_fix(script, repo, wrong)
+    _assert_refused_until_build_replace(script, repo, monkeypatch, capsys, rc, before)
+
+
+def test_refute_refuses_an_id_a_planned_fixer_bubbled(script, repo, monkeypatch, capsys) -> None:
+    attack = _built_then_waves(script, repo, monkeypatch, capsys)
+    bubble = {"id": attack, "classification": "out_of_scope", "reason": "belongs elsewhere"}
+    rm.record_fixes(_KEY, _fixer_of(repo, attack), bubbled=[bubble], repo=repo)
+    before = _review_path(repo).read_bytes()
+    capsys.readouterr()
+    rc = _refute(script, repo, attack)
+    err = capsys.readouterr().err
+    assert rc == 1 and attack in err and "planned fixer of this run bubbled it" in err, err
+    assert _review_path(repo).read_bytes() == before
+
+
+def test_refute_refuses_an_id_a_planned_fixer_fixed(script, repo, monkeypatch, capsys) -> None:
+    """Refuting a fixed id would leave its fix in the tree with nothing to resolve it at closeout."""
+    attack = _built_then_waves(script, repo, monkeypatch, capsys)
+    (repo / "tests" / "test_a.py").write_text("def test_a():\n    assert True\n", encoding="utf-8")
+    fixed = {"id": attack, "what": "asserts the value", "files": ["tests/test_a.py"]}
+    rm.record_fixes(_KEY, _fixer_of(repo, attack), [fixed], repo=repo)
+    before = _review_path(repo).read_bytes()
+    capsys.readouterr()
+    rc = _refute(script, repo, attack)
+    err = capsys.readouterr().err
+    assert rc == 1 and attack in err and "recorded it fixed" in err and "closeout" in err, err
+    assert _review_path(repo).read_bytes() == before
+
+
+def test_refute_names_a_pinned_schema_without_refuted(script, repo, plugin_root, monkeypatch,
+                                                      capsys) -> None:
+    wrong = _id_of(_plain_built(script, repo, monkeypatch, capsys), "Wrong value")
+    _pin_schema_without_adversarial(repo, plugin_root)
+    before = _review_path(repo).read_bytes()
+    capsys.readouterr()
+    rc = _refute(script, repo, wrong)
+    err = capsys.readouterr().err
+    assert rc == 1 and "agent-schemas" in err and "status lacks REFUTED" in err, err
+    assert _review_path(repo).read_bytes() == before
+
+
+def test_unrefute_names_a_pinned_schema_without_refuted(script, repo, plugin_root, monkeypatch,
+                                                        capsys) -> None:
+    wrong = _id_of(_built(script, repo, monkeypatch, capsys), "Wrong value")
+    _pin_schema_without_adversarial(repo, plugin_root)
+    before = _review_path(repo).read_bytes()
+    capsys.readouterr()
+    rc = _unrefute_fix(script, repo, wrong)
+    err = capsys.readouterr().err
+    assert rc == 1 and "agent-schemas" in err and "status lacks REFUTED" in err, err
+    assert _review_path(repo).read_bytes() == before
+
+
 def test_refute_on_a_review_without_the_flag_closes_the_id(script, repo, monkeypatch, capsys) -> None:
     doc = _plain_built(script, repo, monkeypatch, capsys)
     wrong = _id_of(doc, "Wrong value")
@@ -622,7 +767,13 @@ def test_waves_ids_plans_an_id_after_unrefute_fix(script, repo, monkeypatch, cap
     assert _planned_ids(repo) == {wrong}
 
 
-def test_unrefute_fix_moves_a_done_run_back_to_fix(script, repo, monkeypatch, capsys) -> None:
+_UNREFUTE_MODES = {"fix": ("--fix",),
+                   "bubble": ("--bubble", "--classification", "out_of_scope", "--reason", "x")}
+
+
+def _closed_out(script: ModuleType, repo: Path, monkeypatch: pytest.MonkeyPatch,
+                capsys: pytest.CaptureFixture) -> str:
+    """Both issues refuted at build, then a clean closeout: phase ``done``; the "Wrong value" id."""
     doc = _built(script, repo, monkeypatch, capsys, refuted=("runtime", "adv_code"))
     capsys.readouterr()
     rc = _run(script, repo, "closeout", "--pr", _KEY)
@@ -630,9 +781,61 @@ def test_unrefute_fix_moves_a_done_run_back_to_fix(script, repo, monkeypatch, ca
     assert rc == 0, out.err
     assert "Phase 5 [done] | 0 issues resolved, 2 refuted |" in out.out, out.out
     assert _plan(repo)["phase"] == "done"
-    rc = _unrefute_fix(script, repo, _id_of(doc, "Wrong value"))
-    assert rc == 0, capsys.readouterr().err
+    return _id_of(doc, "Wrong value")
+
+
+@pytest.mark.parametrize("mode", sorted(_UNREFUTE_MODES))
+def test_unrefute_from_done_moves_to_consolidate_naming_the_second_run(script, repo, monkeypatch, capsys,
+                                                                       mode) -> None:
+    """``done`` means the sentinel cleared and no pass is open: the second run must arm it again."""
+    wrong = _closed_out(script, repo, monkeypatch, capsys)
+    rc = _run(script, repo, "unrefute", "--pr", _KEY, wrong, *_UNREFUTE_MODES[mode])
+    out = capsys.readouterr()
+    assert rc == 0, out.err
+    assert out.out.rstrip().splitlines()[-1] == f"next: Phase 4 second run, then waves --ids {wrong}"
+    assert _plan(repo)["phase"] == "consolidate"
+
+
+@pytest.mark.parametrize("mode, phase", [("fix", "fix"), ("bubble", "fix-plan")])
+def test_unrefute_inside_an_open_pass_keeps_the_pass(script, repo, monkeypatch, capsys, mode,
+                                                     phase) -> None:
+    attack = _built_then_waves(script, repo, monkeypatch, capsys)
     assert _plan(repo)["phase"] == "fix"
+    assert _refute(script, repo, attack) == 0, capsys.readouterr().err
+    rc = _run(script, repo, "unrefute", "--pr", _KEY, attack, *_UNREFUTE_MODES[mode])
+    out = capsys.readouterr()
+    assert rc == 0, out.err
+    assert _plan(repo)["phase"] == phase
+    assert "next: Phase 4 second run" not in out.out
+
+
+def test_fold_after_unrefute_fix_from_done_names_the_second_run(script, repo, monkeypatch, tmp_path,
+                                                                capsys) -> None:
+    wrong = _closed_out(script, repo, monkeypatch, capsys)
+    assert _unrefute_fix(script, repo, wrong) == 0, capsys.readouterr().err
+    findings = tmp_path / "findings.json"
+    findings.write_text(json.dumps([_finding("Stale", "docs/a.md", "3")]), encoding="utf-8")
+    capsys.readouterr()
+    rc = _run(script, repo, "fold", "--pr", _KEY, "--source", "ext", "--kind", "external",
+              "--findings", str(findings))
+    out = capsys.readouterr()
+    assert rc == 0, out.err
+    assert out.out.rstrip().splitlines()[-1] == "next: Phase 4 second run, then waves (new ids only)"
+
+
+def test_closeout_after_bubble_refute_unrefute_fix_keeps_fix_phase(script, repo, monkeypatch,
+                                                                   capsys) -> None:
+    """The id's old ``bubble_up`` entry never counts as a disposition once ``NOT_RESOLVED`` reopened it."""
+    wrong = _id_of(_plain_built(script, repo, monkeypatch, capsys), "Wrong value")
+    rc = _run(script, repo, "bubble", "--pr", _KEY, wrong, "--classification", "out_of_scope",
+              "--reason", "x")
+    assert rc == 0, capsys.readouterr().err
+    assert _refute(script, repo, wrong) == 0, capsys.readouterr().err
+    assert _unrefute_fix(script, repo, wrong) == 0, capsys.readouterr().err
+    _run(script, repo, "closeout", "--pr", _KEY)
+    capsys.readouterr()
+    assert _plan(repo)["phase"] == "fix"
+    assert wrong in rmg.undispositioned_ids(_review(repo))
 
 
 def test_unrefute_bubble_appends_bubbled_and_bubbles_the_id(script, repo, monkeypatch, capsys) -> None:
@@ -737,6 +940,25 @@ def test_closeout_resolved_refuses_a_refuted_id_naming_unrefute(script, repo, mo
     assert rc == 1
     assert "unrefute" in err, err
     _assert_unchanged_overrule(_review(repo))
+
+
+def _assert_closeout_flag_refused(script: ModuleType, repo: Path, monkeypatch: pytest.MonkeyPatch,
+                                  capsys: pytest.CaptureFixture, flag: str, value: str) -> None:
+    """``closeout <flag> <refuted id>=<value>`` exits 1 naming the id and ``unrefute``, writing nothing."""
+    wrong = _id_of(_built(script, repo, monkeypatch, capsys), "Wrong value")
+    capsys.readouterr()
+    rc = _run(script, repo, "closeout", "--pr", _KEY, flag, f"{wrong}={value}")
+    err = capsys.readouterr().err
+    assert rc == 1 and wrong in err and "unrefute" in err, err
+    _assert_unchanged_overrule(_review(repo))
+
+
+def test_closeout_closed_refuses_a_refuted_id_naming_unrefute(script, repo, monkeypatch, capsys) -> None:
+    _assert_closeout_flag_refused(script, repo, monkeypatch, capsys, "--closed", "intended")
+
+
+def test_closeout_deferred_refuses_a_refuted_id_naming_unrefute(script, repo, monkeypatch, capsys) -> None:
+    _assert_closeout_flag_refused(script, repo, monkeypatch, capsys, "--deferred", "later; #12")
 
 
 def test_waves_plan_no_fixer_for_a_refuted_id(script, repo, monkeypatch, capsys) -> None:

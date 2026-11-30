@@ -318,6 +318,7 @@ def test_the_initial_check_records_the_plan() -> None:
     assert check["code_slots"] == ["adv_code"]
     assert check["refute_slots"] == ["adv_refute_runtime", "adv_refute_adv_code"]
     assert str(check["result"]).startswith("PENDING")
+    assert check["result"] == "PENDING (1 code refuters, 2 findings refuters)"
 
 
 def test_the_completed_check_counts_findings_and_lists_refuted_ids() -> None:
@@ -327,6 +328,7 @@ def test_the_completed_check_counts_findings_and_lists_refuted_ids() -> None:
                               "code_findings": 2}
     assert done["refuted_ids"] == ["M2"] and done["unrefuted_ids"] == []
     assert str(done["result"]).startswith("OK")
+    assert done["result"] == "OK (4 checked, 1 refuted, 2 code findings)"
     assert "counts" not in check
 
 

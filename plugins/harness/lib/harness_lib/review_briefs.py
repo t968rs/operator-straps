@@ -323,6 +323,10 @@ FINDINGS_PROBE_SCOPE_RULE = (
     "files that import the cited module (grep for its name), never a directory or the whole suite. A "
     "full-suite run belongs to the developer: say so in the verdict's evidence instead of running it."
 )
+NO_PROBES_RULE = (
+    "No probes: the working tree is not the PR head; run no script or pytest; give the attack (or the "
+    "refutation) as a reproduction by reading, using git show for the head content."
+)
 REFUTE_RULE = (
     "For each finding `init` printed, open every `path:line` it cites (read method below) and check the "
     "claim against the code. The verdict is `refuted` only when the cited code does not show the claim; its "
@@ -358,6 +362,11 @@ def no_repo_writes_rule(ctx: BriefContext) -> str:
             f"and runs as `{hpy_command()} -m pytest -p no:cacheprovider <paths>`.")
 
 
+def probe_rule(ctx: BriefContext, scope_rule: str) -> str:
+    """``scope_rule`` at the PR head; ``NO_PROBES_RULE`` off it, where a probe would run the wrong tree."""
+    return scope_rule if ctx.at_head else NO_PROBES_RULE
+
+
 def _refuter_header(ctx: BriefContext, title: str, agent: str, role_name: str, role_line: str) -> str:
     """Title, run header values, role line, the PR refs and the run directory of a refuter brief."""
     f = ctx.facts
@@ -388,7 +397,7 @@ def code_refuter_brief(ctx: BriefContext, slot: CodeSlot, diff_path: Path, parti
                '"attack": "the failing input, broken call path or failing test"},',)
     lists = (("FINDINGS", example), ("STRENGTHS", ('"one line per strength",',)))
     call = f'record_attacks_draft({key_literal(ctx.pr)}, "{slot.id}", {tail}'
-    rules = [ATTACK_RULE, no_repo_writes_rule(ctx), PROBE_SCOPE_RULE, *SEVERITY_RULES]
+    rules = [ATTACK_RULE, no_repo_writes_rule(ctx), probe_rule(ctx, PROBE_SCOPE_RULE), *SEVERITY_RULES]
     parts = [_refuter_header(ctx, "Code refuter brief", slot.id, CODE_REFUTER_ROLE, role_line),
              paths_section(ctx, slot.paths, diff_path, partial),
              "\n".join(["## Rules", ""] + [f"- {rule}" for rule in rules]),
@@ -418,7 +427,8 @@ def refuter_brief(ctx: BriefContext, slot: RefuteSlot) -> str:
                 'old value, as the change intends"},', '{"key": "ba9876543210", "verdict": "upheld", '
                 '"evidence": ""},')
     call = f'record_refutations_draft({key_literal(ctx.pr)}, "{slot.id}", "{slot.target}", {tail}'
-    rules = [REFUTE_RULE, _read_method(ctx), no_repo_writes_rule(ctx), FINDINGS_PROBE_SCOPE_RULE]
+    rules = [REFUTE_RULE, _read_method(ctx), no_repo_writes_rule(ctx),
+             probe_rule(ctx, FINDINGS_PROBE_SCOPE_RULE)]
     parts = [_refuter_header(ctx, "Findings refuter brief", slot.id, REFUTER_ROLE, role_line),
              _init_section(ctx, slot), "\n".join(["## Rules", ""] + [f"- {rule}" for rule in rules]),
              _refuter_record(ctx, slot.id, (("REFUTATIONS", examples),), call)]

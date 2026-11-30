@@ -351,13 +351,27 @@ def _renamed_dispositions(doc: Mapping[str, object], old: str, new: str) -> Dict
     return out
 
 
+def _renamed_check(doc: Doc, old: str, new: str) -> Doc:
+    """``doc`` (modified in place) with ``old`` renamed to ``new`` in the ``refuted_ids`` and
+    ``unrefuted_ids`` of ``verification_log.dispatch_time.adversarial_check``; no check, no change."""
+    log = doc.get("verification_log")
+    dispatch = log.get("dispatch_time") if isinstance(log, dict) else None
+    check = dispatch.get("adversarial_check") if isinstance(dispatch, dict) else None
+    if isinstance(check, dict):
+        for name in ("refuted_ids", "unrefuted_ids"):
+            if name in check:
+                check[name] = [new if str(i) == old else i for i in check[name] or []]
+    return doc
+
+
 def regrade_issue(doc: Mapping[str, object], issue_id: str, severity: str) -> Doc:
     """``issue_id`` moved to ``severity`` under a new id (``review_merge.regrade``); its ``bubbles``,
-    ``bubble_up`` and ``post_review_resolutions`` entries follow it to the new id."""
+    ``bubble_up`` and ``post_review_resolutions`` entries and its place in the ``adversarial_check`` id lists
+    follow it to the new id."""
     before = set(_issue_ids(doc))
     out = _with_issues(doc, rmg.regrade(_flat_issues(doc), issue_id, severity))
     new_id = next(i for i in _issue_ids(out) if i not in before)
-    return _with(out, **_renamed_dispositions(out, issue_id, new_id))
+    return _renamed_check(_with(out, **_renamed_dispositions(out, issue_id, new_id)), issue_id, new_id)
 
 
 def merge_issue_ids(doc: Mapping[str, object], keep: str, drop: Sequence[str]) -> Doc:

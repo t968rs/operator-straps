@@ -20,7 +20,7 @@ description: |
   <example>
     Context: The workflow returned `{id: "adv_refute_runtime", returned: false}` after the runtime reviewer recorded.
     user: "recover the failed refuter"
-    assistant: "Dispatching harness:adversarial-reviewer once with the adv_refute_runtime entry's model and prompt, taken verbatim from the printed args."
+    assistant: "Dispatching harness:adversarial-reviewer once with the adv_refute_runtime entry's model and prompt, taken verbatim from the printed args (or from workflow_args.json in the run directory)."
     <commentary>Recovery is a plain Agent dispatch of the failed entry; its `init` refuses when the target reviewer has not recorded.</commentary>
   </example>
 model: opus

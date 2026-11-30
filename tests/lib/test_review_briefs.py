@@ -10,6 +10,7 @@ the ``--adversarial`` refuter briefs' probe scope: ``PROBE_SCOPE_RULE`` on the c
 from __future__ import annotations
 
 import ast
+import dataclasses
 import sys
 from pathlib import Path
 from typing import Set
@@ -64,6 +65,21 @@ class TestProbeScope:
         assert "test files or node ids" in rules and "never a directory" in rules
         assert "the test files the checked finding cites" in rules
         assert "full-suite run belongs to the developer" in rules
+
+    def test_off_head_briefs_forbid_probes(self, project: Path) -> None:
+        """Off the PR head a probe would run against the wrong tree, so both refuter briefs swap the probe
+        scope rules for the no-probes rule; at the head they keep the scope rules."""
+        code_slot = CodeSlot("adv_code_tests", ("tests/test_a.py",))
+        refute_slot = RefuteSlot("adv_refute_runtime", "runtime")
+        off = dataclasses.replace(_ctx(project), at_head=False)
+        for ctx, expect_probes in ((_ctx(project), True), (off, False)):
+            for brief in (rb.code_refuter_brief(ctx, code_slot, project / "d.diff", ()),
+                          rb.refuter_brief(ctx, refute_slot)):
+                rules = brief.split("## Rules", 1)[1].split("## Record", 1)[0]
+                assert ("test files or node ids" in rules) is expect_probes
+                assert ("No probes: the working tree is not the PR head" in rules) is not expect_probes
+                assert ("run no script or pytest" in rules) is not expect_probes
+                assert ("using git show for the head content" in rules) is not expect_probes
 
 
 class TestRole:

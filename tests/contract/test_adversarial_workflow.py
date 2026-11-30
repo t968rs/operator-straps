@@ -131,6 +131,14 @@ def test_agent_types_name_existing_plugin_agents() -> None:
     assert rm.ADVERSARIAL_AGENT == "harness:adversarial-reviewer"
 
 
+def test_agent_calls_pass_the_entry_model() -> None:
+    """Every ``agent(...)`` call hands the entry's model through; the script holds no model of its own."""
+    calls = re.findall(r"\bagent\(([^;]*?)\)\s*\n", _code())
+    assert calls, "no agent(...) call in the script"
+    for call in calls:
+        assert re.search(r"\bmodel:\s*entry\.model\b", call), call
+
+
 def test_script_reads_every_slot_and_the_guidance_from_args() -> None:
     code = _code()
     for field in ("args.reviewers", "args.code", "args.refute", "args.guidance"):

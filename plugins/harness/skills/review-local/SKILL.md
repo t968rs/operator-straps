@@ -160,7 +160,7 @@ review-JSON field semantics, the grading rules and the Phase 5 dispatch order th
   is no longer an ancestor of HEAD (history was rewritten). Rerun `build --pr local-<label> --replace` for a
   first-run STOP, the `--second-run` command for a second-run STOP. No fixer is dispatched until it passes.
 - **A failed record or missing block:** `block --pr local-<label> --agent <ID>`, else dispatch the row again
-  (under `-a`, the failed `args` entry as a plain `Agent` call, Step 2).
+  (under `-a`, the failed entry of the run's `workflow_args.json` as a plain `Agent` call, Step 2).
 
 ## Related
 

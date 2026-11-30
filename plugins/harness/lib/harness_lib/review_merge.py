@@ -552,7 +552,8 @@ def merge_ids(issues: Sequence[Issue], keep: str, drop: Sequence[str]) -> List[I
 
     In a mixed group (some issues carry ``refuted``) the upheld issues supply the name, primary file,
     summary and fix kind; files, lines, fixes and reviewers union over every issue; the id stays ``keep``.
-    The refuted issues' evidence is dropped in a mixed group (the merged issue is upheld).
+    The refuted issues' evidence is dropped in a mixed group (the merged issue is upheld), so a refuted
+    ``keep`` must sit at the highest upheld tier; ``ValueError`` (regrade first) otherwise.
     """
     if not drop or keep in drop:
         raise ValueError("merge needs at least one id to drop, and keep must not be dropped")
@@ -561,6 +562,10 @@ def merge_ids(issues: Sequence[Issue], keep: str, drop: Sequence[str]) -> List[I
     dropped = [_find(out, d) for d in drop]
     if any(_RANK[_tier(d)] < _RANK[_tier(keep)] for d in drop):
         raise ValueError(f"cannot fold a higher-severity issue into {keep}; regrade first")
+    # A refuted keep must not lend its tier to upheld content: the merged issue is upheld.
+    upheld = [i for i in [kept, *dropped] if "refuted" not in i]
+    if upheld and min(_RANK[_tier(str(i["id"]))] for i in upheld) != _RANK[_tier(keep)]:
+        raise ValueError(f"{keep} is refuted and outranks the upheld issues; regrade first")
     out[out.index(kept)] = _folded([kept, *dropped], keep)
     return [i for i in out if i["id"] not in drop]
 

@@ -272,6 +272,23 @@ def test_merge_ids_mixed_group_takes_its_shape_from_upheld_issues() -> None:
     assert "refuted" not in issue
 
 
+@pytest.mark.parametrize("keep, drop", [("C1", "M3"), ("I1", "M3")])
+def test_merge_ids_refuses_a_refuted_keep_above_the_upheld_tier(keep: str, drop: str) -> None:
+    issues = [_issue(keep, refuted="src/a.py:3 is guarded"), _issue(drop)]
+    with pytest.raises(ValueError, match="regrade first"):
+        rmg.merge_ids(issues, keep, [drop])
+
+
+def test_merge_ids_merges_a_refuted_keep_at_the_upheld_tier() -> None:
+    merged = rmg.merge_ids([_issue("I1", refuted="e1"), _issue("I2")], "I1", ["I2"])
+    assert [i["id"] for i in merged] == ["I1"] and "refuted" not in merged[0]
+
+
+def test_merge_ids_lets_an_upheld_keep_absorb_a_lower_refuted_drop() -> None:
+    merged = rmg.merge_ids([_issue("C1"), _issue("M3", refuted="e3")], "C1", ["M3"])
+    assert [i["id"] for i in merged] == ["C1"] and "refuted" not in merged[0]
+
+
 def _meta() -> Dict[str, object]:
     return {"pr": 1558, "pr_title": "t", "branch": "b", "base_branch": "main", "base_sha": "765e698eb",
             "head_sha": "a9630b78d", "review_date": _TODAY,
