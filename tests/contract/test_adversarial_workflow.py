@@ -133,8 +133,10 @@ def test_agent_types_name_existing_plugin_agents() -> None:
 
 def test_agent_calls_pass_the_entry_model() -> None:
     """Every ``agent(...)`` call hands the entry's model through; the script holds no model of its own."""
-    calls = re.findall(r"\bagent\(([^;]*?)\)\s*\n", _code())
+    code = _code()
+    calls = re.findall(r"\bagent\(([^;]*?)\)\s*[;\n]", code)
     assert calls, "no agent(...) call in the script"
+    assert len(calls) == len(re.findall(r"\bagent\(", code)), "an agent(...) call escaped the model check"
     for call in calls:
         assert re.search(r"\bmodel:\s*entry\.model\b", call), call
 

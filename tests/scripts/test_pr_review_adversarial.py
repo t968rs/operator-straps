@@ -654,6 +654,18 @@ def test_refute_refuses_an_id_a_planned_fixer_fixed(script, repo, monkeypatch, c
     assert _review_path(repo).read_bytes() == before
 
 
+def test_refute_refuses_an_id_an_open_pass_assigned_to_an_unrecorded_fixer(script, repo, monkeypatch,
+                                                                            capsys) -> None:
+    """A fixer still in flight would record a fix closeout drops for a ``REFUTED`` id."""
+    attack = _built_then_waves(script, repo, monkeypatch, capsys)
+    before = _review_path(repo).read_bytes()
+    capsys.readouterr()
+    rc = _refute(script, repo, attack)
+    err = capsys.readouterr().err
+    assert rc == 1 and attack in err and _fixer_of(repo, attack) in err and "not recorded yet" in err, err
+    assert _review_path(repo).read_bytes() == before
+
+
 def test_refute_names_a_pinned_schema_without_refuted(script, repo, plugin_root, monkeypatch,
                                                       capsys) -> None:
     wrong = _id_of(_plain_built(script, repo, monkeypatch, capsys), "Wrong value")
@@ -792,17 +804,21 @@ def test_unrefute_from_done_moves_to_consolidate_naming_the_second_run(script, r
     rc = _run(script, repo, "unrefute", "--pr", _KEY, wrong, *_UNREFUTE_MODES[mode])
     out = capsys.readouterr()
     assert rc == 0, out.err
-    assert out.out.rstrip().splitlines()[-1] == f"next: Phase 4 second run, then waves --ids {wrong}"
+    waves = f"Phase 4 second run, then waves --ids {wrong}"
+    bubble = "next: surface the bubble (Phase 5 Step 5); a fix-as-directed answer takes the "
+    expected = {"fix": f"next: {waves}", "bubble": f"{bubble}{waves}"}
+    assert out.out.rstrip().splitlines()[-1] == expected[mode]
     assert _plan(repo)["phase"] == "consolidate"
 
 
 @pytest.mark.parametrize("mode, phase", [("fix", "fix"), ("bubble", "fix-plan")])
 def test_unrefute_inside_an_open_pass_keeps_the_pass(script, repo, monkeypatch, capsys, mode,
                                                      phase) -> None:
-    attack = _built_then_waves(script, repo, monkeypatch, capsys)
-    assert _plan(repo)["phase"] == "fix"
-    assert _refute(script, repo, attack) == 0, capsys.readouterr().err
-    rc = _run(script, repo, "unrefute", "--pr", _KEY, attack, *_UNREFUTE_MODES[mode])
+    """The id refuted at build is never planned, so overruling it mid-pass orphans no fixer."""
+    wrong = _id_of(_built(script, repo, monkeypatch, capsys), "Wrong value")
+    assert _run(script, repo, "waves", "--pr", _KEY) == 0, capsys.readouterr().err
+    assert _plan(repo)["phase"] == "fix" and wrong not in _planned_ids(repo)
+    rc = _run(script, repo, "unrefute", "--pr", _KEY, wrong, *_UNREFUTE_MODES[mode])
     out = capsys.readouterr()
     assert rc == 0, out.err
     assert _plan(repo)["phase"] == phase
@@ -832,8 +848,9 @@ def test_closeout_after_bubble_refute_unrefute_fix_keeps_fix_phase(script, repo,
     assert rc == 0, capsys.readouterr().err
     assert _refute(script, repo, wrong) == 0, capsys.readouterr().err
     assert _unrefute_fix(script, repo, wrong) == 0, capsys.readouterr().err
-    _run(script, repo, "closeout", "--pr", _KEY)
-    capsys.readouterr()
+    rc = _run(script, repo, "closeout", "--pr", _KEY)
+    out = capsys.readouterr()
+    assert rc == 0, out.err  # no problems, so only the reopened id can keep the phase at ``fix``
     assert _plan(repo)["phase"] == "fix"
     assert wrong in rmg.undispositioned_ids(_review(repo))
 

@@ -326,10 +326,10 @@ def complete_check(check: Mapping[str, object], checked: int, refuted: int, code
 # --- pinned schema and agent count --------------------------------------------------------------------------
 
 
-def schema_problem(path: Path) -> Optional[str]:
+def schema_problem(path: Path, purpose: str = "an --adversarial run") -> Optional[str]:
     """None when the schema at ``path`` lists every adversarial status in ``post_review_resolution.status``,
-    else a problem naming the file and each missing status. An unreadable file or an enum that is missing
-    or not a list lacks all three."""
+    else a problem naming the file, each missing status and ``purpose`` (what the schema must be updated
+    before). An unreadable file or an enum that is missing or not a list lacks all three."""
     try:
         body = json.loads(Path(path).read_text(encoding="utf-8"))
         enum = body["definitions"]["post_review_resolution"]["properties"]["status"]["enum"]
@@ -340,7 +340,7 @@ def schema_problem(path: Path) -> Optional[str]:
     if not missing:
         return None
     return (f"{Path(path).as_posix()}: post_review_resolution.status lacks {', '.join(missing)}; "
-            "update the schema before an --adversarial run")
+            f"update the schema before {purpose}")
 
 
 def agent_count(reviewers: int, code_refuters: int) -> int:

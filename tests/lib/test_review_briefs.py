@@ -57,6 +57,8 @@ class TestProbeScope:
         brief = rb.code_refuter_brief(_ctx(project), slot, project / "d.diff", ())
         rules = brief.split("## Rules", 1)[1].split("## Record", 1)[0]
         assert "test files or node ids" in rules and "never a directory" in rules
+        assert "the scope's own test files" in rules
+        assert "the test files the checked finding cites" not in rules
         assert "full-suite run belongs to the developer" in rules
 
     def test_findings_refuter_probes_name_files_never_a_directory(self, project: Path) -> None:
@@ -80,6 +82,9 @@ class TestProbeScope:
                 assert ("No probes: the working tree is not the PR head" in rules) is not expect_probes
                 assert ("run no script or pytest" in rules) is not expect_probes
                 assert ("using git show for the head content" in rules) is not expect_probes
+                assert ("-m pytest" in rules) is expect_probes
+                assert ("probe files under" in brief) is expect_probes
+                assert "as its working directory" not in rules
 
 
 class TestRole:

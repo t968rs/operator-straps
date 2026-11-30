@@ -34,8 +34,9 @@ or dropping an existing one; the latest entry per id is the one ``review_merge.c
 ``resolve_all`` is the idempotent batch: it skips an entry whose id already has a latest resolution of the
 same status, so re-running one proposal adds no duplicate history.
 
-Issue ids and dispositions move together: ``regrade_issue`` renames the id in ``bubbles``, ``bubble_up`` and
-``post_review_resolutions`` too, ``merge_issue_ids`` refuses to drop an id that carries a disposition (or
+Issue ids and dispositions move together: ``regrade_issue`` renames the id in ``bubbles``, ``bubble_up``,
+``post_review_resolutions`` and the ``refuted_ids`` / ``unrefuted_ids`` of ``verification_log`` ``adversarial_check``
+too, ``merge_issue_ids`` refuses to drop an id that carries a disposition (or
 to fold into a ``keep`` id already closed or bubbled), and ``add_issue`` numbers past every id an issue or a
 disposition still names, so a new issue never inherits an existing disposition. An id freed by a regrade or a
 merge names nothing afterwards and can be issued again.

@@ -3,8 +3,9 @@
 The script body (its ``export`` dropped) runs inside an async function that receives ``args`` and stubs of
 ``agent``, ``pipeline``, ``parallel`` and ``log``. The stub ``agent`` records each prompt and options object
 and answers from a reply table keyed by label; the stub ``pipeline`` feeds each item through its stages and
-stops an item at a null or undefined stage result or a thrown stage. The cases pin the guidance pass-through,
-the problem-line and null-result skips, the orphan and repeat refuter flags, the result rows and a throwing
+stops an item at a null or undefined stage result; a thrown stage propagates, so the throwing-agent case
+checks the script's own catch rather than any stub isolation. The cases pin the guidance pass-through, the
+problem-line and null-result skips, the orphan and repeat refuter flags, the result rows and a throwing
 agent.
 """
 from __future__ import annotations
@@ -43,11 +44,7 @@ const agent = (prompt, opts) => {
 const runItem = async (stages, item, index) => {
   let value = item;
   for (let i = 0; i < stages.length; i++) {
-    try {
-      value = i === 0 ? await stages[0](item, index) : await stages[i](value, item, index);
-    } catch (e) {
-      return null;
-    }
+    value = i === 0 ? await stages[0](item, index) : await stages[i](value, item, index);
     if (value === null || value === undefined) return null;
   }
   return value;

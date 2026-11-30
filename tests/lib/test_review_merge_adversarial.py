@@ -275,7 +275,7 @@ def test_merge_ids_mixed_group_takes_its_shape_from_upheld_issues() -> None:
 @pytest.mark.parametrize("keep, drop", [("C1", "M3"), ("I1", "M3")])
 def test_merge_ids_refuses_a_refuted_keep_above_the_upheld_tier(keep: str, drop: str) -> None:
     issues = [_issue(keep, refuted="src/a.py:3 is guarded"), _issue(drop)]
-    with pytest.raises(ValueError, match="regrade first"):
+    with pytest.raises(ValueError, match="is refuted and outranks the upheld issues"):
         rmg.merge_ids(issues, keep, [drop])
 
 

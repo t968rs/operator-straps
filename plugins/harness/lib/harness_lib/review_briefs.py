@@ -12,8 +12,10 @@ the ``Slot`` predicates; this module only turns it into text. The driver (the pl
 Under ``--adversarial`` the driver also writes ``code_refuter_brief`` (one per ``adv_code*`` slot: scope,
 attack rule, no-repo-writes rule, probe-scope rule, ``record_attacks_draft`` heredoc) and ``refuter_brief``
 (one template per ``adv_refute_<target>`` slot: ``init`` as the first step, refute rule, no-repo-writes rule,
-findings probe-scope rule, ``record_refutations_draft`` heredoc). Every command a refuter brief holds carries
-absolute paths, since a workflow agent's Bash has no ``CLAUDE_PLUGIN_ROOT``; each record heredoc embeds
+findings probe-scope rule, ``record_refutations_draft`` heredoc). Off the PR head (``at_head`` false) both
+briefs swap the probe-scope rule for ``NO_PROBES_RULE``, and the no-repo-writes rule and draft closing drop
+their probe text. Every command a refuter brief holds carries absolute paths, since a workflow agent's Bash
+has no ``CLAUDE_PLUGIN_ROOT`` and its working directory resets between calls; each record heredoc embeds
 ``run_id=``.
 
 Project values come from ``harness_lib.config.active()`` inside the functions: the review directory
@@ -335,6 +337,8 @@ REFUTE_RULE = (
     "opened is `upheld`. Give one entry per printed key, each key exactly once."
 )
 REFUTER_DRAFT_CLOSING = "Besides it, write only probe files under the run directory (rules below)."
+#: The draft closing off the PR head, where ``NO_PROBES_RULE`` forbids probes.
+REFUTER_DRAFT_CLOSING_NO_PROBES = "Besides it, write no file."
 
 
 def driver_command(ctx: BriefContext) -> str:
@@ -350,16 +354,24 @@ def _run_folder(ctx: BriefContext) -> Path:
 
 
 def no_repo_writes_rule(ctx: BriefContext) -> str:
-    """The refuter rule against repository writes, naming the run's probe folder and the pytest probe
-    form."""
+    """The refuter rule against repository writes; at the PR head it also names the run's probe folder and
+    the single-command pytest probe form with absolute test paths, off the head only the draft file."""
+    head = (f"No repository writes: create, edit or delete no file in `{ctx.repo}` through Bash or any "
+            f"other tool, and run no git write (add, commit, stash, checkout, reset, restore); ")
+    if not ctx.at_head:
+        return head + "the draft file below is the only file to write."
     probes = (_run_folder(ctx) / "probes").as_posix()
-    return (f"No repository writes: create, edit or delete no file in `{ctx.repo}` through Bash or any "
-            f"other tool, and run no git write (add, commit, stash, checkout, reset, restore); the draft "
-            f"file below and probe files under `{probes}` are the only files to write. A probe script lives "
-            f"under `{probes}`, and every probe (a script or a pytest run) runs with `{probes}` as its "
-            f"working directory; a pytest probe may name repository test files as its arguments. A "
-            f"pytest probe passes `-p no:cacheprovider`, so the clean-tree check never sees a stray file, "
-            f"and runs as `{hpy_command()} -m pytest -p no:cacheprovider <paths>`.")
+    return (head + f"the draft file below and probe files under `{probes}` are the only files to write. A "
+            f"probe script lives under `{probes}` and runs by its absolute path. A pytest probe names "
+            f"repository test files by absolute path (`{ctx.repo}/<path>`, a node id as "
+            f"`{ctx.repo}/<path>::<name>`), passes `-p no:cacheprovider`, so the clean-tree check never "
+            f"sees a stray file, and runs as one command: "
+            f"`{hpy_command()} -m pytest -p no:cacheprovider <absolute paths>`.")
+
+
+def draft_closing(ctx: BriefContext) -> str:
+    """The refuter draft closing: probe files allowed at the PR head, no other file off it."""
+    return REFUTER_DRAFT_CLOSING if ctx.at_head else REFUTER_DRAFT_CLOSING_NO_PROBES
 
 
 def probe_rule(ctx: BriefContext, scope_rule: str) -> str:
@@ -380,7 +392,7 @@ def _refuter_header(ctx: BriefContext, title: str, agent: str, role_name: str, r
 def _refuter_record(ctx: BriefContext, agent: str, lists: Sequence[Tuple[str, Sequence[str]]],
                     call: str) -> str:
     """The draft file, the record heredoc running ``call`` and the reply rule."""
-    draft = draft_json(ctx, agent, lists, REFUTER_DRAFT_CLOSING)
+    draft = draft_json(ctx, agent, lists, draft_closing(ctx))
     return "\n".join(["## Record (once, after the analysis)", "", *draft, "",
                       "Then run this once from any directory; a rerun replaces the report.", "", "```bash",
                       record_heredoc(ctx, call), "```", "", TOO_LONG_RULE, "",

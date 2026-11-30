@@ -11,7 +11,8 @@ export const meta = {
 // Every agent type, model and prompt arrives in args (capture's workflow_args); the script holds none.
 // Agents record through the typed API their briefs name, so the script carries no findings and returns
 // only which entries returned. A null stage result skips the item's later stages, so a findings refuter
-// never runs after its reviewer or code refuter failed or replied with a problem line.
+// never runs after its reviewer or code refuter failed or replied with a problem line. A rejected agent call
+// counts as not returned and yields null, so one thrown stage never aborts the other pipelines.
 
 if (!args || typeof args !== 'object') {
   log('no args object: pass the args capture -a printed')
@@ -38,6 +39,10 @@ const dispatch = (entry, group) =>
       const ok = result !== null && result !== undefined && !isProblem(result)
       returned[entry.id] = ok
       return ok ? result : null
+    })
+    .catch(() => {
+      returned[entry.id] = false
+      return null
     })
 
 const refuterOf = target => refute.find(entry => entry.target === target) || null
