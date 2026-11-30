@@ -151,7 +151,12 @@ PR head checked out (see Check 2).
 **Before running `capture` with `-a`:** an `-a` run is dispatched by the `Workflow` tool, and no script can see
 the session's tools. When the session has no `Workflow` tool, print
 `problem: -a needs the Workflow tool, which this session does not have; rerun without -a or in a session that has it`
-and do not run `capture`. Capture copies the Workflow script into the run directory because the Workflow tool reads
+and run no `capture -a`. Its entries never go out as `Agent` calls in place of the Workflow: the Phase 2 recovery
+dispatch is only for an entry a Workflow run reported `returned: false`. Stop at the problem line and ask: a
+capture without `-a` is a different review, with no refuter and no `REFUTED` issue, so it runs only on a yes
+given after the developer has seen the problem line. A fallback written into the request ("if `-a` is a
+problem, do the normal review") was given before the developer knew why `-a` cannot run, and it is not that
+yes. Capture copies the Workflow script into the run directory because the Workflow tool reads
 a `scriptPath` only under the session's working directory or an added directory, so run an `-a` capture from the
 session's own checkout, with no `--repo` pointing elsewhere.
 
