@@ -593,6 +593,198 @@
         "free_form": "The PR 359 -a run supplies the hpy, git and pytest evidence; hook firing stays an open, recorded gap."
       },
       "date": "2026-11-25"
+    },
+    {
+      "id": "EX15",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 174baaf0 and fixed on the 0015 branch",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-5",
+        "TASK-7"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-5 action, unrefute --fix",
+        "indicated": "unrefute --fix moves phase done -> fix; unrefute --bubble always saves fix-plan"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "done -> fix is an open pass the sentinel does not guard",
+        "why_free_form": "closeout clears the sentinel at done; fix and fix-plan mean the second run is skipped, so fold after an unrefute from done printed 'Phase 5 pass open: no second run' (finding A3)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "unrefute outside an open pass saves consolidate and prints the second-run next line; inside an open pass --fix keeps the phase and --bubble saves fix-plan"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "Phase 5 re-enters at the second run, which re-arms the sentinel (pr-review Rule 6)."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX16",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 174baaf0 and fixed on the 0015 branch",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-5"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-5 action, refute and bubble refusals",
+        "indicated": "refute refuses a REFUTED or fixer-bubbled id; pending_bubbles treats every bubble_up id as known"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "two fixer paths left unguarded",
+        "why_free_form": "A fixer's fixed entry for an id later refuted is dropped by closeout with no problem line, and a later unrefute --fix plans no fixer (A5); a reopened id's new fixer bubble stays hidden by its old bubble_up entry (A1); refute and unrefute ran no schema check against a pinned schema (C15)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "refute also refuses a fixer-fixed id; pending_bubbles subtracts reopened ids; refute and unrefute name a pinned schema without the new statuses"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "Refusals and listings follow the latest-status rule the rest of the driver uses."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX17",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 174baaf0 and fixed on the 0015 branch",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-5",
+        "TASK-7"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-5 action, Workflow row; formats entry",
+        "indicated": "capture prints the Workflow row; recovery reads the printed args; the format example shows the plugin-root script path"
+      },
+      "issue": {
+        "category": "spec-coverage",
+        "why_categorical": "recovery after compaction impossible; format example stale",
+        "why_free_form": "The args went to stdout only, so after compaction the only exit was a fresh capture (B4); the staged copy (#285) replaced the plugin-root path the plan still shows (B1)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "capture -a writes <run>/workflow_args.json; the recovery step and the formats example follow"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "The args file and the staged path are what capture writes and prints."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX18",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 174baaf0 and fixed on the 0015 branch",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-5"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-5 action, refuter briefs",
+        "indicated": "both refuter briefs always carry a probe-scope rule"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "a probe on the wrong tree can refute a real finding",
+        "why_free_form": "With the working tree not at the PR head a pytest probe runs another tree, and a passing probe is cited as the code handling the case (B5)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "off the PR head both briefs carry NO_PROBES_RULE in place of the probe-scope rule"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "Off the head the briefs forbid probes and ask for a reproduction by reading."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX19",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 174baaf0 and fixed on the 0015 branch",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-4"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-4 action, merge_ids and regrade",
+        "indicated": "merge_ids of a mixed group keeps the refuted keep's tier; regrade leaves adversarial_check ids"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "a minor finding promoted into an open critical; dangling ids",
+        "why_free_form": "amend --merge C1+M3 (C1 refuted, M3 upheld) built an open critical holding minor content and flipped the verdict (B7); regrade left refuted_ids naming a retired id (C8)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "merge_ids refuses with 'regrade first'; regrade_issue renames the ids in adversarial_check"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "A refuted keep must sit at the highest upheld tier, and ids follow a regrade everywhere they appear."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX20",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 174baaf0 and fixed on the 0015 branch",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-6",
+        "TASK-3"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-6 and TASK-3 planned tests",
+        "indicated": "the workflow script has text-level tests only; the adversarial_check result strings are pinned by prefix"
+      },
+      "issue": {
+        "category": "spec-coverage",
+        "why_categorical": "script logic and result strings unpinned",
+        "why_free_form": "The model option, the guidance fold, the problem-reply and null-stage skips, and the orphan and repeat rows were untested JS logic (B9, C16); result was asserted with startswith (C10)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "a model-option text check, a node stub-harness test (skipped without node) and exact result strings"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "Each behavior has a test that fails when the behavior is mutated."
+      },
+      "date": "2026-11-25"
+    },
+    {
+      "id": "EX21",
+      "discovered_by": "review-adversarial-spec run, verified against HEAD 174baaf0 and fixed on the 0015 branch",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-7"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-7 action, doc citations",
+        "indicated": "schemas/README.md :40 and :283 status prose; a Model floor row"
+      },
+      "issue": {
+        "category": "spec-coverage",
+        "why_categorical": "wrong doc cites",
+        "why_free_form": ":283 is the verification_log shape contract, not status prose; Model floor is a section (C12)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "README :40 status prose and the verification_log shape contract; a refuter line in the Model floor section"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "The citations match the shipped files."
+      },
+      "date": "2026-11-25"
     }
   ]
 }
