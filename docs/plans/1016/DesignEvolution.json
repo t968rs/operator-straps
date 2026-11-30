@@ -841,6 +841,115 @@
         "free_form": "Each guard sits where the behavior lives: the refusal in the driver, the catch in the script, a probe form the agent's own rules allow."
       },
       "date": "2026-11-30"
+    },
+    {
+      "id": "EX24",
+      "discovered_by": "spec-review findings B8, C1, C6, C7 folded into PR 361 (adhoc_1), fixed in Phase 5 wave 2",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-3"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-3 action, classification table",
+        "indicated": "NNNN/** follows the plan numbered NNNN"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "mutable plan files classed frozen",
+        "why_free_form": "Receipts, DesignEvolution.json and live.js are written after a freeze, yet they were classed frozen and left out of the code refuter's plans scope (spec review C1; PR 361 M10)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "only NNNN/tests/** and NNNN/registry_entries.json follow the plan's state; other NNNN/ paths are unfrozen"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "Frozen matches what a freeze seals: the plan JSON, <id>/tests/** and registry_entries.json."
+      },
+      "date": "2026-11-30"
+    },
+    {
+      "id": "EX25",
+      "discovered_by": "spec-review findings B8, C1, C6, C7 folded into PR 361 (adhoc_1), fixed in Phase 5 wave 2",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-4",
+        "TASK-5"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-4 action, amend --merge mixed group",
+        "indicated": "files, lines, fixes and reviewers union over every merged issue"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "amend and merge built a mixed group differently",
+        "why_free_form": "amend --merge unioned files, fixes and credit over refuted issues and dropped their evidence silently, while merge_adversarial builds from upheld findings with a note (spec review C7; PR 361 M12)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "a mixed group is built from its upheld issues; each dropped refutation is a note amend prints and logs"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "One rule for both paths, the spec's upheld-only reading."
+      },
+      "date": "2026-11-30"
+    },
+    {
+      "id": "EX26",
+      "discovered_by": "spec-review findings B8, C1, C6, C7 folded into PR 361 (adhoc_1), fixed in Phase 5 wave 2",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-1"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-1 action, review_edit resolve",
+        "indicated": "RESOLUTION_STATUSES excludes the adversarial statuses; resolve reads no latest status"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "resolve could append over a refutation",
+        "why_free_form": "A hand review_edit.py resolve or a pr-team resolve_all appended RESOLVED over a latest REFUTED id, bypassing unrefute (spec review C6; PR 361 M11)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "resolve and resolve_all refuse a latest-REFUTED id naming unrefute; the constant is labeled the resolve vocabulary"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "Every writer that closes an id refuses a refuted one and names unrefute, as closeout does."
+      },
+      "date": "2026-11-30"
+    },
+    {
+      "id": "EX27",
+      "discovered_by": "spec-review findings B8, C1, C6, C7 folded into PR 361 (adhoc_1), fixed in Phase 5 wave 2",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-2"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-2 action, Refutation model; decisions",
+        "indicated": "a refuted verdict needs non-blank evidence; no decision on severity gating"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "refuted closure rested on shape-checked text",
+        "why_free_form": "A refuted critical closed at build on any non-blank evidence, and the plan recorded no decision on whether severity gates that closure (spec review B8; PR 361 I6)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "refuted evidence must cite a path:line token; D15 chooses no severity gate"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "The refuter contract already asks for the path:line opened; the model now enforces it, and D15 records the gating decision."
+      },
+      "date": "2026-11-30"
     }
   ]
 }
