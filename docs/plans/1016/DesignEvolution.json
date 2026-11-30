@@ -785,6 +785,62 @@
         "free_form": "The citations match the shipped files."
       },
       "date": "2026-11-25"
+    },
+    {
+      "id": "EX22",
+      "discovered_by": "pr-review of PR 361 (run pr361_20261130T153744Z), fixed in Phase 5",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-5",
+        "TASK-7"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-5 action, unrefute next line",
+        "indicated": "unrefute --fix and --bubble outside an open pass both print 'next: Phase 4 second run, then waves --ids <ID>'"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "the next line plans a fixer for a bubbled id",
+        "why_free_form": "After unrefute --bubble the printed step led to waves --ids on an id just handed to the developer, which _selected does not hold back (PR 361 review I3)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "--fix keeps the second-run/waves line; --bubble prints 'next: surface the bubble (Phase 5 Step 5); a fix-as-directed answer takes the Phase 4 second run, then waves --ids <ID>'"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "pr-review Rule 6 re-enters a --bubble overrule at Step 5, the bubble pause."
+      },
+      "date": "2026-11-30"
+    },
+    {
+      "id": "EX23",
+      "discovered_by": "pr-review of PR 361 (run pr361_20261130T153744Z), fixed in Phase 5",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-5",
+        "TASK-6"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-5 refute refusals and refuter briefs; TASK-6 workflow run test",
+        "indicated": "refute refuses only ids a planned fixer recorded fixed or bubbled; probes run with <probes> as working directory; the stub harness catches a throwing stage"
+      },
+      "issue": {
+        "category": "correctness",
+        "why_categorical": "three gaps left by the spec-review fixes",
+        "why_free_form": "A refute between waves and the fixer's record still orphaned the fix (I2); the working-directory rule needed cd chains the Bash discipline denies (I1); the throwing-agent test passed only through the stub's catch (I5) (PR 361 review)."
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "refute refuses an in-flight fixer's id inside an open pass; pytest probes name absolute test paths, none off the head; dispatch() catches a rejected agent()"
+      },
+      "why_new_outcome": {
+        "category": "spec-source-alignment",
+        "free_form": "Each guard sits where the behavior lives: the refusal in the driver, the catch in the script, a probe form the agent's own rules allow."
+      },
+      "date": "2026-11-30"
     }
   ]
 }
