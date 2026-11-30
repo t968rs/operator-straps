@@ -346,6 +346,23 @@ def test_resolve_all_clears_closed_bubbles(doc: Dict[str, object]) -> None:
     assert [b["id"] for b in closed["bubble_up"]] == ["M1"]  # type: ignore[union-attr]
 
 
+def test_resolve_refuses_a_latest_refuted_id(doc: Dict[str, object]) -> None:
+    refuted = red.apply_refute(doc, "M1", "guarded at :3", "2026-10-02")
+    with pytest.raises(ValueError, match="M1 latest status is REFUTED .*unrefute"):
+        red.resolve(refuted, "M1", "RESOLVED", "fixed", "2026-10-03")
+    overruled = red.apply_unrefute(refuted, "M1", "fix", "not guarded", "2026-10-03")
+    out = red.resolve(overruled, "M1", "RESOLVED", "fixed", "2026-10-03")
+    assert out["post_review_resolutions"][-1]["status"] == "RESOLVED"  # type: ignore[index]
+
+
+def test_resolve_all_refuses_a_latest_refuted_id(doc: Dict[str, object]) -> None:
+    refuted = red.apply_refute(doc, "M1", "guarded at :3", "2026-10-02")
+    entries = [{"id": "M2", "status": "RESOLVED", "evidence": "re-exported", "date": "2026-10-03"},
+               {"id": "M1", "status": "RESOLVED", "evidence": "typo fixed", "date": "2026-10-03"}]
+    with pytest.raises(ValueError, match="entry 2 \\(M1\\).*unrefute"):
+        red.resolve_all(refuted, entries, _SHA)
+
+
 def test_recompute_holds_ready_while_pre_fix_pending(doc: Dict[str, object]) -> None:
     out = red.resolve(doc, "I1", "RESOLVED", "bound", "2026-10-02")
     out = red.resolve(out, "M1", "RESOLVED", "typo fixed", "2026-10-02")

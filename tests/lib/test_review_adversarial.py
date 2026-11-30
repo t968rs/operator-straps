@@ -92,8 +92,10 @@ def _plan_files() -> Dict[str, str]:
     files[f"{_PLANS}/0002_a{pd.PLAN_SUFFIX}"] = _plan_text("0002", frozen=True)
     files[f"{_PLANS}/0002_b{pd.PLAN_SUFFIX}"] = _plan_text("0002", frozen=True)
     files[f"{_PLANS}/9999_bad{pd.PLAN_SUFFIX}"] = "not json\n"
-    for rel in ("1016_x_PIP.html", "1016_y_PIP.md", "1021_open_PIP.md", "1016/design.md", "1019/design.md",
-                "0002/design.md", "0042/design.md", "2026-10-13-port.md",
+    for rel in ("1016_x_PIP.html", "1016_y_PIP.md", "1021_open_PIP.md", "1016/tests/test_a.py",
+                "1016/registry_entries.json", "1016/receipts/X.json", "1016/DesignEvolution.json",
+                "1016/live.js", "1016/design.md", "1019/tests/test_a.py", "0002/tests/test_a.py",
+                "0042/tests/test_a.py", "2026-10-13-port.md",
                 "strap/open-skill/fixtures/SC-1/a.py", "strap/locked-skill/notes.md"):
         files[f"{_PLANS}/{rel}"] = "x\n"
     files[f"{_PLANS}/strap/locked-skill/SkillSpec.json"] = _spec_text("locked-skill", frozen=False)
@@ -127,10 +129,15 @@ _ROWS = [
     ("1016_x_PIP.html", "frozen"),
     ("1016_y_PIP.md", "unfrozen"),
     ("1021_open_PIP.md", "unfrozen"),
-    ("1016/design.md", "frozen"),
-    ("1019/design.md", "unfrozen"),
-    ("0002/design.md", "unfrozen"),
-    ("0042/design.md", "unfrozen"),
+    ("1016/tests/test_a.py", "frozen"),
+    ("1016/registry_entries.json", "frozen"),
+    ("1016/receipts/X.json", "unfrozen"),
+    ("1016/DesignEvolution.json", "unfrozen"),
+    ("1016/live.js", "unfrozen"),
+    ("1016/design.md", "unfrozen"),
+    ("1019/tests/test_a.py", "unfrozen"),
+    ("0002/tests/test_a.py", "unfrozen"),
+    ("0042/tests/test_a.py", "unfrozen"),
     ("freezes/plan/1016-x/r1.1-freeze.json", "excluded"),
     ("strap/open-skill/fixtures/SC-1/a.py", "excluded"),
     ("strap/locked-skill/SkillSpec.json", "frozen"),
@@ -163,8 +170,15 @@ def test_a_readable_plan_adds_no_note(active_plans: Path) -> None:
     assert classified.notes == ()
 
 
+def test_a_receipt_under_a_frozen_plan_is_unfrozen_without_a_note(active_plans: Path) -> None:
+    path = f"{_PLANS}/1016/receipts/X.json"
+    classified = _ra().classify_plan_paths([path, f"{_PLANS}/1016_x_ActionPlan.json"], at_head=True)
+    assert path in classified.unfrozen and classified.notes == ()
+
+
 @pytest.mark.parametrize(("rel", "named"), [
-    ("0002/design.md", "0002"), ("0042/design.md", "0042"), ("9999_bad_ActionPlan.json", "9999_bad"),
+    ("0002/tests/test_a.py", "0002"), ("0042/tests/test_a.py", "0042"),
+    ("9999_bad_ActionPlan.json", "9999_bad"),
 ], ids=["several-plans", "no-plan", "unreadable"])
 def test_an_unresolved_state_is_unfrozen_with_a_note(active_plans: Path, rel: str, named: str) -> None:
     classified = _ra().classify_plan_paths([f"{_PLANS}/{rel}"], at_head=True)

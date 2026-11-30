@@ -8,7 +8,7 @@
   "base_sha": "3532c6c3f620a7ac3a74d56b165b0bdf3c718591",
   "head_sha": "6a9c307f1f1d2ad1d1aafbd323e49cfd4cb1b7bc",
   "review_date": "2026-11-30",
-  "verdict": "NOT READY TO MERGE - important: I6",
+  "verdict": "READY TO MERGE - 17 of 17 findings resolved, 0 bubbled",
   "stats": {
     "additions": 1386,
     "deletions": 118,
@@ -517,6 +517,30 @@
       "status": "RESOLVED",
       "date": "2026-11-30",
       "evidence": "6a9c307f (working-tree snapshot; developer commits) - refuted-keep merge test matches the new guard's text 'is refuted and outranks the upheld issues'"
+    },
+    {
+      "id": "I6",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "e97e2504 (working-tree snapshot; developer commits) - Refutation._refuted_has_evidence now requires a refuted verdict's evidence to cite at least one repo-relative path:line or path:start-end token (_EVIDENCE_CITE), file existence unchecked; tests cover refuted without a path:line refused, with one accepted, upheld unaffected. Plan decision D15 left to the main session."
+    },
+    {
+      "id": "M10",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "e97e2504 (working-tree snapshot; developer commits) - _subject now maps only NNNN/tests/** and NNNN/registry_entries.json (new _sealed helper, plan_registry.ENTRIES_NAME) to the plan's state; other NNNN/ paths (receipts, DesignEvolution.json, live.js) return None; module docstring updated; test rows flipped to tests/registry_entries as frozen, receipts/DesignEvolution/live.js/design.md unfrozen, note rows moved to NNNN/tests/, plus a test pinning 1016/receipts/X.json unfrozen without a note under frozen plan 1016"
+    },
+    {
+      "id": "M11",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "e97e2504 (working-tree snapshot; developer commits) - resolve raises ValueError naming unrefute when the id's latest status is REFUTED (resolve_all inherits it with its entry prefix); RESOLUTION_STATUSES comment names it the resolve vocabulary; tests added for resolve and resolve_all on a latest-REFUTED id"
+    },
+    {
+      "id": "M12",
+      "status": "RESOLVED",
+      "date": "2026-11-30",
+      "evidence": "e97e2504 (working-tree snapshot; developer commits) - _folded now combines only the upheld issues of a mixed group (refuted-only groups unchanged) and returns a '<keep>: refuted <id> (<reviewers>) <name> dropped: <evidence>' note per refuted issue; new merge_ids_noted returns (issues, notes) and merge_ids wraps it so its callers keep their signature; _combine lost its now-unused shaped parameter; merge_ids_noted docstring states the mixed-group rule; tests pin merge_ids against merge_adversarial on the same group plus the no-note all-refuted case. Printing the notes in the amend output needs pr_review._amend_one (plugins/harness/scripts/pr_review.py:1029) to call merge_ids_noted, outside this file set."
     }
   ]
 }

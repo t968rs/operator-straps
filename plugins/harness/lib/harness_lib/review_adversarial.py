@@ -8,7 +8,10 @@ function). Its state follows one table:
 - ``<stem>_ActionPlan.json``: ``plan_doc.ledger_state``; frozen, locked and armed count frozen, unlocked
   and none unfrozen. A plan without a ledger is frozen when its legacy ``frozen`` field is set.
 - ``<stem>_PIP.*``: as the plan ``<stem>_ActionPlan.json`` (full stem); without one, unfrozen.
-- ``NNNN/**``: as the one plan numbered NNNN; zero or several such plans count unfrozen with a note.
+- ``NNNN/tests/**`` and ``NNNN/registry_entries.json`` (the files the freeze seals): as the one plan
+  numbered NNNN; zero or several such plans count unfrozen with a note.
+- any other ``NNNN/`` path (``receipts/``, ``DesignEvolution.json``, ``live.js``, written after the
+  freeze): unfrozen.
 - ``freezes/**`` and ``strap/*/fixtures/**``: excluded from the code refuter's scope.
 - ``strap/<name>/**``: frozen when the skill's ``SkillSpec.json`` is frozen or ``strap_lock.is_locked``.
 - anything else: unfrozen.
@@ -35,6 +38,7 @@ from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 from harness_lib import freeze_ledger as fl
 from harness_lib import plan_doc as pd
+from harness_lib import plan_registry as preg
 from harness_lib import review_models as rm
 from harness_lib import review_plan as rp
 from harness_lib.validation.id_handling import ADVERSARIAL_STATUSES, latest_statuses
@@ -46,6 +50,7 @@ SCOPE_BUCKETS = (rp.PathBucket.RUNTIME.value, rp.PathBucket.TESTS.value, PLANS_B
 FROZEN_STATES = frozenset({fl.LedgerState.frozen, fl.LedgerState.locked, fl.LedgerState.armed})
 STRAP_DIR = "strap"
 FIXTURES_DIR = "fixtures"
+SEALED_TESTS_DIR = "tests"
 OFF_HEAD_NOTE = ("tree is not at the PR head: plan state unread; every plan path outside freezes/ and strap "
                  "fixtures counts unfrozen")
 _PLAN_NUMBER = re.compile(r"^\d{4}$")
@@ -149,6 +154,14 @@ def _strap_state(name: str, plans_dir: Path) -> _State:
         return False, f"strap skill {name}: state unreadable ({_reason(exc)}); its paths count unfrozen"
 
 
+def _sealed(inner: Sequence[str]) -> bool:
+    """True when the path ``inner`` inside a ``NNNN/`` folder is one the freeze seals: ``tests/**`` or
+    ``registry_entries.json``; receipts, ``DesignEvolution.json`` and ``live.js`` are written after it."""
+    if inner[0] == SEALED_TESTS_DIR:
+        return len(inner) > 1
+    return len(inner) == 1 and inner[0] == preg.ENTRIES_NAME
+
+
 def _subject(rel: str) -> Optional[Tuple[str, str]]:
     """``(kind, key)`` naming whose state a plan-relative path follows; ``("excluded", "")`` for ledger and
     fixture data; None for a path that is never frozen."""
@@ -158,7 +171,7 @@ def _subject(rel: str) -> Optional[Tuple[str, str]]:
     if parts[0] == STRAP_DIR and len(parts) > 2:
         return ("excluded", "") if parts[2] == FIXTURES_DIR and len(parts) > 3 else ("strap", parts[1])
     if len(parts) > 1 and _PLAN_NUMBER.match(parts[0]):
-        return "number", parts[0]
+        return ("number", parts[0]) if _sealed(parts[1:]) else None
     if len(parts) == 1 and rel.endswith(pd.PLAN_SUFFIX):
         return "plan", rel
     pip = _PIP.match(rel) if len(parts) == 1 else None

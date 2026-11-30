@@ -1010,23 +1010,26 @@ def _cmd_merge(repo: Path, args: argparse.Namespace) -> int:
     return 0
 
 
-def _amend_one(issues: List[Dict[str, object]], kind: str, value: str) -> Tuple[List[Dict[str, object]], str]:
+def _amend_one(issues: List[Dict[str, object]], kind: str,
+               value: str) -> Tuple[List[Dict[str, object]], str, List[str]]:
     """Apply one ``regrade`` (``I3=minor`` moves the severity; ``I3=mechanical`` sets the fix kind in
-    place) or ``merge`` (``I3+I7``) operation; return issues and a note."""
+    place) or ``merge`` (``I3+I7``) operation; return issues, a result line and the merge notes (a mixed
+    group's dropped refutations, ``rmg.merge_ids_noted``; none for a regrade)."""
     if kind == "regrade":
         issue_id, _, severity = value.partition("=")
         kind_value = severity.strip().lower()
         if kind_value in rmg.FIX_KINDS:
             out = rmg.set_fix_kind(issues, issue_id.strip(), kind_value)
-            return out, f"{issue_id.strip()} -> {kind_value}"
+            return out, f"{issue_id.strip()} -> {kind_value}", []
         before = {str(i["id"]) for i in issues}
         out = rmg.regrade(issues, issue_id.strip(), severity.strip())
         new = sorted({str(i["id"]) for i in out} - before)
-        return out, f"{issue_id.strip()} -> {', '.join(new)}"
+        return out, f"{issue_id.strip()} -> {', '.join(new)}", []
     ids = [i.strip() for i in value.split("+") if i.strip()]
     if len(ids) < 2:
         raise CaptureError([f"--merge {value!r} needs KEEP+DROP[+DROP...]"])
-    return rmg.merge_ids(issues, ids[0], ids[1:]), f"{'+'.join(ids[1:])} folded into {ids[0]}"
+    merged, notes = rmg.merge_ids_noted(issues, ids[0], ids[1:])
+    return merged, f"{'+'.join(ids[1:])} folded into {ids[0]}", notes
 
 
 def _cmd_amend(repo: Path, args: argparse.Namespace) -> int:
@@ -1038,14 +1041,21 @@ def _cmd_amend(repo: Path, args: argparse.Namespace) -> int:
     if not args.ops:
         raise CaptureError(["amend needs at least one --regrade or --merge"])
     issues = list(draft["issues"])  # type: ignore[call-overload]
+    printed: List[str] = []
     for kind, value in args.ops:
-        issues, note = _amend_one(issues, kind, value)
-        draft.setdefault("amend", []).append({"op": kind, "value": value, "result": note})  # type: ignore[union-attr]
+        issues, result, notes = _amend_one(issues, kind, value)
+        entry: Dict[str, object] = {"op": kind, "value": value, "result": result}
+        if notes:
+            entry["notes"] = notes
+        draft.setdefault("amend", []).append(entry)  # type: ignore[union-attr]
+        printed.extend(notes)
     draft["issues"] = issues
     _write_json(path, draft)
     save_plan(run, plan, "consolidate")
     print(issue_table(issues, len(draft.get("strengths") or []),  # type: ignore[arg-type]
                       bool(plan.get("adversarial"))))
+    if printed:
+        print("\n".join(f"note: {n}" for n in printed))
     return 0
 
 

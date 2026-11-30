@@ -466,6 +466,21 @@ def test_merge_marks_the_refuted_issue_and_folds_the_attack(script, repo, capsys
     assert f"Attack: {_ATTACK_TEXT}" in str(attack["summary"])
 
 
+def test_amend_merge_of_a_mixed_group_prints_and_logs_the_refuted_note(script, repo, capsys) -> None:
+    """``amend --merge`` of an upheld keep and a refuted drop prints the dropped refutation as a
+    ``note:`` line and logs it in the draft's amend entry."""
+    _merged(script, repo, capsys)
+    wrong, attack = _draft_issue(repo, "Wrong value"), _draft_issue(repo, "Breaks on call")
+    capsys.readouterr()
+    rc = _run(script, repo, "amend", "--pr", _KEY, "--merge", f"{attack['id']}+{wrong['id']}")
+    out = capsys.readouterr()
+    assert rc == 0, out.err
+    note = next(line for line in out.out.splitlines() if line.startswith("note: "))
+    assert f"refuted {wrong['id']}" in note and _EVIDENCE in note, out.out
+    draft = json.loads((_run_folder(repo) / "draft.json").read_text(encoding="utf-8"))
+    assert draft["amend"][-1]["notes"] == [note[len("note: "):]]
+
+
 # --- build --------------------------------------------------------------------------------------------------
 
 

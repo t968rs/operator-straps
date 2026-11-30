@@ -57,7 +57,8 @@ from harness_lib.validation.id_handling import REOPENED_STATUS
 Doc = Dict[str, object]
 
 KNOWN_VERSIONS = (rmg.SCHEMA_VERSION,)
-RESOLUTION_STATUSES = ("RESOLVED", "DOWNGRADED_TO_MINOR", "DOWNGRADED_TO_IMPORTANT", "CLOSED_NO_ACTION")
+# The ``resolve`` vocabulary; ``REFUTED`` comes only from ``apply_refute``, undone by ``apply_unrefute``.
+RESOLUTION_STATUSES =("RESOLVED", "DOWNGRADED_TO_MINOR", "DOWNGRADED_TO_IMPORTANT", "CLOSED_NO_ACTION")
 BUBBLE_CLASSIFICATIONS = ("architectural_ambiguity", "out_of_scope", "needs_follow_up", "fixer_failed")
 VERIFICATION_PHASES = ("skipped", "dispatch_time", "pre_fix_time")
 _SHA = re.compile(r"^(?:[0-9a-f]{7,40}|[0-9a-f]{64})$")
@@ -448,9 +449,12 @@ def resolve(doc: Mapping[str, object], issue_id: str, status: str, evidence: str
     """A ``post_review_resolutions`` entry for ``issue_id`` (date default: today), always appended.
 
     Earlier entries for the id stay as history; the latest one decides the verdict. Every status needs
-    non-blank evidence; for ``CLOSED_NO_ACTION`` it is the rationale.
+    non-blank evidence; for ``CLOSED_NO_ACTION`` it is the rationale. An id whose latest status is
+    ``REFUTED`` is refused: the refutation is overruled through ``apply_unrefute`` first.
     """
     _require_issue(doc, issue_id)
+    if _latest_status(doc, issue_id) == "REFUTED":
+        raise ValueError(f"resolve refused; {issue_id} latest status is REFUTED (run unrefute first)")
     if status not in RESOLUTION_STATUSES:
         raise ValueError(f"status must be one of {', '.join(RESOLUTION_STATUSES)}")
     if not evidence.strip():
