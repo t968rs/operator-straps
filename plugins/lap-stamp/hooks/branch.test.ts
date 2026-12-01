@@ -6,13 +6,13 @@ const T0 = Date.UTC(2026, 10, 25, 12, 0, 0, 0)
 const STAMP = '2026-11-25T12:00:00.000+00:00'
 const stamp = (ms: number): string => new Date(ms).toISOString().replace('Z', '+00:00')
 
-describe('branchKey (what rev-parse --abbrev-ref HEAD printed)', () => {
+describe('branchKey (what git branch --show-current printed)', () => {
   test('a branch name is kept, its line ending cut', async () => {
     expect(branchKey('feature/x\n')).toBe('feature/x')
     expect(branchKey('main')).toBe('main')
   })
 
-  test('a detached HEAD, a blank answer or no answer keys nothing', async () => {
+  test('a detached HEAD (blank from --show-current, HEAD from rev-parse), a blank answer or no answer keys nothing', async () => {
     expect(branchKey('HEAD')).toBeNull()
     expect(branchKey('HEAD\n')).toBeNull()
     expect(branchKey('  ')).toBeNull()
