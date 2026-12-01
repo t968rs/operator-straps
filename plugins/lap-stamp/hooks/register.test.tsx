@@ -214,7 +214,7 @@ describe('a wake turn end to end', () => {
     expect(wake?.answer_hash).toMatch(HASH)
     expect(timesOf(wake)).toEqual({ prompt_at: null, start_at: 66_000, stop_at: 73_000, last_prompt_at: 0 })
     const ui = await mountReply($, WAKE_REPLY)
-    expect(await stampTexts(ui)).toEqual([`${clockAt(73_000)} · lap 7s · since prompt 1m 13s`])
+    expect(await stampTexts(ui)).toEqual([`${clockAt(73_000)} · lap 7s`, 'since prompt 1m 13s'])
     await ui.unmount()
   })
 })

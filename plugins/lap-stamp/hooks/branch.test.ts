@@ -40,6 +40,11 @@ describe('parseBranches', () => {
     expect(parseBranches(JSON.stringify({ v: 1, branches: 'main' }))).toBeNull()
   })
 
+  test('a file in another version is null: never rewritten', async () => {
+    expect(parseBranches(JSON.stringify({ v: 2, branches: {} }))).toBeNull()
+    expect(parseBranches(JSON.stringify({ v: 2, branches: { main: { at: STAMP } } }))).toBeNull()
+  })
+
   test('a file with no branches map yet gets an empty one, other keys kept', async () => {
     expect(parseBranches(JSON.stringify({ note: 'x' }))).toEqual({ note: 'x', branches: {} })
   })
@@ -86,6 +91,13 @@ describe('firstOnBranch', () => {
   test('a branch named like an object property is an ordinary key', async () => {
     const got = firstOnBranch({ v: 1, branches: {} }, 'constructor', null, stamp)
     expect(got).toEqual({ first: null, file: null })
+  })
+
+  test('a branch named __proto__ is stored as an own key and reads back after a round trip', async () => {
+    const got = firstOnBranch({ v: 1, branches: {} }, '__proto__', T0, stamp)
+    expect(got.first).toBe(T0)
+    const back = parseBranches(branchesText(got.file ?? {})) ?? {}
+    expect(firstOnBranch(back, '__proto__', null, stamp)).toEqual({ first: T0, file: null })
   })
 })
 
