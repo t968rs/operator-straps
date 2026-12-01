@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plan 2034: Fold finishing a development branch and repoint superpowers lt plan pointers</title>
+<style>
+/* --heading colors headings; --chip colors a pill whose state has no color of its own (badge, marker,
+   toggle), so the text colors can change without touching the pills. */
+:root { color-scheme: light dark; --fg: #1f2328; --bg: #ffffff; --muted: #59636e; --heading: #0550ae;
+  --line: #d1d9e0; --code: #f6f8fa; --ok: #1a7f37; --run: #9a6700; --bad: #cf222e; --accent: #0550ae;
+  --code-fg: #8250df; --chip: #59636e; }
+/* Dark: the neutral gray surfaces and text of VS Code Dark Modern (background, side bar, border, editor
+   text, description text, a near-white heading) with Catppuccin Macchiato (catppuccin.com/palette) green,
+   yellow, red, blue, mauve and subtext0 for the accents and pills. The media block applies unless the
+   theme toggle (theme.js) chose light; the data-theme="dark" rule repeats its values for a chosen dark. */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fg: #d4d4d4; --bg: #1f1f1f;
+  --muted: #9d9d9d; --heading: #ececec; --line: #3c3c3c; --code: #181818; --ok: #a6da95; --run: #eed49f;
+  --bad: #ed8796; --accent: #8aadf4; --code-fg: #c6a0f6; --chip: #a5adcb; } }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; --fg: #d4d4d4; --bg: #1f1f1f; --muted: #9d9d9d;
+  --heading: #ececec; --line: #3c3c3c; --code: #181818; --ok: #a6da95; --run: #eed49f; --bad: #ed8796;
+  --accent: #8aadf4; --code-fg: #c6a0f6; --chip: #a5adcb; }
+.corner { position: fixed; top: .6rem; right: .8rem; z-index: 2; display: flex; flex-direction: column;
+  align-items: flex-end; gap: .35rem; }
+.brand { font: 700 14px/1 ui-monospace, monospace; letter-spacing: .06em; color: var(--accent);
+  background: var(--bg); border: 2px solid var(--accent); border-radius: 6px; padding: .3em .6em;
+  user-select: none; text-decoration: none; }
+.brand:hover { border-color: var(--code-fg); }
+.brand b { color: var(--code-fg); }
+#theme-toggle { font: 12px ui-monospace, monospace; color: var(--chip); background: var(--code);
+  border: 1px solid var(--line); border-radius: 1em; padding: .15em .7em; cursor: pointer; }
+#theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+body { font: 15px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); max-width: 62rem;
+  margin: 2rem auto; padding: 0 1rem; }
+h1, h2, h3 { color: var(--heading); }
+code { font: 13px ui-monospace, monospace; background: var(--code); color: var(--code-fg); padding: 0 .25em;
+  border-radius: 4px; overflow-wrap: anywhere; }
+a { color: inherit; }
+.note, .meta { color: var(--muted); }
+dl.head { display: grid; grid-template-columns: max-content 1fr; gap: .15rem 1rem; }
+dl.head dt { font-weight: 600; } dl.head dd { margin: 0; }
+table { border-collapse: collapse; } th, td { border: 1px solid var(--line); padding: .25em .5em; }
+.item { border-top: 1px solid var(--line); padding: .5rem 0 1rem; }
+.summary { list-style: none; margin: .25rem 0 1rem; padding: 0; }
+.summary li { margin: .1rem 0; }
+.summary .status { margin-left: .5rem; }
+.decision { border-top: 1px solid var(--line); padding: .25rem 0 .75rem; }
+.decision h3 { margin: .5rem 0; }
+.pick { margin: .5rem 0 .1rem; }
+.options { margin: 0 0 .5rem; }
+.options.chosen { color: var(--ok); }
+.options.unchosen { color: var(--muted); }
+.why { margin: .25rem 0 0; }
+.action, .why { white-space: pre-line; }
+.steps { margin: .25rem 0 .5rem; }
+.steps li { margin: .15rem 0; white-space: pre-line; }
+.status, .mark { font: 600 12px ui-monospace, monospace; padding: .1em .6em; border: 1px solid currentColor;
+  border-radius: 1em; color: var(--chip); vertical-align: middle; }
+.mark.chosen { font-weight: 700; color: var(--ok); }
+.mark.open { font-weight: 700; color: var(--bad); }
+.mark.unchosen { color: var(--chip); }
+.status[data-status="COMPLETE"], .status[data-status="CLOSED_NO_ACTION"] { color: var(--ok); }
+.status[data-status="IN_PROGRESS"] { color: var(--run); }
+.status[data-status="BLOCKED"] { color: var(--bad); }
+.receipt { border-left: 3px solid var(--line); padding-left: .75rem; }
+.change { border-top: 1px dashed var(--line); padding: .25rem 0; }
+:target { outline: 2px solid var(--run); outline-offset: 4px; }
+</style>
+<script>
+(function () {
+  "use strict";
+  // Viewer theme: auto follows prefers-color-scheme, light and dark set data-theme on <html>. The choice
+  // lives in localStorage so a page that reloads itself after a render keeps it.
+  var KEY = "harness-page-theme";
+  var NEXT = {auto: "light", light: "dark", dark: "auto"};
+  var root = document.documentElement;
+  var current = "auto";
+  try {
+    var saved = window.localStorage.getItem(KEY);
+    if (NEXT.hasOwnProperty(saved)) { current = saved; }
+  } catch (e) { /* storage unavailable: auto */ }
+  function apply() {
+    if (current === "auto") { root.removeAttribute("data-theme"); }
+    else { root.setAttribute("data-theme", current); }
+  }
+  function addButton() {
+    var button = document.createElement("button");
+    button.id = "theme-toggle";
+    button.type = "button";
+    button.title = "Cycle the page theme: auto, light, dark";
+    button.textContent = "Theme: " + current;
+    button.onclick = function () {
+      current = NEXT[current];
+      try { window.localStorage.setItem(KEY, current); } catch (e) { /* kept for this page only */ }
+      apply();
+      button.textContent = "Theme: " + current;
+    };
+    (document.querySelector(".corner") || document.body).appendChild(button);
+  }
+  apply();
+  if (document.body) { addButton(); } else { document.addEventListener("DOMContentLoaded", addButton); }
+})();
+</script>
+</head>
+<body>
+<div class="corner"><a class="brand" href="https://github.com/t968rs/operator-straps"><b>operator</b>-straps</a></div>
+<h1>Plan 2034: Fold finishing a development branch and repoint superpowers lt plan pointers</h1>
+<p class="note">Written by <code>plan.py new</code>, <code>plan_api.write</code>, <code>plan.py freeze</code> from <code>2034_Fold_finishing_a_development_branch_and_repoint_superpowers_lt_plan_pointers_ActionPlan.json</code>; <code>plan.py render</code> restores a missing page and its live.js. Change the JSON through the driver; edits to this file are overwritten.</p>
+<p class="note"><span id="live-missing">No live.js beside this page, so every item reads PENDING: run <code>plan.py render 2034</code> to write it.</span><span id="live-built" hidden>live.js built <code id="live-built-at"></code>; after a pull, run <code>plan.py render 2034</code>.</span></p>
+<dl class="head"><dt>Plan created</dt><dd>2026-12-01</dd><dt>Spec</dt><dd><code>docs/RESEARCH/superpowers-refs/0357_finishing_fold_decisions.md</code></dd><dt>Branch</dt><dd>9025-folding-to-standalone -&gt; main</dd><dt>Base commit</dt><dd><code>fd9d32d</code></dd><dt>Frozen</dt><dd>2026-12-01 at <code>0dd76ce</code></dd><dt>Execution model</dt><dd>serial</dd></dl>
+<h2 id="status">Status</h2>
+<ul class="summary">
+<li><a href="#item-TASK-1">TASK-1: pr-review: name harness:parallel2 and harness:write-plan as the upstream plan runners and drop the merge safety-gate line</a> <span class="status" data-status-for="TASK-1" data-status="PENDING">PENDING</span></li>
+<li><a href="#item-TASK-2">TASK-2: PIP template: route the agentic-workers line by Execution model</a> <span class="status" data-status-for="TASK-2" data-status="PENDING">PENDING</span></li>
+<li><a href="#item-TASK-3">TASK-3: HARNESS_RULES: discard unmerged work only on the developer&#x27;s ask</a> <span class="status" data-status-for="TASK-3" data-status="PENDING">PENDING</span></li>
+<li><a href="#item-TASK-4">TASK-4: d-w Afterward: no forced removal before the loss is listed and confirmed; the target&#x27;s suite counts</a> <span class="status" data-status-for="TASK-4" data-status="PENDING">PENDING</span></li>
+<li><a href="#item-TASK-5">TASK-5: PROVENANCE row, harness 0.91.1 and release notes; guard that no plugin file names the folded skills</a> <span class="status" data-status-for="TASK-5" data-status="PENDING">PENDING</span></li>
+<li><a href="#item-TASK-6">TASK-6: TODO catalog: drop the repoint steps from todo-4n8b and todo-2jca</a> <span class="status" data-status-for="TASK-6" data-status="PENDING">PENDING</span></li>
+</ul>
+<h2>Decisions</h2>
+<section class="decision" id="decision-D1"><h3>D1 HARNESS_RULES.md holds 9927 characters against the 10000-character session-injection cap (tests/hooks/test_session_rules.py RULES_LIMIT), so the memo&#x27;s two rule additions do not both fit. Where do the typed-discard rule and the integrated-tree suite clause go?</h3><p class="pick"><span class="mark chosen">Chosen</span></p><ul class="options chosen"><li><code>split</code> One 68-character sentence in the HARNESS_RULES Worktrees bullet (discard unmerged work only when the developer asks for it in words; file ends at 9995); the listing of what a forced removal destroys and the suite clause go to d-w Afterward, which has no strap spec.</li></ul><p class="pick"><span class="mark unchosen">Unchosen</span></p><ul class="options unchosen"><li><code>trim</code> Both additions in HARNESS_RULES, made room for by trimming other rule text, with every contract test that pins rule wording rechecked.</li><li><code>dw-only</code> Nothing in HARNESS_RULES; both facts go to d-w Afterward only.</li></ul><p class="why">Developer chose split on 2026-12-01: the discard sentence fits the rules cap (9995); the listing and suite clause live in d-w Afterward, which has no strap spec.</p></section>
+<h2>Values</h2>
+<table>
+<tr><th>Name</th><th>Value</th><th>Source</th><th>Assumes</th></tr>
+<tr><td>rules size today</td><td>9927 characters</td><td>plugins/harness/rules/HARNESS_RULES.md (len of the UTF-8 text at base)</td><td>-</td></tr>
+<tr><td>rules cap</td><td>10000 characters</td><td>tests/hooks/test_session_rules.py:19</td><td>-</td></tr>
+<tr><td>harness plugin version</td><td>0.91.0 -&gt; 0.91.1</td><td>plugins/harness/.claude-plugin/plugin.json:3</td><td>-</td></tr>
+<tr><td>finishing source commit</td><td>t968rs/superpowers-lt main at 1beeef21e (installed as 7.0.1)</td><td>docs/PROVENANCE.md baseless row</td><td>-</td></tr>
+</table>
+<h2>Sweeps</h2>
+<ul>
+<li><strong>S1</strong> <code>superpowers-lt:(executing-plans|subagent-driven-development|finishing-a-development-branch)</code>: <code>docs/TODO/RepoToDo.json</code> (keep: catalog prose of todo-4n8b, todo-2jca, todo-x842 and todo-d7ba), <code>docs/TODO/Snapshots/TODO_Snapshot.html</code> (keep: rendered from the catalog), <code>plugins/harness/schemas/PLANS_PIP_Template.md</code> (change: TASK-2 rewrites the agentic-workers line), <code>plugins/harness/skills/pr-review/SKILL.md</code> (change: TASK-1 replaces the upstream lines)</li>
+</ul>
+<h2>Tasks</h2>
+<section class="item" id="item-TASK-1" data-item="TASK-1">
+<h3>TASK-1: pr-review: name harness:parallel2 and harness:write-plan as the upstream plan runners and drop the merge safety-gate line <span class="status" data-status-for="TASK-1" data-status="PENDING">PENDING</span></h3>
+<p class="meta"><strong>Model:</strong> opus | <strong>Depends on:</strong> none</p>
+<p><strong>Files:</strong> <code>plugins/harness/skills/pr-review/SKILL.md</code>, <code>tests/skills/test_pr_review_upstream_contract.py</code>, <code>docs/plans/strap/pr-review/SkillSpec.json</code>, <code>docs/plans/freezes/skill/pr-review/r1.3-freeze.json</code></p>
+<p><strong>Anchors:</strong></p>
+<ul>
+<li><code>plugins/harness/skills/pr-review/SKILL.md:1215</code> holds <code>## Integration with Other Skills</code></li>
+<li><code>plugins/harness/skills/pr-review/SKILL.md:1219-1221</code> holds <code>superpowers-lt:finishing-a-development-branch</code></li>
+<li><code>plugins/harness/rules/HARNESS_RULES.md:44-46</code> holds <code>### Pre-merge recommendation</code></li>
+</ul>
+<p class="action">In plugins/harness/skills/pr-review/SKILL.md, under &#x27;## Integration with Other Skills&#x27;, replace the three &#x27;Upstream&#x27; bullets (superpowers-lt:executing-plans, superpowers-lt:subagent-driven-development, superpowers-lt:finishing-a-development-branch) with two bullets, matching the PIP workers line of TASK-2: &#x27;`harness:parallel2` — run a parallel or staged plan&#x27;s waves in `harness:d-w` lanes, staged with `P2 stage` (or `harness:a-w` for a single worktree), then invoke this skill on the branch&#x27; and &#x27;`harness:write-plan` — work a serial plan&#x27;s items in the session, recording each with `plan.py record`, then invoke this skill on the branch&#x27;. The finishing line is dropped, not repointed: its gate is the HARNESS_RULES &#x27;Pre-merge recommendation&#x27;, a rule rather than an upstream skill. Copy the planned test file. The SKILL.md is a part of the pr-review strap spec, so the edit leaves it stale: run the green arm of each of its eight judgment behaviors on the new hash per harness:strap-skills step 10 (one runner at a time, grade each), then freeze --refreeze with the developer&#x27;s OK.</p>
+<ul>
+<li>Test <code>tests/skills/test_pr_review_upstream_contract.py::test_upstream_names_parallel2_for_parallel_plans_and_write_plan_for_serial_ones</code> fails with AssertionError, then passes</li>
+<li>Test <code>tests/skills/test_pr_review_upstream_contract.py::test_upstream_names_no_superpowers_skill</code> fails with AssertionError, then passes</li>
+<li>Test <code>tests/skills/test_pr_review_upstream_contract.py::test_upstream_drops_the_merge_safety_gate_line</code> fails with AssertionError, then passes</li>
+<li>Run <code>sh &quot;${CLAUDE_PLUGIN_ROOT}/scripts/hpy&quot; &quot;${CLAUDE_PLUGIN_ROOT}/scripts/strap.py&quot; check pr-review</code>: stale: frozen at a8725dbc38a0</li>
+<li>Run <code>sh &quot;${CLAUDE_PLUGIN_ROOT}/scripts/hpy&quot; &quot;${CLAUDE_PLUGIN_ROOT}/scripts/strap.py&quot; freeze pr-review --refreeze</code>: freeze [done] | pr-review</li>
+<li>Run <code>python -m pytest tests/skills/test_pr_review_skill_contract.py -q</code>: passed</li>
+<li>Record it: <code>plan.py record 2034 TASK-1 --sha &lt;sha&gt;</code> or <code>--staged</code></li>
+</ul>
+<div class="receipt"><p class="note">No receipt.</p></div>
+<p class="changes" hidden></p>
+</section>
+<section class="item" id="item-TASK-2" data-item="TASK-2">
+<h3>TASK-2: PIP template: route the agentic-workers line by Execution model <span class="status" data-status-for="TASK-2" data-status="PENDING">PENDING</span></h3>
+<p class="meta"><strong>Model:</strong> sonnet | <strong>Depends on:</strong> none</p>
+<p><strong>Files:</strong> <code>plugins/harness/schemas/PLANS_PIP_Template.md</code>, <code>tests/schemas/test_pip_template_workers_line.py</code></p>
+<p><strong>Anchors:</strong></p>
+<ul>
+<li><code>plugins/harness/schemas/PLANS_PIP_Template.md:16</code> holds <code>&gt; **For agentic workers:** Use [superpowers-lt:subagent-driven-development](link)</code></li>
+<li><code>plugins/harness/schemas/PLANS_PIP_Template.md:20</code> holds <code>**Execution model:** [serial | parallel</code></li>
+<li><code>plugins/harness/skills/parallel2/SKILL.md:82-83</code> holds <code>a spec-compliance reviewer and a code-quality</code></li>
+<li><code>plugins/harness/skills/write-plan/SKILL.md:332-333</code> holds <code>`--start`,</code></li>
+</ul>
+<p class="action">Replace plugins/harness/schemas/PLANS_PIP_Template.md:16 (the &#x27;&gt; **For agentic workers:**&#x27; line naming superpowers-lt:subagent-driven-development) with one line: &#x27;&gt; **For agentic workers:** parallel or staged (see **Execution model**): run each wave with `harness:parallel2`, whose Step 5 is the two-stage review (spec compliance, then code quality). Serial: work the items in order in the session and record each with `plan.py record &lt;id&gt; &lt;ITEM&gt;` (`--start`, then `--staged` or `--sha`) per `harness:write-plan`.&#x27; Keep it one line. Copy the planned test file.</p>
+<ul>
+<li>Test <code>tests/schemas/test_pip_template_workers_line.py::test_parallel_and_staged_plans_run_through_parallel2</code> fails with AssertionError, then passes</li>
+<li>Test <code>tests/schemas/test_pip_template_workers_line.py::test_serial_plans_record_each_item_through_write_plan</code> fails with AssertionError, then passes</li>
+<li>Test <code>tests/schemas/test_pip_template_workers_line.py::test_workers_line_names_no_superpowers_skill</code> fails with AssertionError, then passes</li>
+<li>Run <code>python -m pytest tests/schemas/test_agent_schemas.py tests/skills/test_write_plan_archive_contract.py -q</code>: passed</li>
+<li>Record it: <code>plan.py record 2034 TASK-2 --sha &lt;sha&gt;</code> or <code>--staged</code></li>
+</ul>
+<div class="receipt"><p class="note">No receipt.</p></div>
+<p class="changes" hidden></p>
+</section>
+<section class="item" id="item-TASK-3" data-item="TASK-3">
+<h3>TASK-3: HARNESS_RULES: discard unmerged work only on the developer&#x27;s ask <span class="status" data-status-for="TASK-3" data-status="PENDING">PENDING</span></h3>
+<p class="meta"><strong>Model:</strong> sonnet | <strong>Depends on:</strong> none</p>
+<p><strong>Files:</strong> <code>plugins/harness/rules/HARNESS_RULES.md</code>, <code>tests/contract/test_rules_discard_rule.py</code></p>
+<p><strong>Anchors:</strong></p>
+<ul>
+<li><code>plugins/harness/rules/HARNESS_RULES.md:54</code> holds <code>## Branch and worktree flow</code></li>
+<li><code>plugins/harness/rules/HARNESS_RULES.md:65-68</code> holds <code>exception above) and drops the worktree.</code></li>
+<li><code>tests/hooks/test_session_rules.py:19</code> holds <code>RULES_LIMIT = 10000</code></li>
+</ul>
+<p class="action">Per D1 (option split): append &#x27; Discard unmerged work only when the developer asks for it in words.&#x27; (68 characters, leading space) to the last line of the &#x27;- **Worktrees**&#x27; bullet of &#x27;## Branch and worktree flow&#x27; in plugins/harness/rules/HARNESS_RULES.md, after &#x27;and drops the worktree.&#x27;, on the same line. The file must stay under 10000 characters (9995 after the edit); add nothing else. Copy the planned test file.</p>
+<ul>
+<li>Test <code>tests/contract/test_rules_discard_rule.py::test_worktree_flow_discards_unmerged_work_only_on_the_developers_ask</code> fails with AssertionError, then passes</li>
+<li>Run <code>python -m pytest tests/hooks/test_session_rules.py tests/skills/test_attach_worktree_docs.py -q</code>: passed</li>
+<li>Record it: <code>plan.py record 2034 TASK-3 --sha &lt;sha&gt;</code> or <code>--staged</code></li>
+</ul>
+<div class="receipt"><p class="note">No receipt.</p></div>
+<p class="changes" hidden></p>
+</section>
+<section class="item" id="item-TASK-4" data-item="TASK-4">
+<h3>TASK-4: d-w Afterward: no forced removal before the loss is listed and confirmed; the target&#x27;s suite counts <span class="status" data-status-for="TASK-4" data-status="PENDING">PENDING</span></h3>
+<p class="meta"><strong>Model:</strong> sonnet | <strong>Depends on:</strong> none</p>
+<p><strong>Files:</strong> <code>plugins/harness/skills/d-w/SKILL.md</code>, <code>tests/skills/test_d_w_finishing_contract.py</code></p>
+<p><strong>Anchors:</strong></p>
+<ul>
+<li><code>plugins/harness/skills/d-w/SKILL.md:57</code> holds <code>## Afterward</code></li>
+<li><code>plugins/harness/skills/d-w/SKILL.md:67-69</code> holds <code>Two cases take the hand-run `git worktree remove --force &quot;&lt;path&gt;&quot;`</code></li>
+<li><code>plugins/harness/skills/a-w/commands/attach_worktree.py:299</code> holds <code>git worktree remove --force</code></li>
+<li><code>plugins/harness/rules/HARNESS_RULES.md:97</code> holds <code>Full-suite runs belong to the developer</code></li>
+</ul>
+<p class="action">In plugins/harness/skills/d-w/SKILL.md &#x27;## Afterward&#x27;, rewrite the &#x27;Finishing&#x27; bullet&#x27;s sentence &#x27;Two cases take the hand-run `git worktree remove --force &quot;&lt;path&gt;&quot;`: a worktree whose work is discarded or that holds nothing to move (a-w refuses both), and a move that landed but whose removal failed (below).&#x27; as: a worktree that holds nothing to move (a-w refuses it) takes a plain `git worktree remove &quot;&lt;path&gt;&quot;`; when that removal is refused, or the developer asks to discard the work, the agent first lists what `--force` destroys (`git -C &quot;&lt;path&gt;&quot; status --porcelain -uall` and `git -C &quot;&lt;path&gt;&quot; log &lt;target&gt;..HEAD`) and runs `--force` only after the developer confirms; a move that landed but whose removal failed (below) keeps the hand-run `git worktree remove --force &quot;&lt;path&gt;&quot;`, since the work is already on the target. Then add one sentence after the removal text: after the move, the developer&#x27;s suite run on the target&#x27;s tree is the one that counts; tests that passed in the worktree do not stand in for it. Keep the a-w resolution-loop text (--continue, --abort, rebase) as it is. Copy the planned test file.</p>
+<ul>
+<li>Test <code>tests/skills/test_d_w_finishing_contract.py::test_a_forced_removal_lists_what_it_destroys_first</code> fails with AssertionError, then passes</li>
+<li>Test <code>tests/skills/test_d_w_finishing_contract.py::test_a_forced_removal_waits_for_the_developer_to_confirm</code> fails with AssertionError, then passes</li>
+<li>Test <code>tests/skills/test_d_w_finishing_contract.py::test_discarded_work_is_no_longer_a_bare_force_case</code> fails with AssertionError, then passes</li>
+<li>Test <code>tests/skills/test_d_w_finishing_contract.py::test_the_developers_suite_run_on_the_target_is_the_one_that_counts</code> fails with AssertionError, then passes</li>
+<li>Run <code>python -m pytest tests/skills/test_attach_worktree_docs.py tests/skills/test_skill_guidance_tail_contract.py -q</code>: passed</li>
+<li>Record it: <code>plan.py record 2034 TASK-4 --sha &lt;sha&gt;</code> or <code>--staged</code></li>
+</ul>
+<div class="receipt"><p class="note">No receipt.</p></div>
+<p class="changes" hidden></p>
+</section>
+<section class="item" id="item-TASK-5" data-item="TASK-5">
+<h3>TASK-5: PROVENANCE row, harness 0.91.1 and release notes; guard that no plugin file names the folded skills <span class="status" data-status-for="TASK-5" data-status="PENDING">PENDING</span></h3>
+<p class="meta"><strong>Model:</strong> sonnet | <strong>Depends on:</strong> TASK-1, TASK-2, TASK-3, TASK-4</p>
+<p><strong>Files:</strong> <code>docs/PROVENANCE.md</code>, <code>plugins/harness/.claude-plugin/plugin.json</code>, <code>docs/RELEASES/v1.1.0.md</code>, <code>tests/contract/test_superpowers_lt_pointers.py</code></p>
+<p><strong>Anchors:</strong></p>
+<ul>
+<li><code>plugins/harness/.claude-plugin/plugin.json:3</code> holds <code>&quot;version&quot;: &quot;0.91.0&quot;</code></li>
+<li><code>docs/RELEASES/v1.1.0.md:18</code> holds <code>| harness | 0.82.1 | 0.91.0 |</code></li>
+<li><code>docs/PROVENANCE.md:8</code> holds <code>| Imported path | Origin |</code></li>
+</ul>
+<p class="action">Add one docs/PROVENANCE.md table row after the baseless row: first column &#x27;`plugins/harness/rules/HARNESS_RULES.md` (Branch and worktree flow), `plugins/harness/skills/d-w/SKILL.md` (Afterward)&#x27;; origin &#x27;`t968rs/superpowers-lt` `main` at `1beeef21e` (the copy installed as 7.0.1), `skills/finishing-a-development-branch/` (MIT, Jesse Vincent)&#x27;, then: facts paraphrased, no verbatim import commit; carried: discard only on the developer&#x27;s words (in place of the typed discard confirmation), no --force on a refused removal without the listed loss and the developer&#x27;s word, the integrated-tree suite run; not carried: keep the worktree while PR feedback is open (a d-w worktree is gone before the PR, and pr-review fixes on the PR branch), no force-push on a rejected push (HARNESS_RULES bans every agent push), the merge/PR/keep menu (the developer merges). Bump plugins/harness/.claude-plugin/plugin.json version 0.91.0 -&gt; 0.91.1; in docs/RELEASES/v1.1.0.md set the harness row&#x27;s Now column to 0.91.1 and add one line: &#x27;(PR pending) Docs(harness): finishing-a-development-branch folded in (todo-d7ba, issue #357): pr-review names harness:parallel2 (parallel or staged plans) and harness:write-plan (serial plans) as its upstream, the PIP template routes serial plans to plan.py record and parallel or staged ones to parallel2, HARNESS_RULES keeps discards to the developer&#x27;s words, d-w lists what a forced removal destroys before the developer confirms; a contract test keeps the three superpowers-lt names out of plugins/.&#x27; Copy the planned test file.</p>
+<ul>
+<li>Test <code>tests/contract/test_superpowers_lt_pointers.py::test_no_plugin_file_names_a_folded_superpowers_skill</code> fails with AssertionError, then passes</li>
+<li>Test <code>tests/contract/test_superpowers_lt_pointers.py::test_provenance_records_the_finishing_fold_and_its_destinations</code> fails with AssertionError, then passes</li>
+<li>Run <code>python tools/select_tests.py --base main</code>: tests/contract/test_superpowers_lt_pointers.py</li>
+<li>Record it: <code>plan.py record 2034 TASK-5 --sha &lt;sha&gt;</code> or <code>--staged</code></li>
+</ul>
+<div class="receipt"><p class="note">No receipt.</p></div>
+<p class="changes" hidden></p>
+</section>
+<section class="item" id="item-TASK-6" data-item="TASK-6">
+<h3>TASK-6: TODO catalog: drop the repoint steps from todo-4n8b and todo-2jca <span class="status" data-status-for="TASK-6" data-status="PENDING">PENDING</span></h3>
+<p class="meta"><strong>Model:</strong> opus | <strong>Depends on:</strong> none</p>
+<p><strong>Files:</strong> <code>docs/TODO/RepoToDo.json</code>, <code>docs/TODO/Snapshots/TODO_Snapshot.html</code></p>
+<p class="action">Run harness:todo-edit --update todo-4n8b, todo-2jca -- drop the repoint of pr-review/SKILL.md and PLANS_PIP_Template.md from the proposed change (plan 2034 owns them); todo-4n8b keeps the inline serial execution path, which may later replace the serial clause of the PIP workers line; todo-2jca keeps the per-lane review-fix loop. Drain the inbox per the skill. todo-x842 and todo-d7ba retire after the PR merges, through harness:todo-edit --retire, with the merge commit as evidence; not part of this item.</p>
+<ul>
+<li>Run <code>sh &quot;${CLAUDE_PLUGIN_ROOT}/scripts/hpy&quot; &quot;${CLAUDE_PLUGIN_ROOT}/scripts/todo_sync.py&quot; check</code>: drift=0</li>
+<li>Record it: <code>plan.py record 2034 TASK-6 --sha &lt;sha&gt;</code> or <code>--staged</code></li>
+</ul>
+<div class="receipt"><p class="note">No receipt.</p></div>
+<p class="changes" hidden></p>
+</section>
+<h2 id="evolution">Design evolution</h2>
+<div id="evolution-entries"><p class="note">No DesignEvolution catalog in live.js.</p></div>
+<script>
+var PIP = {"kinds": {"blocked": "BLOCKED", "closed": "CLOSED_NO_ACTION", "complete": "COMPLETE", "started": "IN_PROGRESS"}, "pending": "PENDING", "reloadMs": 3000, "src": "2034/live.js?t="};
+(function () {
+  "use strict";
+  var last = null;
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) { node.className = cls; }
+    if (text !== undefined && text !== null) { node.textContent = String(text); }
+    return node;
+  }
+  function clear(node) { while (node.firstChild) { node.removeChild(node.firstChild); } }
+  function code(text) { return el("code", "", text); }
+  function link(prefix, id) { var a = el("a", "", id); a.href = "#" + prefix + id; return a; }
+  function short(sha) { return String(sha || "").slice(0, 7); }
+  function append(node, parts) {
+    parts.forEach(function (p) { node.appendChild(typeof p === "string" ? document.createTextNode(p) : p); });
+    return node;
+  }
+  function list(label, rows) {
+    var wrap = append(el("div", "", null), [el("strong", "", label + ":")]);
+    var ul = el("ul", "", null);
+    rows.forEach(function (parts) { ul.appendChild(append(el("li", "", null), parts)); });
+    wrap.appendChild(ul);
+    return wrap;
+  }
+  function byItem(live) {
+    var out = {}, rows = (live && live.receipts) || [];
+    if (!Array.isArray(rows)) { rows = Object.keys(rows).map(function (k) { return rows[k]; }); }
+    rows.forEach(function (r) { out[r.item] = r; });
+    return out;
+  }
+  function where(prov) {
+    if (prov.source === "commit") { return "commit " + short(prov.commit) + ", tree " + short(prov.tree); }
+    return "staged, tree " + short(prov.tree);
+  }
+  function drawStatus(node, receipt) {
+    var status = receipt ? (PIP.kinds[(receipt.outcome || {}).kind] || PIP.pending) : PIP.pending;
+    node.textContent = status;
+    node.setAttribute("data-status", status);
+  }
+  function drawStatuses(id, receipt) {
+    Array.prototype.forEach.call(document.querySelectorAll(".status[data-status-for]"), function (node) {
+      if (node.getAttribute("data-status-for") === id) { drawStatus(node, receipt); }
+    });
+  }
+  function cites(change) { return [" (cites ", link("change-", change), ")"]; }
+  function drawDeviations(box, dev) {
+    var extras = (dev.extra_files || []).map(function (x) { return [code(x.path)].concat(cites(x.change)); });
+    var subs = (dev.substitutions || []).map(function (s) {
+      return [code(s.planned), " replaced by ", code(s.node)].concat(cites(s.change));
+    });
+    if (extras.length) { box.appendChild(list("Extra files", extras)); }
+    if (subs.length) { box.appendChild(list("Substitutions", subs)); }
+  }
+  function drawReceipt(box, r) {
+    clear(box);
+    if (!r) { box.appendChild(el("p", "note", "No receipt.")); return; }
+    var outcome = r.outcome || {}, head = "Recorded " + r.date;
+    if (outcome.provenance) { head += ", " + where(outcome.provenance); }
+    box.appendChild(el("p", "", head));
+    box.appendChild(append(el("p", "", null), [el("strong", "", "Evidence: "), String(r.evidence)]));
+    if (outcome.tests) {
+      var tests = outcome.tests;
+      box.appendChild(list("Passed nodes", tests.nodes.map(function (n) { return [code(n)]; })));
+      box.appendChild(append(el("p", "", null), [el("strong", "", "Command: "), code(tests.command)]));
+    }
+    drawDeviations(box, r.deviations || {});
+  }
+  function links(prefix, ids) {
+    var parts = [];
+    ids.forEach(function (id, i) {
+      parts = parts.concat(i ? [", ", link(prefix, id)] : [link(prefix, id)]);
+    });
+    return parts;
+  }
+  function labelled(label, parts) {
+    return append(el("p", "", null), [el("strong", "", label + ": ")].concat(parts));
+  }
+  function drawLinks(node, id, evo) {
+    clear(node);
+    var named = ((evo && evo.changes) || []).filter(function (c) {
+      return (c.items || []).indexOf(id) >= 0;
+    });
+    node.hidden = !named.length;
+    if (!named.length) { return; }
+    append(node, [el("strong", "", "Design changes: ")].concat(links("change-", named.map(function (c) {
+      return c.id;
+    }))));
+  }
+  function drawChange(c) {
+    var box = el("div", "change", null);
+    box.id = "change-" + c.id;
+    box.appendChild(el("h3", "", c.id + " (" + c.phase + ", " + c.date + ", " + c.discovered_by + ")"));
+    var items = links("item-", c.items || []);
+    box.appendChild(labelled("Items", items.length ? items : ["none"]));
+    var was = c.original;
+    box.appendChild(labelled("Was", [was.doc + " " + was.location + ": " + was.indicated]));
+    box.appendChild(labelled("Issue", [c.issue.category + ": " + c.issue.why_free_form]));
+    box.appendChild(labelled("Now", [c.new_outcome.doc + ": " + c.new_outcome.indicated]));
+    box.appendChild(labelled("Why", [c.why_new_outcome.category + ": " + c.why_new_outcome.free_form]));
+    return box;
+  }
+  function drawEvolution(evo) {
+    var box = document.getElementById("evolution-entries");
+    clear(box);
+    var changes = (evo && evo.changes) || [];
+    if (!evo) { box.appendChild(el("p", "note", "No DesignEvolution catalog in live.js.")); return; }
+    if (!changes.length) { box.appendChild(el("p", "note", "The DesignEvolution catalog holds no change.")); }
+    changes.forEach(function (c) { box.appendChild(drawChange(c)); });
+  }
+  function drawBuilt(live) {
+    document.getElementById("live-missing").hidden = !!live;
+    document.getElementById("live-built").hidden = !live;
+    document.getElementById("live-built-at").textContent = live ? String(live.built) : "";
+  }
+  function draw(live) {
+    var key = live ? JSON.stringify(live) : "";
+    if (key === last) { return; }
+    last = key;
+    var receipts = byItem(live), evo = (live && live.evolution) || null;
+    Array.prototype.forEach.call(document.querySelectorAll(".item[data-item]"), function (node) {
+      var id = node.getAttribute("data-item");
+      drawStatuses(id, receipts[id]);
+      drawReceipt(node.querySelector(".receipt"), receipts[id]);
+      drawLinks(node.querySelector(".changes"), id, evo);
+    });
+    drawEvolution(evo);
+    drawBuilt(live);
+  }
+  function load() {
+    var old = document.getElementById("plan-live");
+    if (old) { old.parentNode.removeChild(old); }
+    window.PLAN_LIVE = undefined;
+    var tag = document.createElement("script");
+    tag.id = "plan-live";
+    tag.src = PIP.src + Date.now();
+    tag.onload = function () { draw(window.PLAN_LIVE || null); };
+    tag.onerror = function () { draw(null); };
+    document.head.appendChild(tag);
+  }
+  load();
+  window.setInterval(load, PIP.reloadMs);
+})();
+</script>
+</body>
+</html>
