@@ -480,10 +480,15 @@ def _planning_only(group: CommitGroup, renames: Renames) -> bool:
     return all(is_planning_path(renames.get(path, path)) for path in group.paths)
 
 
-def _fold_target(groups: Sequence[CommitGroup], renames: Renames) -> Optional[int]:
-    """Index of the ``DOCS`` group, else of the first artifact group, else None."""
-    docs = (n for n, g in enumerate(groups) if all(_unit_bucket(p, renames) is Bucket.DOCS for p in g.paths))
-    artifacts = (n for n, group in enumerate(groups) if _artifact_entries(group.paths))
+def _fold_target(groups: Sequence[CommitGroup], renames: Renames, plan: int) -> Optional[int]:
+    """Index of the ``DOCS`` group, else of the first artifact group, else None; never ``plan`` itself.
+
+    A planning prefix the ``commit_buckets`` rules bucket as ``DOCS`` (``docs/SPECS/`` under a ``docs/``
+    rule) makes the planning group read as the ``DOCS`` group too, and folding it into itself drops it.
+    """
+    docs = (n for n, g in enumerate(groups)
+            if n != plan and all(_unit_bucket(p, renames) is Bucket.DOCS for p in g.paths))
+    artifacts = (n for n, group in enumerate(groups) if n != plan and _artifact_entries(group.paths))
     return next(docs, next(artifacts, None))
 
 
@@ -493,7 +498,7 @@ def fold_planning(groups: Sequence[CommitGroup], renames: Renames) -> List[Commi
     With neither present the group stays. The receiving group's message clears so it is rewritten.
     """
     plan = next((n for n, group in enumerate(groups) if _planning_only(group, renames)), None)
-    target = None if plan is None else _fold_target(groups, renames)
+    target = None if plan is None else _fold_target(groups, renames, plan)
     if plan is None or target is None:
         return list(groups)
     folded = CommitGroup(groups[target].paths + groups[plan].paths)
