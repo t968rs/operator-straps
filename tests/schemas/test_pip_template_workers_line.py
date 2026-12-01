@@ -14,7 +14,8 @@ def _workers_line() -> str:
 def test_parallel_and_staged_plans_run_through_parallel2() -> None:
     line = _workers_line()
     assert "harness:parallel2" in line
-    assert "parallel" in line.split("harness:parallel2", 1)[0] and "staged" in line
+    head = line.split("harness:parallel2", 1)[0]
+    assert "parallel" in head and "staged" in head
 
 
 def test_serial_plans_record_each_item_through_write_plan() -> None:

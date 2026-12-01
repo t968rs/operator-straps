@@ -66,8 +66,8 @@ its missing step lines then mean the setup and baseline state is unknown, not pa
   `--committed`) and removes the worktree. Use it rather than a hand-run `git worktree remove` for work that
   moves. A worktree that holds nothing to move (a-w refuses it) takes a plain `git worktree remove "<path>"`;
   when that removal is refused, or the developer asks to discard the work, the agent first lists what
-  `--force` destroys (`git -C "<path>" status --porcelain -uall` and `git -C "<path>" log <target>..HEAD`) and
-  runs `--force` only after the developer confirms. A move that landed but whose removal failed (below)
+  `--force` destroys (`git -C "<path>" status --porcelain -uall` and `git -C "<path>" log <base sha>..HEAD`,
+  with the base sha reported when the worktree was cut) and runs `--force` only after the developer confirms. A move that landed but whose removal failed (below)
   keeps the hand-run `git worktree remove --force "<path>"`, since the work is already on the target. When a
   conflict no rule settles stops a-w with
   exit 2, the resolution happens in the worktree: a-w runs the rebase there, the agent edits and `git add`s the

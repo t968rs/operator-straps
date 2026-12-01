@@ -16,8 +16,9 @@ def _afterward() -> str:
 
 def test_a_forced_removal_lists_what_it_destroys_first() -> None:
     text = _afterward()
-    assert "status --porcelain -uall" in text
-    assert "log <target>..HEAD" in text
+    force = text.index("runs `--force` only after")
+    assert text.index("status --porcelain -uall") < force
+    assert text.index("log <base sha>..HEAD") < force
 
 
 def test_a_forced_removal_waits_for_the_developer_to_confirm() -> None:
@@ -25,7 +26,11 @@ def test_a_forced_removal_waits_for_the_developer_to_confirm() -> None:
 
 
 def test_discarded_work_is_no_longer_a_bare_force_case() -> None:
-    assert "whose work is discarded or that holds nothing to move" not in _afterward()
+    text = _afterward()
+    assert "whose work is discarded or that holds nothing to move" not in text
+    for sentence in text.split(". "):
+        if "--force" in sentence and "discard" in sentence:
+            assert "developer confirms" in sentence, sentence
 
 
 def test_the_developers_suite_run_on_the_target_is_the_one_that_counts() -> None:
