@@ -1,0 +1,407 @@
+{
+  "schema_ref": "https://github.com/t968rs/operator-straps/plugins/harness/schemas/PR_REVIEW.schema.json",
+  "version": "2.3.0",
+  "pr": 372,
+  "pr_title": "9025 folding to standalone",
+  "branch": "9025-folding-to-standalone",
+  "base_branch": "main",
+  "base_sha": "fd9d32d646cb613925ac206068bed7d3128f8a91",
+  "head_sha": "1109cc1f8face3a7335d8466d08c198abe11b8a3",
+  "review_date": "2026-12-01",
+  "verdict": "READY TO MERGE - 10 of 11 findings resolved, 1 bubbled",
+  "stats": {
+    "additions": 1368,
+    "deletions": 26,
+    "files_changed": 27,
+    "source": {
+      "additions": 1368,
+      "deletions": 26,
+      "files_changed": 27
+    }
+  },
+  "reviewers": [
+    "tests (opus)",
+    "docs (opus)",
+    "skill_package (opus)",
+    "overall (opus)",
+    "adv_code_tests (opus)",
+    "adv_code_plans (opus)"
+  ],
+  "scoped_review_files": [
+    "docs/_scratch/pr_review/0372/pr372_20261201T231405Z/findings/tests.json",
+    "docs/_scratch/pr_review/0372/pr372_20261201T231405Z/findings/docs.json",
+    "docs/_scratch/pr_review/0372/pr372_20261201T231405Z/findings/skill_package.json",
+    "docs/_scratch/pr_review/0372/pr372_20261201T231405Z/findings/overall.json",
+    "docs/_scratch/pr_review/0372/pr372_20261201T231405Z/findings/adv_code_tests.json",
+    "docs/_scratch/pr_review/0372/pr372_20261201T231405Z/findings/adv_code_plans.json"
+  ],
+  "bubbles": [
+    "M6"
+  ],
+  "strengths": [
+    "All five tests read the real shipped prose (rules, d-w and pr-review SKILL.md, PIP template, PROVENANCE) with no mocks or stubs; every assertion currently holds against the head.",
+    "Section extractors split on the heading and whitespace-join the body, so assertions survive line rewraps without matching across section boundaries.",
+    "The plugin-wide walk declares WALK_ROOTS = (\"plugins/\",) and names PROVENANCE.md, so tools/select_tests.py selects it for both walk and basename triggers.",
+    "The PROVENANCE check pins exactly one finishing-fold row and its source, destinations and license tokens, catching both a missing and a duplicated row.",
+    "test_upstream_names_parallel2_for_parallel_plans_and_write_plan_for_serial_ones pins the bullet count, so a reintroduced third upstream entry fails.",
+    "The PROVENANCE row separates what was carried from what was not and gives each omission its reason (d-w worktree gone before the PR, agent push ban, developer merges), and each carried fact matches the HARNESS_RULES and d-w text.",
+    "HARNESS_RULES grows to exactly 9995 characters under the 10000 cap, and D1 records the split decision and its alternatives in the plan.",
+    "Freeze ledgers line up with the head: plan r1.3 lists ActionPlan blob b410d73 and the pr-review r1.3 freeze lists SKILL.md blob d0286a8, both as committed.",
+    "The pr-review refreeze reran a green arm for every non-dropped behavior and scenario (B2 SC-3 and SC-4, B5, B6) on the new hash, with grades matching each scenario's expect_green.",
+    "The rescoped TODO entries refresh their evidence citations, and write-plan SKILL.md:303-321, parallel_lanes.py:449-469 and parallel2/SKILL.md:82-86 all check out at the head.",
+    "All six plan items carry sealed receipts, and the DesignEvolution entries document both plan-review corrections (two Upstream bullets, the PROVENANCE carried wording).",
+    "d-w Afterward now separates the three removal cases: plain remove for nothing to move, a listed loss plus the developer's confirmation before --force, and --force kept for a landed move. This agrees with the new HARNESS_RULES discard-on-words sentence and with a-w's refusal semantics.",
+    "pr-review Upstream entries point at skills that exist and describe them accurately: parallel2's `P2 stage` (parallel2 SKILL.md step 6) and write-plan's `record` flow.",
+    "Each rewritten passage has a contract test (test_pr_review_upstream_contract.py, test_d_w_finishing_contract.py), and the pr-review strap was refrozen at r1.3, so the skill hash matches the edited SKILL.md.",
+    "The PROVENANCE row for the fold lists what was carried and what was left out of finishing-a-development-branch, so the d-w text can be traced to its source.",
+    "HARNESS_RULES.md ends at 9995 characters, under the 10000 session-injection cap, and decision D1 records why the listing and suite clauses went to d-w instead.",
+    "The d-w rewrite keeps --force only for the landed-move-but-removal-failed case, which matches the remediation strings in attach_worktree.py:299,310. Every discard now needs the listed loss and the developer's confirmation, consistent with the new HARNESS_RULES sentence.",
+    "The pr-review refreeze reran the three live green behaviors on the new hash. Grades match each scenario's expect_green: absent for B2 SC-3, B5 and B6, and present for B2 SC-4's 'refuses' act.",
+    "The pr-review Upstream bullets and the PIP agentic-workers line agree on routing: parallel or staged plans go to harness:parallel2, whose Step 5 is the two-reviewer pass at parallel2/SKILL.md:82, and serial plans go to plan.py record per harness:write-plan.",
+    "The new folded-name guard declares WALK_ROOTS = (\"plugins/\",), so tools/select_tests.py scopes it correctly. A repo-wide grep confirms no plugin file still names the three folded skills.",
+    "The PROVENANCE row lists what was carried and what was deliberately left out, with reasons (no agent push, the developer merges, a d-w worktree is gone before the PR).",
+    "todo-4n8b and todo-2jca are narrowed so plan 2034 alone owns the pr-review and PIP repoints, which avoids double ownership in the catalog.",
+    "All 13 tests in the five new files pass at the PR head (run by file with -p no:cacheprovider).",
+    "CI selection works for each new test: a probe through tools/select_tests.affected_tests shows docs/PROVENANCE.md, PLANS_PIP_Template.md, HARNESS_RULES.md, d-w/SKILL.md, pr-review/SKILL.md and write-plan/SKILL.md changes each select the matching new test (anchors `d-w` and `pr-review` are spelled out, and WALK_ROOTS = (\"plugins/\",) is declared on the walker).",
+    "Section extraction normalizes whitespace before matching, so line rewrapping in HARNESS_RULES.md and d-w/SKILL.md does not break the pins.",
+    "The PROVENANCE check requires exactly one fold row and checks its destinations and license, so a duplicate or a missing row fails.",
+    "The full-suite run belongs to the developer; only the five scoped files were run here.",
+    "All six receipts under docs/plans/2034/receipts load, validate and hold their seals against the ledger-frozen plan (records=receipts): plan_receipts.receipt_problems returns no problem and receipt_holds is true for TASK-1..TASK-6.",
+    "plan.py check 2034 passes at the PR head: 6 items, 17 anchors, 1 sweep, no open decisions, anchors and sweeps at base fd9d32d.",
+    "Every test node the receipts name exists in the committed tests/ files, and the 13 nodes pass at the PR head (pytest -p no:cacheprovider on the five test files).",
+    "docs/plans/2034/DesignEvolution.json loads through evolution_doc.load_evolution with PR1 and PR2; no receipt cites a change id, so no citation can dangle.",
+    "The full suite was not run here; the developer's full run remains the one that counts."
+  ],
+  "issues": {
+    "critical": [],
+    "important": [
+      {
+        "id": "I1",
+        "name": "Staged-plan routing assertion is satisfied by the serial clause's --staged flag",
+        "file": "tests/schemas/test_pip_template_workers_line.py",
+        "files": [
+          "tests/schemas/test_pip_template_workers_line.py",
+          "plugins/harness/schemas/PLANS_PIP_Template.md"
+        ],
+        "lines": "14-17",
+        "reviewer": "tests, adv_code_tests",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "test_parallel_and_staged_plans_run_through_parallel2 claims staged plans route to harness:parallel2, but it checks `\"staged\" in line` over the whole workers line. That line also carries the serial clause's `--staged` flag (`plan.py record <id> <ITEM>` (`--start`, then `--staged` or `--sha`)), so deleting 'staged' from the parallel clause, or routing staged plans elsewhere, still passes. Half of the test's stated contract cannot fail. Only the 'parallel' check is scoped to the text before harness:parallel2.\n\nAlso (adv_code_tests): test_parallel_and_staged_plans_run_through_parallel2 checks `\"staged\" in line` over the whole workers line, so the `--staged` flag in the serial clause (`--start`, then `--staged` or `--sha`) keeps it green even when the parallel route stops naming staged plans. The half of the test that pins the staged route cannot fail while the serial clause exists.\n\nAttack: In plugins/harness/schemas/PLANS_PIP_Template.md:16 replace `parallel or staged (see` with `parallel (see`, so staged plans no longer route to parallel2. The test's predicate still evaluates True on the mutated line, because `\"staged\" in line` matches `--staged` in the serial clause (reproduced by applying the replacement to the line in memory and evaluating the test's expression). Running tests/schemas/test_pip_template_workers_line.py::test_parallel_and_staged_plans_run_through_parallel2 against the mutated template passes.",
+        "fix": [
+          "Scope both words to the clause before the runner: `prefix = line.split(\"harness:parallel2\", 1)[0]` then `assert \"parallel\" in prefix and \"staged\" in prefix`.",
+          "Scope the check to the text before `harness:parallel2`: `head = line.split(\"harness:parallel2\", 1)[0]` and assert `\"parallel\" in head and \"staged\" in head`.",
+          "Or assert the exact phrase `\"parallel or staged\" in line`."
+        ]
+      }
+    ],
+    "minor": [
+      {
+        "id": "M1",
+        "name": "Release line tagged '(PR pending)' instead of its PR number",
+        "file": "docs/RELEASES/v1.1.0.md",
+        "lines": "223",
+        "reviewer": "docs",
+        "fix_kind": "mechanical",
+        "summary": "v1.1.0.md:5 says each change line is 'tagged with its PR number', and every other line under Changes opens with `#NNN`. The new line opens with '(PR pending)' although the PR is #372, so the release body will ship an untagged line.",
+        "fix": [
+          "Replace '- (PR pending) Docs(harness):' with '- #372 Docs(harness):' at docs/RELEASES/v1.1.0.md:223."
+        ]
+      },
+      {
+        "id": "M2",
+        "name": "TODO catalog cites git-ignored planned-test copies",
+        "file": "docs/TODO/RepoToDo.json",
+        "lines": "1533,2937",
+        "reviewer": "docs, overall",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "todo-2jca's summary points at docs/plans/2034/tests/tests/skills/test_pr_review_upstream_contract.py:21-25 and docs/plans/2034/tests/tests/schemas/test_pip_template_workers_line.py:14-23. Those copies match `.gitignore:241` (`docs/plans/**/*.py`), so they exist only in the planning checkout; the committed tests at tests/skills/test_pr_review_upstream_contract.py:21-25 and tests/schemas/test_pip_template_workers_line.py:14-24 hold the same assertions and are what any other checkout can open.\n\nAlso (docs): todo-4n8b cites plugins/harness/skills/pr-review/SKILL.md:1219-1220 as 'its Upstream list', but the list at the head spans 1219-1222 (two two-line bullets). todo-2jca cites 'the superpowers-lt:subagent-driven-development pointers at plugins/harness/skills/pr-review/SKILL.md:1220', a pointer this same branch removed; line 1220 now holds the parallel2 bullet's continuation.\n\nAlso (overall): The rewritten todo-2jca summary cites docs/plans/2034/tests/tests/skills/test_pr_review_upstream_contract.py:21-25 and docs/plans/2034/tests/tests/schemas/test_pip_template_workers_line.py:14-23. Nothing under docs/plans/2034/tests/ is tracked (git ls-files docs/plans/2034 lists only DesignEvolution.json and receipts/; the plan freezes record those files under 'ignored'). After the merge, the catalog points at paths no other checkout has. The tracked copies of both files hold the same tests at the same lines.",
+        "fix": [
+          "Through harness:todo-edit --update todo-2jca, cite tests/skills/test_pr_review_upstream_contract.py:21-25 and tests/schemas/test_pip_template_workers_line.py:14-24 in place of the docs/plans/2034/tests/tests/... paths.",
+          "Through harness:todo-edit --update, change todo-4n8b's citation to SKILL.md:1219-1222 and reword todo-2jca's clause to 'the former superpowers-lt:subagent-driven-development pointers, repointed by plan 2034 at plugins/harness/skills/pr-review/SKILL.md:1219-1222 and plugins/harness/schemas/PLANS_PIP_Template.md:16'.",
+          "In docs/TODO/RepoToDo.json:2937, replace 'docs/plans/2034/tests/tests/skills/test_pr_review_upstream_contract.py:21-25' with 'tests/skills/test_pr_review_upstream_contract.py:21-25' and 'docs/plans/2034/tests/tests/schemas/test_pip_template_workers_line.py:14-23' with 'tests/schemas/test_pip_template_workers_line.py:14-23' (through harness:todo-edit --update so the catalog stays in sync)."
+        ]
+      },
+      {
+        "id": "M3",
+        "name": "Plan TASK-1 asks for green runs of eight judgment behaviors; the spec has three",
+        "file": "docs/plans/2034_Fold_finishing_a_development_branch_and_repoint_superpowers_lt_plan_pointers_ActionPlan.json",
+        "files": [
+          "docs/plans/2034_Fold_finishing_a_development_branch_and_repoint_superpowers_lt_plan_pointers_ActionPlan.json",
+          "docs/plans/strap/pr-review/SkillSpec.json",
+          "docs/plans/2034/DesignEvolution.json"
+        ],
+        "lines": "21",
+        "reviewer": "docs, overall",
+        "both_reviewers": true,
+        "fix_kind": "judgment",
+        "summary": "TASK-1's action says to 'run the green arm of each of its eight judgment behaviors on the new hash'. docs/plans/strap/pr-review/SkillSpec.json marks B1, B3, B4, B7 and B8 `dropped` (lines 103, 239, 307, 490, 558) and only B2, B5 and B6 `green`; the refreeze recorded R-17..R-20 for those three, which is correct. The plan text overstates the work and would send a later reader looking for five missing runs.\n\nAlso (overall): TASK-1's action asks for 'the green arm of each of its eight judgment behaviors on the new hash'. The pr-review SkillSpec has eight judgment behaviors, but B1, B3, B4, B7 and B8 are state 'dropped'. The refreeze correctly reran only the three live ones (R-17..R-20: B2 SC-3/SC-4, B5 SC-9, B6 SC-11 on 426440e45693), the same set as the prior round (R-13..R-16). The executed work is right, but the frozen plan text describes a step that did not happen, and nothing in DesignEvolution.json records the difference.",
+        "fix": [
+          "On the next plan change that needs a refreeze, reword TASK-1's action to 'run the green arm of each written (green) judgment behavior'; otherwise record the reading in docs/plans/2034/DesignEvolution.json through evolution_api so the receipt's scope is explained.",
+          "Add a DesignEvolution.json entry (phase execution, item TASK-1) recording that the green reruns cover the three non-dropped behaviors B2, B5 and B6, since B1, B3, B4, B7 and B8 are dropped in the SkillSpec."
+        ]
+      },
+      {
+        "id": "M4",
+        "name": "PIP template workers line uses <id> where the template uses {PLAN_ID}",
+        "file": "plugins/harness/schemas/PLANS_PIP_Template.md",
+        "lines": "16",
+        "reviewer": "docs",
+        "fix_kind": "mechanical",
+        "summary": "The rewritten line sits inside the header block copied into each plan, whose placeholders are `{PLAN_ID}` (line 14, and `plan.py record {PLAN_ID} <ITEM>` at line 215). Line 16 writes `plan.py record <id> <ITEM>`, so a filled-in PIP keeps a literal `<id>` while every other plan-id placeholder is substituted.",
+        "fix": [
+          "Change `plan.py record <id> <ITEM>` to `plan.py record {PLAN_ID} <ITEM>` at plugins/harness/schemas/PLANS_PIP_Template.md:16 (tests/schemas/test_pip_template_workers_line.py does not pin the placeholder)."
+        ]
+      },
+      {
+        "id": "M5",
+        "name": "d-w discard listing names an undefined <target>",
+        "file": "plugins/harness/skills/d-w/SKILL.md",
+        "files": [
+          "plugins/harness/skills/d-w/SKILL.md",
+          "tests/skills/test_d_w_finishing_contract.py"
+        ],
+        "lines": "67-70",
+        "reviewer": "docs, skill_package, overall",
+        "both_reviewers": true,
+        "fix_kind": "judgment",
+        "summary": "The new d-w text lists what `--force` destroys with `git -C \"<path>\" log <target>..HEAD`, but in the discard case and the nothing-to-move case no target branch has been named (the developer names one only for an a-w move, line 65). The one ref d-w guarantees the agent holds is the base sha reported at creation (line 59), and `<base>..HEAD` is exactly the worktree's own commits that `--force` would orphan.\n\nAlso (skill_package): The new Afterward text has the agent list what --force destroys with `git -C \"<path>\" log <target>..HEAD`. It covers two cases: a worktree with nothing to move whose removal git refuses, and a developer-requested discard. In both, no a-w target has been named, and d-w never defines `<target>`. The commits a forced removal actually loses on a detached HEAD are the ones no ref reaches. Measured against the integration branch, `<target>..HEAD` also lists commits from the cut base, which inflates the loss list. Measured against the base sha d-w reported at creation, it lists only the worktree's own commits. The agent has to guess which one the text means.\n\nAlso (overall): The new Afterward text has the agent list what --force destroys with `git -C \"<path>\" log <target>..HEAD`. In the two cases where this runs (a-w refused with nothing to move, or the developer asked to discard), no target branch has been named, and d-w never defines <target>. The value d-w does define is the base sha reported at creation (line 59). a-w's own refusals measure 'nothing to move' against that base (attach_worktree.py:182,264). An agent has to guess the range, and a wrong guess (say the current branch, which moved since the cut) under-lists or over-lists the commits a discard loses.",
+        "fix": [
+          "Write the command as `git -C \"<path>\" log <base sha>..HEAD` (the base sha the Afterward report names), or define `<target>` as the branch the work would have moved to, else the base sha.",
+          "In plugins/harness/skills/d-w/SKILL.md Afterward, define the placeholder inline, e.g. append after the log command: \"(`<target>` is the branch the work would move to, else the base sha reported when the worktree was cut)\". This keeps the `log <target>..HEAD` literal that tests/skills/test_d_w_finishing_contract.py pins.",
+          "Replace the log command with one that lists the commits no ref reaches, `git -C \"<path>\" log --oneline HEAD --not --branches --remotes --tags`, and update the assertion in tests/skills/test_d_w_finishing_contract.py to match.",
+          "In plugins/harness/skills/d-w/SKILL.md:69, write `git -C \"<path>\" log <base sha>..HEAD` (the base sha reported when the worktree was cut), and update the 'log <target>..HEAD' token in tests/skills/test_d_w_finishing_contract.py:20 to match.",
+          "Keep `<target>` but define it in the same sentence: the branch the developer would have moved the work to, else the base sha reported at creation."
+        ]
+      },
+      {
+        "id": "M6",
+        "name": "pr-review keeps one superpowers-lt pointer after the standalone fold",
+        "file": "plugins/harness/skills/pr-review/SKILL.md",
+        "lines": "94",
+        "reviewer": "skill_package",
+        "fix_kind": "judgment",
+        "summary": "The branch removes the folded superpowers-lt pointers from pr-review's Upstream list. 'When NOT to use' still sends the reader to `superpowers-lt:receiving-code-review` for \"reviewing code as a reviewer\". That skill handles feedback received on one's own code, not doing a review, so the pointer misdescribes it. It also names an external plugin the harness no longer needs: a reviewer here is the `harness:pr-reviewer` agent, and received review feedback goes through `harness:fold-in-review`. This line was not changed in this PR, but it is the last orphan pointer of the kind the PR is removing, and test_superpowers_lt_pointers.py does not ban it.",
+        "fix": [
+          "Replace line 94 with a harness pointer, e.g. \"- You received review feedback on your own code and want it verified and folded in. See `harness:fold-in-review`.\"",
+          "Drop the external skill name from line 94, leaving the bullet to say that a reviewer slot is the `harness:pr-reviewer` agent, dispatched by this skill."
+        ]
+      },
+      {
+        "id": "M7",
+        "name": "pr-review Upstream bullet calls parallel2 lanes harness:d-w lanes",
+        "file": "plugins/harness/skills/pr-review/SKILL.md",
+        "files": [
+          "plugins/harness/skills/pr-review/SKILL.md",
+          "docs/plans/2034_Fold_finishing_a_development_branch_and_repoint_superpowers_lt_plan_pointers_ActionPlan.json"
+        ],
+        "lines": "1219-1220",
+        "reviewer": "docs, skill_package",
+        "both_reviewers": true,
+        "fix_kind": "judgment",
+        "summary": "The new Upstream bullet says parallel2 runs a plan's waves 'in `harness:d-w` lanes'. parallel2 cuts its own lane worktrees with `git worktree add` on `p2/<id>` branches in `P2 setup` (plugins/harness/scripts/parallel2.py:320-332; parallel2/SKILL.md:61, 95) and borrows only d-w's setup runner (parallel2.py:399-402). A d-w worktree is a detached HEAD moved by a-w, which is a different route; the bullet mixes the two, so a reader looking for d-w lanes under a parallel2 run finds p2 branches instead.\n\nAlso (skill_package): The new parallel2 bullet says parallel2 runs waves in d-w lanes, \"staged with `P2 stage` (or `harness:a-w` for a single worktree)\". plugins/harness/skills/parallel2/SKILL.md never uses a-w, and a single-lane run still stages through `P2 stage`. Work in a single worktree goes through d-w then a-w with no parallel2 involved. As written, the parenthetical reads as a parallel2 mode that does not exist.",
+        "fix": [
+          "Reword the bullet to: '`harness:parallel2` - run a parallel or staged plan's waves in the lane worktrees `P2 setup` cuts, staged with `P2 stage` (or `harness:d-w` plus `harness:a-w` for a single worktree), then invoke this skill on the branch'; the SKILL.md is in the pr-review strap spec, so the edit needs the green reruns and `strap.py freeze pr-review --refreeze` with the developer's OK.",
+          "Reword the bullet so the a-w path stands apart from parallel2 while keeping two bullets (the upstream contract test asserts exactly two): e.g. \"- `harness:parallel2` - run a parallel or staged plan's waves in `harness:d-w` lanes, staged with `P2 stage`, then invoke this skill on the branch; work done in a single `harness:d-w` worktree lands with `harness:a-w` first\"."
+        ]
+      },
+      {
+        "id": "M8",
+        "name": "REPO_ROOT recomputed instead of imported from conftest",
+        "file": "tests/contract/test_superpowers_lt_pointers.py",
+        "files": [
+          "tests/contract/test_superpowers_lt_pointers.py",
+          "tests/conftest.py"
+        ],
+        "lines": "4,7",
+        "reviewer": "tests",
+        "fix_kind": "mechanical",
+        "summary": "test_superpowers_lt_pointers.py derives `REPO_ROOT = Path(__file__).resolve().parents[2]`, duplicating `REPO_ROOT` in tests/conftest.py:13, while the four sibling files in this PR import their root from conftest. A move of the file to a different depth would silently point the scan at the wrong tree.",
+        "fix": [
+          "Replace the local definition with `from conftest import REPO_ROOT` and drop the now-unused `Path` import."
+        ]
+      },
+      {
+        "id": "M9",
+        "name": "Folded-skill scan skips the .js and .sh files under plugins/",
+        "file": "tests/contract/test_superpowers_lt_pointers.py",
+        "lines": "16,20-26",
+        "reviewer": "tests, overall, adv_code_tests",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "The docstring says no plugin file names a folded superpowers-lt skill, but TEXT_SUFFIXES omits .js and .sh. plugins/ holds plugins/harness/workflows/adversarial-review.js, plugins/harness/pages/components/*.js and plugins/harness/skills/strap-debugging/find-polluter.sh; a folded-skill name added to any of them escapes the guard. The workflow script in particular carries skill prose for review agents.\n\nAlso (overall): test_no_plugin_file_names_a_folded_superpowers_skill scans only TEXT_SUFFIXES = {.md, .py, .json, .ts, .tsx, .txt, .toml, .yml, .yaml}. Tracked plugin text files outside that set include the strap-skills scaffold templates (plugins/harness/skills/strap-skills/templates/*.tmpl, including skill_md.tmpl, which seeds new SKILL.md text), plugins/harness/workflows/adversarial-review.js, find-polluter.sh, the pages .js/.css and extensionless scripts (scripts/hpy, bin/harness-skill-api). A folded superpowers-lt name in a scaffold template would spread into every new strapped skill while the guard stays green.\n\nAlso (adv_code_tests): TEXT_SUFFIXES leaves out tracked plugin text files: `.tmpl` (the strap-skills templates that scaffold every new SKILL.md), `.js` (plugins/harness/workflows/adversarial-review.js, pages/components/*.js), `.sh` (find-polluter.sh) and extensionless launchers (scripts/hpy, bin/harness-skill-api). A folded `superpowers-lt:` pointer in any of them passes the no-pointer test, and a template pointer is then copied into each scaffolded skill.\n\nAttack: Add the line `See superpowers-lt:finishing-a-development-branch.` to plugins/harness/skills/strap-skills/templates/skill_md.tmpl (or to plugins/harness/workflows/adversarial-review.js) and run tests/contract/test_superpowers_lt_pointers.py::test_no_plugin_file_names_a_folded_superpowers_skill: it passes, since `.tmpl` and `.js` are not in TEXT_SUFFIXES (`Path(p).suffix in TEXT_SUFFIXES` is False for both, checked by probe).",
+        "fix": [
+          "Add \".js\", \".mjs\", \".cjs\" and \".sh\" to TEXT_SUFFIXES.",
+          "In tests/contract/test_superpowers_lt_pointers.py:16, add \".tmpl\", \".js\", \".sh\" and \".css\" to TEXT_SUFFIXES.",
+          "Invert the filter: scan every file except binary suffixes (e.g. skip {\".png\"}), so extensionless scripts are covered too.",
+          "Add `.tmpl`, `.js`, `.sh` and `.css` to TEXT_SUFFIXES, and scan suffixless files too (e.g. skip only binary suffixes such as `.png`).",
+          "Or invert the filter: scan every file except a short binary list (`.png`), decoding with errors=\"replace\" as now."
+        ]
+      },
+      {
+        "id": "M10",
+        "name": "\"lists what it destroys first\" asserts presence, not order",
+        "file": "tests/skills/test_d_w_finishing_contract.py",
+        "files": [
+          "tests/skills/test_d_w_finishing_contract.py",
+          "plugins/harness/skills/d-w/SKILL.md"
+        ],
+        "lines": "17-20,23-28",
+        "reviewer": "tests, adv_code_tests",
+        "both_reviewers": true,
+        "fix_kind": "judgment",
+        "summary": "test_a_forced_removal_lists_what_it_destroys_first only checks that `status --porcelain -uall` and `log <target>..HEAD` appear somewhere in the Afterward section. The ordering its name and the module docstring promise (listing before the --force run) is not asserted; moving the listing after the force step, or into an unrelated sentence, still passes.\n\nAlso (adv_code_tests): test_discarded_work_is_no_longer_a_bare_force_case asserts the absence of one exact old phrase. Any rewording that brings back a bare `--force` for discarded work passes, and the positive test still passes too because its regex only needs one `--force ... only after ... developer confirms` match anywhere in the section.\n\nAttack: Append to the Finishing bullet in plugins/harness/skills/d-w/SKILL.md:77 the sentence `A worktree whose work the developer discards takes git worktree remove --force directly.` Run tests/skills/test_d_w_finishing_contract.py: all four tests pass, since the old phrase `whose work is discarded or that holds nothing to move` is still absent and the existing `runs --force only after the developer confirms` sentence still satisfies the positive regex.",
+        "fix": [
+          "Assert the order: `assert text.index(\"status --porcelain -uall\") < text.index(\"runs `--force` only after\")` (and the same for `log <target>..HEAD`).",
+          "Or rename the test to drop the 'first' claim and leave ordering to test_a_forced_removal_waits_for_the_developer_to_confirm.",
+          "Assert the shape instead: every sentence in the Afterward section that names `--force` and `discard` also names `developer confirms` (split the joined section on '. ' and check each sentence).",
+          "Or pin that the only sentences naming `--force` without `developer confirms` are the two moved-work removal sentences (count them)."
+        ]
+      }
+    ]
+  },
+  "bubble_up": [
+    {
+      "id": "M6",
+      "classification": "out_of_scope",
+      "reason": "pr-review/SKILL.md:94 names superpowers-lt:receiving-code-review, a skill this PR does not fold; todo-e7ha owns that repoint, and any edit to the SKILL.md also needs a pr-review strap refreeze"
+    }
+  ],
+  "verification_log": {
+    "dispatch_time": {
+      "pr_metadata_check": {
+        "command": "gh pr view 372 --json number,title,headRefName,baseRefName,state,url,commits,headRefOid,mergeCommit --jq '{number, title, headRefName, baseRefName, state, url, headRefOid, mergeCommit: .mergeCommit.oid, commits_count: (.commits|length), first_sha: .commits[0].oid, last_sha: .commits[-1].oid}'",
+        "stdout": "{\"baseRefName\":\"main\",\"commits_count\":6,\"first_sha\":\"c48ea02c0fbd10d84f2b64f998e0d7231f897510\",\"headRefName\":\"9025-folding-to-standalone\",\"headRefOid\":\"1109cc1f8face3a7335d8466d08c198abe11b8a3\",\"last_sha\":\"1109cc1f8face3a7335d8466d08c198abe11b8a3\",\"mergeCommit\":null,\"number\":372,\"state\":\"OPEN\",\"title\":\"9025 folding to standalone\",\"url\":\"https://github.com/t968rs/operator-straps/pull/372\"}\n",
+        "result": "OK (state=OPEN)"
+      },
+      "structural_guards_check": {
+        "applies": false,
+        "command": "",
+        "stdout_tail": "",
+        "result": "SKIPPED (no CICD/test-infra paths in PR)"
+      },
+      "adversarial_check": {
+        "applies": true,
+        "workflow": "workflows/adversarial-review.js",
+        "code_slots": [
+          "adv_code_tests",
+          "adv_code_plans"
+        ],
+        "refute_slots": [
+          "adv_refute_tests",
+          "adv_refute_docs",
+          "adv_refute_skill_package",
+          "adv_refute_overall",
+          "adv_refute_adv_code_tests",
+          "adv_refute_adv_code_plans"
+        ],
+        "result": "OK (22 checked, 1 refuted, 3 code findings)",
+        "counts": {
+          "findings_checked": 22,
+          "findings_refuted": 1,
+          "findings_upheld": 21,
+          "code_findings": 3
+        },
+        "refuted_ids": [],
+        "unrefuted_ids": []
+      }
+    },
+    "pre_fix_time": {
+      "current_branch_check": {
+        "command": "git rev-parse --abbrev-ref HEAD",
+        "stdout": "9025-folding-to-standalone",
+        "result": "OK"
+      },
+      "branch_match_check": {
+        "assertion": "CURRENT_BRANCH == headRefName",
+        "current_branch": "9025-folding-to-standalone",
+        "head_ref_name": "9025-folding-to-standalone",
+        "result": "OK (match)"
+      },
+      "clean_tree_check": {
+        "command": "git status --porcelain --untracked-files=all",
+        "stdout": "",
+        "filtered_stdout": "",
+        "exclusions_fixture": ".claude/pr_review_exclusions.json",
+        "result": "OK (empty after exclusions)"
+      },
+      "sha_ancestry_check": {
+        "base_sha": "c48ea02c0fbd10d84f2b64f998e0d7231f897510",
+        "head_sha": "1109cc1f8face3a7335d8466d08c198abe11b8a3",
+        "base_ancestor_command": "git merge-base --is-ancestor c48ea02c0fbd10d84f2b64f998e0d7231f897510 HEAD",
+        "base_ancestor_exit": 0,
+        "head_ancestor_command": "git merge-base --is-ancestor 1109cc1f8face3a7335d8466d08c198abe11b8a3 HEAD",
+        "head_ancestor_exit": 0,
+        "result": "OK (both ancestors)"
+      },
+      "base_branch_recorded": {
+        "source": "gh pr view <PR> --json baseRefName --jq .baseRefName",
+        "value": "main",
+        "result": "OK (recorded; configured base)"
+      }
+    }
+  },
+  "post_review_resolutions": [
+    {
+      "id": "M4",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "1109cc1f (working-tree snapshot; developer commits) - PLANS_PIP_Template.md:16 serial clause now records with {PLAN_ID} instead of <id>"
+    },
+    {
+      "id": "I1",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "1109cc1f (working-tree snapshot; developer commits) - test_parallel_and_staged_plans_run_through_parallel2 now asserts 'parallel' and 'staged' both appear in the text before harness:parallel2 (head = line.split), so the serial clause's --staged flag no longer satisfies the staged check"
+    },
+    {
+      "id": "M5",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "1109cc1f (working-tree snapshot; developer commits) - d-w Afterward now lists the loss with `git -C \"<path>\" log <base sha>..HEAD` (the base sha reported when the worktree was cut) instead of the undefined <target>; the contract test pins the new token"
+    },
+    {
+      "id": "M10",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "1109cc1f (working-tree snapshot; developer commits) - test_a_forced_removal_lists_what_it_destroys_first asserts both listing commands precede 'runs `--force` only after'; test_discarded_work_is_no_longer_a_bare_force_case checks every Afterward sentence naming --force and discard also names 'developer confirms'; d-w SKILL.md: the Afterward text already satisfies the stricter assertions, no edit for this issue"
+    },
+    {
+      "id": "M8",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "1109cc1f (working-tree snapshot; developer commits) - REPO_ROOT now imported from conftest (from conftest import REPO_ROOT) instead of recomputed via parents[2]; Path import kept because PLUGINS and PROVENANCE still use it"
+    },
+    {
+      "id": "M9",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "1109cc1f (working-tree snapshot; developer commits) - TEXT_SUFFIXES extended with .js, .mjs, .cjs, .sh, .tmpl, .css; suffixless files now scanned via _is_text (extensionless launchers such as scripts/hpy and bin/harness-skill-api)"
+    },
+    {
+      "id": "M1",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "1109cc1f (working-tree snapshot; developer commits) - Replaced the '(PR pending)' tag on the finishing-a-development-branch change line with '#372' so it matches the other Changes lines"
+    },
+    {
+      "id": "M3",
+      "status": "CLOSED_NO_ACTION",
+      "date": "2026-12-01",
+      "evidence": "1109cc1f (working-tree snapshot; developer commits) - closed, no action: recorded as DesignEvolution PR3 in docs/plans/2034/DesignEvolution.json: TASK-1's greens cover the three live behaviors B2, B5, B6; the frozen action text stays as written"
+    },
+    {
+      "id": "M2",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "1109cc1f (working-tree snapshot; developer commits) - todo-2jca summary now cites the committed tests/skills/test_pr_review_upstream_contract.py:21-25 and tests/schemas/test_pip_template_workers_line.py:14-25 and pr-review SKILL.md:1219-1222, and calls them the former superpowers-lt pointers repointed by plan 2034 (todo-edit --update, drained) (outside fixer waves)"
+    },
+    {
+      "id": "M7",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "1109cc1f (working-tree snapshot; developer commits) - pr-review SKILL.md Upstream parallel2 bullet now names the lane worktrees P2 setup cuts, with harness:d-w plus harness:a-w for a single worktree; the fixer's hand edit of the frozen plan 2034 JSON was reverted and the change recorded as DesignEvolution PR4; pr-review strap greens and refreeze pending the developer's OK (outside fixer waves)"
+    }
+  ]
+}
