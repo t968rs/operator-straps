@@ -1,0 +1,28 @@
+{
+  "kind": "freeze",
+  "round": 1,
+  "seq": 4,
+  "tree": "d6357e27637343dcd00ca84fd6585e4bf23e66f7",
+  "files": {
+    "plugins/harness/scripts/pr_review.py": "27423e9d605295c376680d7555116f4825a02f3c",
+    "plugins/harness/skills/pr-review/README.md": "f81ba189c8820dd4d7547995322b430ce8d5d40c",
+    "plugins/harness/skills/pr-review/SKILL.md": "3769b9c474dfa94419af9c23adf85bd038a72c60",
+    "plugins/harness/skills/pr-review/commands/phase4_branch_safety.py": "2194679c42fdd3b7c5540b8ee5ff1c395d8e366f",
+    "plugins/harness/skills/pr-review/commands/to_roast_or_not_to_roast.py": "98d7e2678cb025d8fb53571c5cf434a42b07620b",
+    "plugins/harness/skills/pr-review/operating_rules.md": "543c35fcb08ae408e735fe579d2771df80aeb50e",
+    "tests/skills/test_pr_review_skill_contract.py": "5aab56e291add141b485c5682ce352f78a6ecdf9"
+  },
+  "ignored": {},
+  "at": "2026-12-01T23:24:37+00:00",
+  "base": "9f1ad5985f4fc2c0f10743c2ddf9bc7fa6534c7a",
+  "history": false,
+  "digest": null,
+  "records": null,
+  "skill_hash": "97d4f496944005e67e5f3f900e47e918834d1a3a1f4443475419a8fbb45681d8",
+  "grader": "session",
+  "reason": null,
+  "old_base": null,
+  "new_base": null,
+  "match": null,
+  "from_name": null
+}
