@@ -53,8 +53,11 @@ checkout, or when the lane changed paths outside its declared files (unless `--i
 | Clean up | `parallel2.py cleanup [--lane L ...] [--all]` | Staged lanes' worktrees and branches removed; `--lane` for named lanes, `--all` for every lane |
 
 Run state lives under the project's `state_dir` (`parallel2/<target>.json`, briefs in `parallel2/<target>/`),
-one run per target branch. `--target BRANCH` names the run when the checkout is on another branch; `setup` and
-`stage` still require the target to be checked out.
+one run per target branch. `--target BRANCH` names the run when the checkout is on another branch; `stage`, and
+`setup` of a wave holding an implement lane, still require the target to be checked out. A wave of read-only
+lanes cuts no worktree and stages nothing, so it sets up from any checkout; on a detached HEAD a plan of
+read-only lanes needs no `--target` and names its run `detached-<sha7>`, which later commands on that commit
+find without `--target`.
 
 ## Worked example: a three-wave refactor
 
@@ -82,7 +85,7 @@ Skills that apply per wave (those outside this plugin apply when installed):
 |---|---|---|
 | W0 | Worktree placement outside the project, IDE file locks | `harness:d-w` (conventions only; `parallel2 setup` cuts the lanes and runs `worktree_setup` and `worktree_baseline` only with `--with-setup`) |
 | W1, W2 dispatch | Mechanical overlap and permissions | `harness:parallel2` |
-| W1, W2 dispatch | Conceptual overlap: lanes on different files sharing an invariant | `superpowers-lt:dispatching-parallel-agents` |
+| W1, W2 dispatch | Conceptual overlap: failures with one cause, lanes sharing state or an invariant | `harness:parallel2` ("When to keep work inline instead") |
 | W1A, W2A | A failing test before runtime code | `harness:tdd-strapped` |
 | W1A, W1B | One evidence shape per lane for the merge decision | `harness:subagent-reporting` |
 | W1C | CI and guard-suite edits | the project's CI-discipline skill, if any |

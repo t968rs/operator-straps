@@ -58,6 +58,7 @@ class Lane:
     tools: List[str]
     wave: Optional[int] = None
     task: str = ""
+    context: str = ""
     status: str = PLANNED
     branch: Optional[str] = None
     worktree: Optional[str] = None
@@ -144,6 +145,8 @@ def _lane_problems(raw: Mapping[str, Any], label: str) -> List[str]:
     problems += [f"{label}: path {e!r} {why}" for e in files or [] if (why := path_problem(e))]
     if "wave" in raw and _wave_value(raw["wave"]) is None:
         problems.append(f"{label}: wave must be an integer >= 1")
+    if not isinstance(raw.get("context", ""), str):
+        problems.append(f"{label}: context must be a string")
     return problems
 
 
@@ -181,6 +184,7 @@ def _lane_from_plan(raw: Mapping[str, Any]) -> Lane:
     return Lane(
         id=raw["id"], kind=raw["kind"], model=raw["model"], files=list(raw.get("files", [])),
         tools=list(raw["tools"]), wave=raw.get("wave"), task=str(raw.get("task") or ""),
+        context=str(raw.get("context") or ""),
     )
 
 
@@ -442,8 +446,14 @@ def pending_in_entries(pending: Sequence[str], entries: Sequence[str]) -> List[s
 
 # --- rendering --------------------------------------------------------------------------------------------
 
+_IMPLEMENT_REPORT = ("When done, reply with the commit sha(s) on p2/{id}, the files changed, the tests run "
+                     "with their result, and anything left undone or outside the listed files.")
+_READ_ONLY_REPORT = ("When done, reply with each finding as path:line and its evidence, what was checked and "
+                     "found clean, and what was not checked.")
+
+
 def render_brief(item: Lane, workdir: str) -> str:
-    """Lane brief: tools, working directory, files, commit rule (implement lanes), task."""
+    """Lane brief: tools, working directory, files, commit rule (implement lanes), task, context, report."""
     lines = ["## Pre-Authorized Tools", *(f"- {tool}" for tool in item.tools), _TOOLS_NOTE, ""]
     lines.append(f"Working directory: {workdir}")
     note = "edit only these paths" if item.kind == IMPLEMENT else "read-only lane: no edits, no commits"
@@ -452,6 +462,10 @@ def render_brief(item: Lane, workdir: str) -> str:
         lines += ["", f"Commit in the worktree branch p2/{item.id}. No push, no merge, no rebase."]
     if item.task:
         lines += ["", f"Task: {item.task}"]
+    if item.context:
+        lines += ["", "## Context", item.context]
+    report = _IMPLEMENT_REPORT.format(id=item.id) if item.kind == IMPLEMENT else _READ_ONLY_REPORT
+    lines += ["", "## Report", report]
     return "\n".join(lines) + "\n"
 
 

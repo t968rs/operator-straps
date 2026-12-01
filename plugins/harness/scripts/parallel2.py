@@ -98,12 +98,24 @@ def briefs_dir(repo: Path, target: str) -> Path:
     return state_folder(repo) / pl.target_slug(target)
 
 
-def run_target(repo: Path, args: argparse.Namespace) -> str:
-    """The run's target: ``--target`` or the checked-out branch."""
+def detached_target(repo: Path) -> str:
+    """``detached-<sha7>``: the name of a target-less read-only run on a detached HEAD."""
+    return f"detached-{git_out(repo, 'rev-parse', '--short=7', 'HEAD').strip()}"
+
+
+def run_target(repo: Path, args: argparse.Namespace, read_only: bool = False) -> str:
+    """The run's target: ``--target``, the checked-out branch, or on a detached HEAD ``detached-<sha7>``.
+
+    A read-only plan (``read_only``) names the detached run; a later command finds it by its state file.
+    """
     target = args.target or current_branch(repo)
-    if not target:
-        raise CaptureError(["detached HEAD: check out the target branch or pass --target"])
-    return target
+    if target:
+        return target
+    detached = detached_target(repo)
+    if read_only or state_file(repo, detached).is_file():
+        return detached
+    raise CaptureError(["detached HEAD: check out the target branch or pass --target "
+                        "(a plan of read-only lanes needs neither)"])
 
 
 def load_lanes(repo: Path, target: str) -> Optional[List[pl.Lane]]:
@@ -217,7 +229,7 @@ def guard_existing_run(path: Path, replace: bool) -> None:
 
 def cmd_plan(repo: Path, args: argparse.Namespace) -> int:
     planned, lanes = pl.plan_lanes(read_plan(args.plan_json))
-    target = planned or run_target(repo, args)
+    target = planned or run_target(repo, args, read_only=all(i.kind != pl.IMPLEMENT for i in lanes))
     guard_existing_run(state_file(repo, target), args.replace)
     save_lanes(repo, target, lanes)
     print(pl.render_plan_summary(target, lanes))
@@ -283,9 +295,11 @@ def remove_worktree(repo: Path, item: pl.Lane, force: bool = False) -> Tuple[boo
 
 def assign_worktrees(batch: Sequence[pl.Lane]) -> List[pl.Lane]:
     """Name each implement lane's branch and a free worktree path; return those lanes."""
+    items = [i for i in batch if i.kind == pl.IMPLEMENT]
+    if not items:
+        return []
     root = active().resolve_worktree_root()
     root.mkdir(parents=True, exist_ok=True)
-    items = [i for i in batch if i.kind == pl.IMPLEMENT]
     taken: List[Path] = []
     for item in items:
         taken.append(free_worktree_path(root, item.id, taken))
@@ -381,9 +395,10 @@ def prepare_lanes(batch: Sequence[pl.Lane], prepare: Callable[..., object]) -> N
 def cmd_setup(repo: Path, args: argparse.Namespace) -> int:
     target = run_target(repo, args)
     lanes = require_lanes(repo, target)
-    require_checked_out(repo, target)
     wave = pick_wave(lanes, args.wave)
     batch = [i for i in lanes if i.wave == wave and i.status == pl.PLANNED]
+    if any(i.kind == pl.IMPLEMENT for i in batch):
+        require_checked_out(repo, target)
     dirty = dirty_paths(repo)
     problems = branch_problems(repo, batch) + overlap_problems(batch, dirty)
     if problems:

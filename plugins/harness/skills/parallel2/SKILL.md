@@ -17,9 +17,6 @@ Two prongs before any parallel dispatch: **lanes that cannot collide** (one work
 sets disjoint within a wave) and **tools that will not prompt** (one probe agent per tool profile). The driver
 owns every mechanical step; the session writes the plan, dispatches, and judges. `README.md` explains why.
 
-**REQUIRED:** a parallel-dispatch skill (`superpowers-lt:dispatching-parallel-agents`, when installed) decides
-whether the work splits into independent domains. This skill runs after that decision and before the dispatch.
-
 Below, `P2` stands for `sh "${CLAUDE_PLUGIN_ROOT}/scripts/hpy" "${CLAUDE_PLUGIN_ROOT}/scripts/parallel2.py"
 --repo "<target checkout>"`, where the target checkout is the directory with the target branch checked out.
 
@@ -28,6 +25,11 @@ Below, `P2` stands for `sh "${CLAUDE_PLUGIN_ROOT}/scripts/hpy" "${CLAUDE_PLUGIN_
 - Six or fewer small mechanical edits: inline is faster than worktrees plus agents.
 - A lane needs a destructive tool (`rm -rf`, `git reset --hard`) that should not be pre-approved.
 - The work is exploratory and its tool needs are unknown.
+- Several failures that may share a cause (one commit, one shared helper, tracebacks through one function):
+  investigate them together first; split only what turns out to be independent.
+
+Independence check before splitting: lanes that share state or an invariant (a signature one changes and
+another calls, a config both read) go in different waves, never one wave.
 
 ## Steps
 
@@ -88,7 +90,9 @@ Below, `P2` stands for `sh "${CLAUDE_PLUGIN_ROOT}/scripts/hpy" "${CLAUDE_PLUGIN_
 8. **`P2 cleanup`** after the last lane stages. No permission question: the run's worktrees and `p2/*`
    branches are session artifacts, and the driver removes only the ones it recorded. A leftover probe file
    is deleted with the worktree. `--all` and `--lane` also remove lanes not yet staged, and their unstaged
-   commits on `p2/<id>` go with the branch: stage or discard each such lane knowingly first.
+   commits on `p2/<id>` go with the branch: stage or discard each such lane knowingly first. Each lane ran
+   only its own tests against its own base; the staged result has never run as a whole. Hand the full test
+   suite run to the developer, and say the lanes' passing tests do not stand in for it.
 
 ## Rules
 
@@ -112,3 +116,5 @@ Below, `P2` stands for `sh "${CLAUDE_PLUGIN_ROOT}/scripts/hpy" "${CLAUDE_PLUGIN_
 | `three-way merge left conflicts in <paths>` | The lane is recorded staged. Resolve the markers, `git add` the files, tell the developer. |
 | `a run for this target has unfinished lanes` | `P2 status`; finish or `P2 cleanup --all`, or pass `--replace` to discard the record of lanes without a worktree. |
 | `a run for this target still has worktrees for lanes` | `--replace` keeps no record of live worktrees: run `P2 cleanup --all` first, then `--replace`. |
+| `target <t> is not checked out in <repo> (on <branch>)` | A wave with an implement lane, or `stage`, runs only where the target branch is checked out: pass `--repo` the checkout that holds it. A read-only wave never meets this refusal. |
+| `detached HEAD: check out the target branch or pass --target` | The plan holds an implement lane: pass `--target <branch>`, then run `setup` from a checkout of that branch. A plan of read-only lanes needs neither and names its run `detached-<sha7>`. |
