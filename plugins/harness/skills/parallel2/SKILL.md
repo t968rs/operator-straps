@@ -18,7 +18,8 @@ sets disjoint within a wave) and **tools that will not prompt** (one probe agent
 owns every mechanical step; the session writes the plan, dispatches, and judges. `README.md` explains why.
 
 Below, `P2` stands for `sh "${CLAUDE_PLUGIN_ROOT}/scripts/hpy" "${CLAUDE_PLUGIN_ROOT}/scripts/parallel2.py"
---repo "<target checkout>"`, where the target checkout is the directory with the target branch checked out.
+--repo "<target checkout>"`, where the target checkout is the directory with the target branch checked out for
+implement waves and `stage`, and any checkout of the commit for a plan of read-only lanes.
 
 ## When to keep work inline instead
 
@@ -28,8 +29,10 @@ Below, `P2` stands for `sh "${CLAUDE_PLUGIN_ROOT}/scripts/hpy" "${CLAUDE_PLUGIN_
 - Several failures that may share a cause (one commit, one shared helper, tracebacks through one function):
   investigate them together first; split only what turns out to be independent.
 
-Independence check before splitting: lanes that share state or an invariant (a signature one changes and
-another calls, a config both read) go in different waves, never one wave.
+### Independence check
+
+Before splitting, and again once `plan` is clean: lanes that share state or an invariant (a signature one
+changes and another calls, a config both read) go in different waves, never one wave.
 
 ## Steps
 
@@ -39,20 +42,22 @@ another calls, a config both read) go in different waves, never one wave.
    {"target": "feat-x", "lanes": [
      {"id": "parser", "kind": "implement", "model": "haiku", "task": "add the tokenizer",
       "files": ["src/parser.py", "tests/test_parser.py", "src/tokens/"], "tools": ["Read", "Write", "Edit", "Bash(pytest *)", "Bash(git add *)", "Bash(git commit *)"]},
-     {"id": "api-drift", "kind": "review", "model": "opus", "files": ["src/"], "tools": ["Read", "Grep"]}]}
+     {"id": "api-drift", "kind": "review", "model": "opus", "files": ["src/"], "tools": ["Read", "Grep"],
+      "context": "the public API is whatever src/__init__.py re-exports"}]}
    ```
 
    `kind` is `implement` (edits, gets a worktree), `review` or `research` (read-only). `files` lists every path
    an implement lane may change, tests and deletions included; a trailing `/` is a directory, `*` a glob.
    `tools` lists what the lane runs, and an implement lane commits, so it includes its git tools
-   (`Bash(git add *)`, `Bash(git commit *)`, `Bash(git rm *)` when it deletes). `target` defaults
-   to the checked-out branch. `wave` goes on every lane or on none. Omitted everywhere, `plan` packs lanes
-   first-fit from wave 1 by file overlap only, never by dependency, so give explicit waves whenever one lane
-   reads the output of another or shares an invariant with it.
+   (`Bash(git add *)`, `Bash(git commit *)`, `Bash(git rm *)` when it deletes). `context` (optional, a
+   string) is background the lane needs beyond its task: the brief prints it under `## Context`. Every brief
+   ends with `## Report`, naming what the lane returns. `target` defaults to the checked-out branch; on a
+   detached HEAD a plan of read-only lanes may omit it and its run is named `detached-<sha7>`. `wave` goes
+   on every lane or on none. Omitted everywhere, `plan` packs lanes first-fit from wave 1 by file overlap
+   only, never by dependency, so give explicit waves whenever one lane reads the output of another or shares
+   an invariant with it.
 2. **`P2 plan <plan>`.** A `problem:` line means a defect in the plan: an overlap means split the shared file
-   into one lane or put the lanes in different waves. Rerun until clean. Then check what the driver cannot:
-   lanes on different files that share an invariant (a signature one changes and another calls) belong in
-   different waves.
+   into one lane or put the lanes in different waves. Rerun until clean. Then run the independence check above.
 3. **`P2 setup --wave N --probe`** cuts the wave's worktrees at once, prints the dispatch rows, then one probe
    prompt per tool profile. Add `--with-setup` when the lanes need the project's `worktree_setup` (a
    dependency install) before their tests run. Dispatch every printed probe prompt in one message, each as
@@ -116,5 +121,5 @@ another calls, a config both read) go in different waves, never one wave.
 | `three-way merge left conflicts in <paths>` | The lane is recorded staged. Resolve the markers, `git add` the files, tell the developer. |
 | `a run for this target has unfinished lanes` | `P2 status`; finish or `P2 cleanup --all`, or pass `--replace` to discard the record of lanes without a worktree. |
 | `a run for this target still has worktrees for lanes` | `--replace` keeps no record of live worktrees: run `P2 cleanup --all` first, then `--replace`. |
-| `target <t> is not checked out in <repo> (on <branch>)` | A wave with an implement lane, or `stage`, runs only where the target branch is checked out: pass `--repo` the checkout that holds it. A read-only wave never meets this refusal. |
-| `detached HEAD: check out the target branch or pass --target` | The plan holds an implement lane: pass `--target <branch>`, then run `setup` from a checkout of that branch. A plan of read-only lanes needs neither and names its run `detached-<sha7>`. |
+| `target <t> is not checked out in <repo> (on <branch>)` | Every wave of a run holding an implement lane (its read-only waves too), or `stage`, runs only where the target branch is checked out: pass `--repo` the checkout that holds it. A run of read-only lanes never meets this refusal. |
+| `detached HEAD: check out the target branch or pass --target` | On `plan`, the plan holds an implement lane: pass `--target <branch>`, then run `setup` from a checkout of that branch; this holds even when a read-only `detached-<sha7>` run sits on the commit. A plan of read-only lanes needs neither and names its run `detached-<sha7>`, unless the plan JSON names a `target`; then pass that `--target` on every later command. On a later command, HEAD moved since the plan: pass `--target` one of the `existing detached runs` the line names. |
