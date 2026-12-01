@@ -2,24 +2,27 @@ import type { EngineInterface, On, PromptOrigin } from 'claude-code'
 import { atom, read, update } from 'claude-code'
 
 import type { ClockState, LapRow, StopReason } from '../types'
+import { branchesText, branchKey, firstOnBranch, parseBranches, type BranchFirst } from './branch'
 import { delivered, EMPTY_CLOCK, isLapPress, seedLastPrompt, started, stopped, submitted } from './clock'
-import { lapsPathOf, readConfig, type LapConfig } from './config'
+import { branchesPathOf, lapsPathOf, readConfig, type LapConfig } from './config'
 import { HARNESS_CONFIG_REL, rootCandidates } from './root'
-import { buildRow, newestPromptAt, parseAllRows, parseRows, rowLine } from './row'
+import { buildRow, localStamp, newestPromptAt, parseAllRows, parseRows, rowLine } from './row'
 import { lapTimesText, parseLapArgs, USAGE } from './table'
 
 /**
  * Engine glue for lap-stamp: the main loop's turn events drive the clock (./clock), each stopped turn becomes
  * one row appended to `<state_dir>/lap-stamp/laps.jsonl` and pushed onto the 'lap-stamp' rows atom, and
- * `session.start` / `session.attach` read the session's rows back (D9). Active only in a project holding
- * `.claude/harness.json`. Subagent turns (`agentId`) are ignored. Fail open (D10): every host call and file
- * operation is guarded, a failure records nothing and blocks nothing, and nothing is written into a reply, a
- * prompt or a transcript row. Functions taking `$` are function declarations: the engine follows `$` past an
- * import only into one.
+ * `session.start` / `session.attach` read the session's rows back (D9). Each stop also asks git for the branch
+ * and counts the row's time on it from `<state_dir>/lap-stamp/branches.json` (./branch). Active only in a
+ * project holding `.claude/harness.json`. Subagent turns (`agentId`) are ignored. Fail open (D10): every host
+ * call and file operation is guarded, a failure records nothing and blocks nothing, and nothing is written into
+ * a reply, a prompt or a transcript row. Functions taking `$` are function declarations: the engine follows `$`
+ * past an import only into one.
  */
 
 type Dollar = EngineInterface
-type Watch = { root: string; cfg: LapConfig }
+/** The project served: its root, its configuration and git's top level of the cwd (undefined outside git). */
+type Watch = { root: string; cfg: LapConfig; top: string | undefined }
 /**
  * Per-registration memory: the serial queue, the last known project, git's answered top levels ('' failed) and
  * whether `/lap-times` is registered.
@@ -185,7 +188,7 @@ async function resolveWatch($: Dollar, ctx: Ctx): Promise<Probe> {
   for (const root of rootCandidates(env, cwd, top)) {
     const path = `${root}/${HARNESS_CONFIG_REL}`
     const text = await $.fs.read(path).catch(noop)
-    if (typeof text === 'string') return { watch: { root, cfg: readConfig(text) }, isSure: true }
+    if (typeof text === 'string') return { watch: { root, cfg: readConfig(text), top }, isSure: true }
     if (await $.fs.exists(path).catch(() => true)) isSure = false
   }
   return { watch: undefined, isSure }
@@ -218,16 +221,47 @@ async function readRanges($: Dollar, path: string, size: number): Promise<string
 }
 
 /**
- * The laps file's text: '' when it does not exist; read in ranges when one read is refused (a file over the
- * host's 4 MiB answer); undefined when it exists (or may) but cannot be read.
+ * A state file's text (the laps file, the branches file): '' when it does not exist; read in ranges when one read
+ * is refused (a file over the host's 4 MiB answer); undefined when it exists (or may) but cannot be read.
  */
-async function lapsText($: Dollar, path: string): Promise<string | undefined> {
+async function stateText($: Dollar, path: string): Promise<string | undefined> {
   const raw = await $.fs.read(path).catch(noop)
   if (typeof raw === 'string') return raw
   const st = await $.fs.stat(path).catch(noop)
   if (st === undefined) return (await $.fs.exists(path).catch(() => true)) ? undefined : ''
   if (st.kind !== 'file' || st.size <= 0) return undefined
   return readRanges($, path, st.size)
+}
+
+/** Stdout of one git command in `top`, trimmed; undefined on a refused run or a non-zero exit. */
+async function gitLine($: Dollar, top: string, args: readonly string[]): Promise<string | undefined> {
+  const ran = await $.process.run(['git', '-C', top, ...args], { timeoutMs: GIT_TIMEOUT_MS }).catch(noop)
+  return ran === undefined || ran.exitCode !== 0 ? undefined : ran.stdout.trim()
+}
+
+/**
+ * The checked-out branch, as session-bookmark reads it: `rev-parse --abbrev-ref HEAD`, else `symbolic-ref --short
+ * HEAD` (a branch with no commits yet). Null outside git, on a detached HEAD or when git names none (./branch).
+ */
+async function branchOf($: Dollar, top: string | undefined): Promise<string | null> {
+  if (top === undefined) return null
+  const name = (await gitLine($, top, ['rev-parse', '--abbrev-ref', 'HEAD'])) ??
+    (await gitLine($, top, ['symbolic-ref', '--short', 'HEAD']))
+  return branchKey(name)
+}
+
+const NO_BRANCH: BranchFirst = { first: null, file: null }
+
+/**
+ * The first prompt the stop's branch counts from, and the branches file to write when this stop's press is the
+ * first. Nothing is known when the branch is not, or when the file exists but does not read or parse.
+ */
+async function branchFirstOf($: Dollar, w: Watch, promptAt: number | null): Promise<BranchFirst> {
+  const branch = await branchOf($, w.top)
+  if (branch === null) return NO_BRANCH
+  const text = await stateText($, branchesPathOf(w.root, w.cfg))
+  const file = text === undefined ? null : parseBranches(text)
+  return file === null ? NO_BRANCH : firstOnBranch(file, branch, promptAt, localStamp)
 }
 
 // ---------------------------------------------------------------------------
@@ -285,8 +319,9 @@ async function keepRow($: Dollar, row: LapRow, text: string | undefined, known: 
 /**
  * A main-loop stop: the running turn's timing becomes one row, kept in memory, and the file text read at the
  * start is written back with the row's line added (never written when the file exists but does not read). The
- * host has no append call, so a row another session wrote in between is lost (README Known limitations). A
- * stray stop records nothing.
+ * host has no append call, so a row another session wrote in between is lost (README Known limitations). The
+ * row counts its time on the branch from the branch's first prompt; a first prompt is written to the branches
+ * file before the row, and a refused write of it still lets the row land. A stray stop records nothing.
  */
 async function completed($: Dollar, ctx: Ctx, e: Stop, at: Promise<number | undefined>): Promise<void> {
   const w = await watchOf($, ctx, true)
@@ -294,14 +329,19 @@ async function completed($: Dollar, ctx: Ctx, e: Stop, at: Promise<number | unde
   if (w === undefined || t === undefined) return
   const path = lapsPathOf(w.root, w.cfg)
   const session = await sessionIdOf($)
-  const text = session === undefined ? undefined : await lapsText($, path)
+  const text = session === undefined ? undefined : await stateText($, path)
   const known = await read($, sessionAtom)
   const out = stopped(clockFor(await read($, clockAtom), session, known, text), e.turnId, t)
   if (out.timing === null) return
   await update($, clockAtom, () => out.state)
   if (session === undefined) return
-  const row = buildRow({ session, turn: e.turnId, timing: out.timing, reason: e.reason, answer: e.answer })
+  const branch = await branchFirstOf($, w, out.timing.promptAt).catch((): BranchFirst => NO_BRANCH)
+  const row = buildRow({
+    session, turn: e.turnId, timing: out.timing, reason: e.reason, answer: e.answer,
+    branchFirstPromptAt: branch.first,
+  })
   await keepRow($, row, text, known).catch(noop)
+  if (branch.file !== null) await $.fs.write(branchesPathOf(w.root, w.cfg), branchesText(branch.file)).catch(noop)
   if (text !== undefined) await $.fs.write(path, withLine(text, rowLine(row)))
 }
 
@@ -316,7 +356,7 @@ async function load($: Dollar, ctx: Ctx, isFresh: boolean): Promise<void> {
   else await registerLapTimes($, ctx)
   const session = w === undefined ? undefined : await sessionIdOf($)
   if (w === undefined || session === undefined) return
-  const text = await lapsText($, lapsPathOf(w.root, w.cfg))
+  const text = await stateText($, lapsPathOf(w.root, w.cfg))
   const fromFile = text === undefined ? [] : parseRows(text, session)
   const known = await read($, sessionAtom)
   const held = known === session ? await read($, rowsAtom) : []
@@ -353,7 +393,7 @@ async function registerLapTimes($: Dollar, ctx: Ctx): Promise<void> {
 /** The laps file's text in the project the glue serves; undefined when inactive or the file does not read. */
 async function servedLapsText($: Dollar, ctx: Ctx): Promise<string | undefined> {
   const w = await watchOf($, ctx, false)
-  return w === undefined ? undefined : lapsText($, lapsPathOf(w.root, w.cfg))
+  return w === undefined ? undefined : stateText($, lapsPathOf(w.root, w.cfg))
 }
 
 /**

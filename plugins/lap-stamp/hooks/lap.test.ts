@@ -18,6 +18,7 @@ import { buildRow, parseRows, rowLine } from './row'
 const ROOT = '/repo'
 const HARNESS = `${ROOT}/.claude/harness.json`
 const LAPS = `${ROOT}/.claude/state/harness/lap-stamp/laps.jsonl`
+const BRANCHES = `${ROOT}/.claude/state/harness/lap-stamp/branches.json`
 const SESSION = 'S1'
 const T0 = 1_800_000_000_000
 
@@ -41,6 +42,10 @@ type Seen = {
   isDropping: boolean
   /** How many times git ran. */
   gitRuns: number
+  /** Every git argv, in order. */
+  gitArgv: string[][]
+  /** git's view: null outside a repository (every call exits 128). */
+  repo: Repo | null
   clock: MockClock
   /** The slash commands registered, in order. */
   commands: string[]
@@ -48,9 +53,26 @@ type Seen = {
   isRegisterRefused: boolean
 }
 
+/**
+ * A repository at ROOT: `branch` is what `rev-parse --abbrev-ref HEAD` prints (`HEAD` when detached); an unborn
+ * branch fails that call and only `symbolic-ref --short HEAD` names it; `isBroken` fails every branch call.
+ */
+type Repo = { branch: string; isUnborn?: boolean; isBroken?: boolean }
+
 const ran = (stdout: string, exitCode = 0): ProcessRunResult => ({
   exitCode, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false,
 })
+
+/** git's answer to one argv in `repo`; outside a repository every call exits 128. */
+const gitAnswer = (argv: readonly string[], repo: Repo | null): ProcessRunResult => {
+  if (repo === null) return ran('', 128)
+  const args = argv.slice(3).join(' ')
+  if (args === 'rev-parse --show-toplevel') return ran(`${ROOT}\n`)
+  if (repo.isBroken === true) return ran('', 128)
+  if (args === 'rev-parse --abbrev-ref HEAD') return repo.isUnborn === true ? ran('', 128) : ran(`${repo.branch}\n`)
+  if (args === 'symbolic-ref --short HEAD') return repo.branch === 'HEAD' ? ran('', 128) : ran(`${repo.branch}\n`)
+  return ran('', 128)
+}
 
 /** A host path as the test keys it: Windows hosts hand the hooks `C:\repo\...` for `/repo/...`. */
 const slash = (p: string): string => p.replace(/\\/g, '/').replace(/^[A-Za-z]:/, '')
@@ -120,8 +142,8 @@ const answerReads = (on: On, seen: Seen): void => {
 const world = (on: On, config: string | null = '{}', refused: Refused = {}): Seen => {
   const seen: Seen = {
     files: new Map(), unreadable: new Set(), capped: new Set(), unwritable: new Set(), writes: [], reads: [],
-    ranges: [], state: new Map(), session: SESSION, isDropping: false, gitRuns: 0, clock: clockOf(on, refused.clock === true),
-    commands: [], isRegisterRefused: false,
+    ranges: [], state: new Map(), session: SESSION, isDropping: false, gitRuns: 0, gitArgv: [], repo: null,
+    clock: clockOf(on, refused.clock === true), commands: [], isRegisterRefused: false,
   }
   on('command.register', (_$, e) => {
     if (seen.isRegisterRefused) return { deny: 'no' }
@@ -134,9 +156,10 @@ const world = (on: On, config: string | null = '{}', refused: Refused = {}): See
   mock.env(on, { CLAUDE_PROJECT_DIR: ROOT })
   on('session.cwd', () => ({ value: ROOT }))
   on('session.id', () => (refused.sessionId ? { deny: 'no session' } : { value: seen.session }))
-  on('process.run', () => {
+  on('process.run', (_$, e) => {
     seen.gitRuns += 1
-    return { value: ran('', 128) }
+    seen.gitArgv.push([...e.argv])
+    return { value: gitAnswer(e.argv, seen.repo) }
   })
   on('fs.write', (_$, e) => {
     const path = slash(e.path)
@@ -280,6 +303,8 @@ describe('prompted turns', () => {
     await promptedTurn($, seen, 't2')
     expect(fileRows(seen)).toHaveLength(2)
     expect(seen.gitRuns).toBe(1)
+    expect(seen.files.has(BRANCHES)).toBe(false)
+    expect(fileRows(seen).map(r => r.on_branch_ms)).toEqual([null, null])
   })
 
   test('the laps folder follows state_dir', async ($, on) => {
@@ -392,6 +417,155 @@ describe('wake turns (D4)', () => {
     expect(row?.since_prompt_ms).toBeNull()
     expect(row?.answer_hash).toBeNull()
     expect(row?.answer_len).toBe(0)
+  })
+})
+
+describe('time on the branch', () => {
+  /** The first prompt the branches file records for `branch`, epoch ms; undefined when none. */
+  const firstOn = (seen: Seen, branch: string): number | undefined => {
+    const text = seen.files.get(BRANCHES)
+    if (text === undefined) return undefined
+    const at = (JSON.parse(text) as { branches?: Record<string, unknown> }).branches?.[branch]
+    return typeof at === 'string' ? Date.parse(at) : undefined
+  }
+  const branchWrites = (seen: Seen): string[] => seen.writes.filter(p => p === BRANCHES)
+  const wakeTurn = async ($: Engine, seen: Seen, turnId: string, lapS = 2): Promise<void> => {
+    await begin($, turnId)
+    await seen.clock.advance(lapS * 1000)
+    await end($, turnId)
+    await seen.clock.settle()
+  }
+
+  test('the first prompt on a branch is recorded once; every stop counts from it', async ($, on) => {
+    const seen = world(on)
+    seen.repo = { branch: 'feat' }
+    await start($)
+    await promptedTurn($, seen, 't1')
+    await seen.clock.advance(60_000)
+    await promptedTurn($, seen, 't2')
+    expect(firstOn(seen, 'feat')).toBe(T0)
+    expect(branchWrites(seen)).toHaveLength(1)
+    const [r1, r2] = fileRows(seen)
+    expect(r1?.on_branch_ms).toBe(5000)
+    expect(Date.parse(r1?.branch_first_prompt_at ?? '')).toBe(T0)
+    expect(r2?.on_branch_ms).toBe(70_000)
+    expect(atomRows(seen).map(r => r.on_branch_ms)).toEqual([5000, 70_000])
+  })
+
+  test('the branch is asked in the repository top level at each stop', async ($, on) => {
+    const seen = world(on)
+    seen.repo = { branch: 'feat' }
+    await start($)
+    await promptedTurn($, seen, 't1')
+    await promptedTurn($, seen, 't2')
+    const asked = seen.gitArgv.filter(a => a.join(' ') === `git -C ${ROOT} rev-parse --abbrev-ref HEAD`)
+    expect(asked).toHaveLength(2)
+  })
+
+  test('a record from an earlier session counts: the branch time spans sessions', async ($, on) => {
+    const seen = world(on)
+    seen.repo = { branch: 'feat' }
+    const earlier = new Date(T0 - 3_600_000).toISOString()
+    seen.files.set(BRANCHES, JSON.stringify({ v: 1, branches: { feat: earlier } }))
+    await start($)
+    await promptedTurn($, seen, 't1')
+    expect(fileRows(seen)[0]?.on_branch_ms).toBe(3_600_000 + 5000)
+    expect(branchWrites(seen)).toEqual([])
+  })
+
+  test('a wake turn reads a recorded branch and records nothing on a new one', async ($, on) => {
+    const seen = world(on)
+    seen.repo = { branch: 'feat' }
+    await start($)
+    await promptedTurn($, seen, 't1')
+    seen.repo = { branch: 'other' }
+    await wakeTurn($, seen, 't2')
+    seen.repo = { branch: 'feat' }
+    await wakeTurn($, seen, 't3')
+    const [, w2, w3] = fileRows(seen)
+    expect(w2?.kind).toBe('wake')
+    expect(w2?.on_branch_ms).toBeNull()
+    expect(firstOn(seen, 'other')).toBeUndefined()
+    expect(w3?.on_branch_ms).toBe(5000 + 2000 + 2000)
+  })
+
+  test('after a switch the next prompt starts the new branch; the old record stays', async ($, on) => {
+    const seen = world(on)
+    seen.repo = { branch: 'main' }
+    await start($)
+    await promptedTurn($, seen, 't1')
+    seen.repo = { branch: 'feat' }
+    await seen.clock.advance(10_000)
+    await promptedTurn($, seen, 't2')
+    expect(firstOn(seen, 'main')).toBe(T0)
+    expect(firstOn(seen, 'feat')).toBe(T0 + 15_000)
+    expect(fileRows(seen)[1]?.on_branch_ms).toBe(5000)
+  })
+
+  test('a detached HEAD records nothing and the row has no branch time', async ($, on) => {
+    const seen = world(on)
+    seen.repo = { branch: 'HEAD' }
+    await start($)
+    await promptedTurn($, seen)
+    expect(seen.files.has(BRANCHES)).toBe(false)
+    const [row] = fileRows(seen)
+    expect(row?.on_branch_ms).toBeNull()
+    expect(row?.branch_first_prompt_at).toBeNull()
+  })
+
+  test('an unborn branch is named by symbolic-ref', async ($, on) => {
+    const seen = world(on)
+    seen.repo = { branch: 'fresh', isUnborn: true }
+    await start($)
+    await promptedTurn($, seen)
+    expect(firstOn(seen, 'fresh')).toBe(T0)
+  })
+
+  test('a branch git cannot name records nothing and the row still lands', async ($, on) => {
+    const seen = world(on)
+    seen.repo = { branch: 'feat', isBroken: true }
+    await start($)
+    await promptedTurn($, seen)
+    expect(seen.files.has(BRANCHES)).toBe(false)
+    expect(fileRows(seen)[0]?.on_branch_ms).toBeNull()
+  })
+
+  test('a branches file that exists but cannot be read is never overwritten', async ($, on) => {
+    const seen = world(on)
+    seen.repo = { branch: 'feat' }
+    seen.files.set(BRANCHES, '{"v":1,"branches":{}}')
+    seen.unreadable.add(BRANCHES)
+    await start($)
+    await promptedTurn($, seen)
+    expect(branchWrites(seen)).toEqual([])
+    expect(fileRows(seen)[0]?.on_branch_ms).toBeNull()
+  })
+
+  test('a malformed branches file is never rewritten', async ($, on) => {
+    const seen = world(on)
+    seen.repo = { branch: 'feat' }
+    seen.files.set(BRANCHES, '{ not json')
+    await start($)
+    await promptedTurn($, seen)
+    expect(seen.files.get(BRANCHES)).toBe('{ not json')
+    expect(fileRows(seen)[0]?.on_branch_ms).toBeNull()
+  })
+
+  test('a refused branches write still writes the row, timed from this press', async ($, on) => {
+    const seen = world(on)
+    seen.repo = { branch: 'feat' }
+    seen.unwritable.add(BRANCHES)
+    await start($)
+    expectUntouched(await promptedTurn($, seen))
+    expect(fileRows(seen)[0]?.on_branch_ms).toBe(5000)
+  })
+
+  test('the branches file follows state_dir', async ($, on) => {
+    const seen = world(on, JSON.stringify({ state_dir: 'var/state' }))
+    seen.repo = { branch: 'feat' }
+    await start($)
+    await promptedTurn($, seen)
+    expect(seen.writes).toContain(`${ROOT}/var/state/lap-stamp/branches.json`)
   })
 })
 
