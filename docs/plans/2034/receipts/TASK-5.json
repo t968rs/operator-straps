@@ -1,0 +1,26 @@
+{
+  "plan_id": "2034",
+  "item": "TASK-5",
+  "outcome": {
+    "kind": "complete",
+    "provenance": {
+      "source": "staged",
+      "tree": "c4a527c14ad5cc82c14d07745f030cdc2167016d"
+    },
+    "tests": {
+      "nodes": [
+        "tests/contract/test_superpowers_lt_pointers.py::test_no_plugin_file_names_a_folded_superpowers_skill",
+        "tests/contract/test_superpowers_lt_pointers.py::test_provenance_records_the_finishing_fold_and_its_destinations"
+      ],
+      "command": "python -m pytest -q -p no:cacheprovider --tb=auto tests/contract/test_superpowers_lt_pointers.py::test_no_plugin_file_names_a_folded_superpowers_skill tests/contract/test_superpowers_lt_pointers.py::test_provenance_records_the_finishing_fold_and_its_destinations"
+    }
+  },
+  "evidence": "staged tree c4a527c: 2 test node(s) passed",
+  "deviations": {
+    "extra_files": [],
+    "substitutions": [],
+    "change_digests": {}
+  },
+  "date": "2026-12-01",
+  "seal": "ace17b469924c1e084b8599305a9e497b575744cdf1bd46db916722c4a083061"
+}

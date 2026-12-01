@@ -1,0 +1,25 @@
+{
+  "plan_id": "2034",
+  "item": "TASK-3",
+  "outcome": {
+    "kind": "complete",
+    "provenance": {
+      "source": "staged",
+      "tree": "0204fe857d7cd7b6c47885aa867e1af56e5cc12b"
+    },
+    "tests": {
+      "nodes": [
+        "tests/contract/test_rules_discard_rule.py::test_worktree_flow_discards_unmerged_work_only_on_the_developers_ask"
+      ],
+      "command": "python -m pytest -q -p no:cacheprovider --tb=auto tests/contract/test_rules_discard_rule.py::test_worktree_flow_discards_unmerged_work_only_on_the_developers_ask"
+    }
+  },
+  "evidence": "staged tree 0204fe8: 1 test node(s) passed",
+  "deviations": {
+    "extra_files": [],
+    "substitutions": [],
+    "change_digests": {}
+  },
+  "date": "2026-12-01",
+  "seal": "2b0b8356c4f6b120dbbcbce48f26011df55e78c68d58443f8f8d939efbf2a5dd"
+}
