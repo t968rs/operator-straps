@@ -23,6 +23,8 @@ export type RowInput = {
   timing: Timing
   reason: StopReason
   answer: string
+  /** The first prompt on the checked-out branch (./branch), epoch ms; absent or null when unknown. */
+  branchFirstPromptAt?: number | null
   offsetMin?: number
   offsetAt?: (ms: number) => number
 }
@@ -49,6 +51,11 @@ function hostOffsetMin(ms: number): number {
   return eastOffsetMin(new Date(ms).getTimezoneOffset())
 }
 
+/** An instant as a row stores it without a forced offset: ISO 8601 with the host zone's offset at that instant. */
+export function localStamp(ms: number): string {
+  return isoLocal(ms, hostOffsetMin(ms))
+}
+
 type OffsetAt = (ms: number) => number
 
 /** The offset lookup for one row: a forced offset for every instant, else the per-instant lookup. */
@@ -65,11 +72,20 @@ function stampOrNull(ms: number | null, offsetAt: OffsetAt): string | null {
   return ms === null ? null : stampOf(ms, offsetAt)
 }
 
-/** One turn's row. The answer is fingerprinted and dropped; an empty normalized answer stores a null hash and length 0. */
+/** Time on the branch at the stop: `stopAt - first`, clamped to 0; null when the first prompt is unknown. */
+function onBranchMs(stopAt: number, first: number | null): number | null {
+  return first === null ? null : Math.max(0, stopAt - first)
+}
+
+/**
+ * One turn's row. The answer is fingerprinted and dropped; an empty normalized answer stores a null hash and
+ * length 0. A known branch first prompt adds its stamp and the time on the branch at the stop.
+ */
 export function buildRow(input: RowInput): LapRow {
   const { session, turn, timing, reason, answer } = input
   const at = offsetLookup(input.offsetMin, input.offsetAt)
   const fp = fingerprintOf(answer)
+  const first = input.branchFirstPromptAt ?? null
   return {
     v: ROW_VERSION,
     session,
@@ -85,6 +101,8 @@ export function buildRow(input: RowInput): LapRow {
     reason,
     answer_hash: fp === null ? null : fp.hash,
     answer_len: fp === null ? 0 : fp.len,
+    branch_first_prompt_at: stampOrNull(first, at),
+    on_branch_ms: onBranchMs(timing.stopAt, first),
   }
 }
 
@@ -98,8 +116,11 @@ type Raw = Record<string, unknown>
 const isStr = (v: unknown): v is string => typeof v === 'string'
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isNullOr = (v: unknown, test: (x: unknown) => boolean): boolean => v === null || test(v)
-const isStamp = (v: unknown): boolean => isStr(v) && ISO_LOCAL.test(v) && Number.isFinite(Date.parse(v))
+/** A stored instant: ISO 8601 with milliseconds optional and a `Z` or `±HH:MM` offset, that parses. */
+export const isStamp = (v: unknown): boolean => isStr(v) && ISO_LOCAL.test(v) && Number.isFinite(Date.parse(v))
 const isCount = (v: unknown): boolean => isNum(v) && Number.isInteger(v) && v >= 0
+/** A field added after version 1 shipped: absent (an older row) or null, else of the type `test` checks. */
+const isAbsentOr = (v: unknown, test: (x: unknown) => boolean): boolean => v === undefined || isNullOr(v, test)
 
 function fieldsOk(r: Raw): boolean {
   return (
@@ -108,7 +129,8 @@ function fieldsOk(r: Raw): boolean {
     isNullOr(r.prompt_at, isStamp) && isStamp(r.start_at) && isStamp(r.stop_at) && isNullOr(r.last_prompt_at, isStamp) &&
     isNum(r.lap_ms) && isNullOr(r.since_prompt_ms, isNum) &&
     isStr(r.reason) && REASONS.includes(r.reason) &&
-    isNullOr(r.answer_hash, isStr) && isCount(r.answer_len)
+    isNullOr(r.answer_hash, isStr) && isCount(r.answer_len) &&
+    isAbsentOr(r.branch_first_prompt_at, isStamp) && isAbsentOr(r.on_branch_ms, isNum)
   )
 }
 
@@ -131,6 +153,8 @@ function toRow(r: Raw): LapRow {
     reason: r.reason as StopReason,
     answer_hash: r.answer_hash as string | null,
     answer_len: r.answer_len as number,
+    branch_first_prompt_at: (r.branch_first_prompt_at ?? null) as string | null,
+    on_branch_ms: (r.on_branch_ms ?? null) as number | null,
   }
 }
 

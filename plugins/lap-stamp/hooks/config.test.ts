@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { DEFAULT_STATE_DIR, LAPS_PATH, lapsPathOf, readConfig } from './config'
+import { BRANCHES_PATH, branchesPathOf, DEFAULT_STATE_DIR, LAPS_PATH, lapsPathOf, readConfig } from './config'
 import { HARNESS_CONFIG_REL, rootCandidates } from './root'
 
 describe('readConfig (harness.json over the mirrored state_dir)', () => {
@@ -46,6 +46,18 @@ describe('lapsPathOf (the laps file under state_dir)', () => {
     expect(lapsPathOf('C:/repo', { stateDir: 'C:/abs/s' })).toBe('C:/abs/s/lap-stamp/laps.jsonl')
     expect(lapsPathOf('C:/repo', { stateDir: '/abs/s' })).toBe('/abs/s/lap-stamp/laps.jsonl')
     expect(lapsPathOf('C:/repo', { stateDir: '//host/share' })).toBe('//host/share/lap-stamp/laps.jsonl')
+  })
+})
+
+describe('branchesPathOf (the per-branch first prompts under state_dir)', () => {
+  test('the branches file sits beside the laps file in the mod folder', async () => {
+    expect(BRANCHES_PATH).toBe('lap-stamp/branches.json')
+  })
+
+  test('a relative state_dir joins the root; an absolute one is kept', async () => {
+    expect(branchesPathOf('/repo', readConfig('{}'))).toBe('/repo/.claude/state/harness/lap-stamp/branches.json')
+    expect(branchesPathOf('/repo', { stateDir: 'out/state' })).toBe('/repo/out/state/lap-stamp/branches.json')
+    expect(branchesPathOf('C:/repo', { stateDir: 'C:/abs/s' })).toBe('C:/abs/s/lap-stamp/branches.json')
   })
 })
 

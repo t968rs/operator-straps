@@ -2,7 +2,7 @@
 
 An installed mod lives in its own plugin cache directory and cannot read the harness plugin's defaults, so
 ``plugins/lap-stamp/hooks/config.ts`` copies the one value it reads, ``state_dir``, and names the laps file
-it keeps under it.
+and the branches file it keeps under it.
 """
 from __future__ import annotations
 
@@ -29,3 +29,7 @@ def test_the_mirrored_state_dir_equals_defaults_json(repo_root: Path) -> None:
 
 def test_the_laps_file_sits_in_the_mod_folder_under_state_dir(repo_root: Path) -> None:
     assert ts_string(_config_ts(repo_root), "LAPS_PATH") == "lap-stamp/laps.jsonl"
+
+
+def test_the_branches_file_sits_beside_the_laps_file(repo_root: Path) -> None:
+    assert ts_string(_config_ts(repo_root), "BRANCHES_PATH") == "lap-stamp/branches.json"

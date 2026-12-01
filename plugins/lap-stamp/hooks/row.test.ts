@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'claude-code/testing'
 
 import { fingerprintOf } from './fingerprint'
-import { buildRow, eastOffsetMin, isoLocal, newestPromptAt, parseRows, rowLine } from './row'
+import { buildRow, eastOffsetMin, isoLocal, localStamp, newestPromptAt, parseRows, rowLine } from './row'
 import type { LapRow, Timing } from '../types'
 
 const T0 = Date.UTC(2026, 10, 25, 12, 30, 5, 123)
@@ -15,6 +15,9 @@ const wakeTiming: Timing = {
   kind: 'wake', wake: 'cron', promptAt: null, startAt: T0 + 400000, stopAt: T0 + 438000,
   lastPromptAt: T0, lapMs: 38000, sincePromptMs: 438000,
 }
+
+/** Row keys added after version 1 first shipped: optional on disk, read back as null when absent. */
+const BRANCH_KEYS: readonly string[] = ['branch_first_prompt_at', 'on_branch_ms']
 
 const make = (over: Partial<Parameters<typeof buildRow>[0]> = {}): LapRow =>
   buildRow({ session: 's1', turn: 't1', timing: promptTiming, reason: 'answer', answer: 'hello', offsetMin: 0, ...over })
@@ -47,7 +50,24 @@ describe('buildRow', () => {
       prompt_at: isoLocal(T0, 0), start_at: isoLocal(T0 + 1000, 0), stop_at: isoLocal(T0 + 193000, 0),
       last_prompt_at: isoLocal(T0, 0), lap_ms: 193000, since_prompt_ms: null,
       reason: 'answer', answer_hash: fp?.hash, answer_len: 5,
+      branch_first_prompt_at: null, on_branch_ms: null,
     })
+  })
+
+  test('a branch first prompt gives the time on the branch at the stop', async () => {
+    const row = make({ branchFirstPromptAt: T0 - 3_600_000 })
+    expect(row.branch_first_prompt_at).toBe(isoLocal(T0 - 3_600_000, 0))
+    expect(row.on_branch_ms).toBe(3_600_000 + 193000)
+  })
+
+  test('a wake turn carries the time on the branch too', async () => {
+    const row = make({ timing: wakeTiming, branchFirstPromptAt: T0 })
+    expect(row.on_branch_ms).toBe(438000)
+  })
+
+  test('no branch first prompt writes nulls; a first prompt after the stop clamps to 0', async () => {
+    expect(make({ branchFirstPromptAt: null }).on_branch_ms).toBeNull()
+    expect(make({ branchFirstPromptAt: T0 + 999_999 }).on_branch_ms).toBe(0)
   })
 
   test('a wake turn keeps null prompt_at and its since-prompt gap', async () => {
@@ -126,6 +146,12 @@ describe('host zone sign', () => {
     expect(row.stop_at).toBe('2026-07-15T14:00:00.000+02:00')
   })
 
+  test('localStamp writes an instant in the host zone, as buildRow does without an offset', async () => {
+    const ms = Date.UTC(2026, 0, 15, 12, 0, 0, 0)
+    expect(localStamp(ms)).toBe(isoLocal(ms, eastOffsetMin(new Date(ms).getTimezoneOffset())))
+    expect(Date.parse(localStamp(ms))).toBe(ms)
+  })
+
   test('a fixed offset overrides the per-instant lookup', async () => {
     const timing = { ...promptTiming, startAt: T0, stopAt: T0 }
     const row = buildRow({
@@ -141,7 +167,7 @@ describe('rowLine', () => {
     expect(line.includes('\n')).toBe(false)
     expect(Object.keys(JSON.parse(line))).toEqual([
       'v', 'session', 'turn', 'kind', 'wake', 'prompt_at', 'start_at', 'stop_at', 'last_prompt_at',
-      'lap_ms', 'since_prompt_ms', 'reason', 'answer_hash', 'answer_len',
+      'lap_ms', 'since_prompt_ms', 'reason', 'answer_hash', 'answer_len', 'branch_first_prompt_at', 'on_branch_ms',
     ])
     expect(JSON.parse(line)).toEqual(make())
   })
@@ -193,7 +219,7 @@ describe('parseRows', () => {
       ['since_prompt_ms', 'x'], ['reason', 'nope'], ['answer_hash', 12], ['answer_len', '5'], ['answer_len', -1],
     ]
     const lines = mutations.map(([key, value]) => JSON.stringify({ ...base, [key]: value }))
-    const missing = Object.keys(base).map((key) => {
+    const missing = Object.keys(base).filter(key => !BRANCH_KEYS.includes(key)).map((key) => {
       const copy = { ...base }
       delete copy[key]
       return JSON.stringify(copy)
@@ -212,6 +238,23 @@ describe('parseRows', () => {
       .map(rowLine).join('\n')
     expect(parseRows(text, 's1').map((r) => r.turn)).toEqual(['a', 'c'])
     expect(parseRows(text, 's3')).toEqual([])
+  })
+
+  test('a row written before the branch fields reads them back as null', async () => {
+    const old = make({ turn: 'x', branchFirstPromptAt: T0 }) as unknown as Record<string, unknown>
+    const copy = { ...old }
+    for (const key of BRANCH_KEYS) delete copy[key]
+    expect(parseRows(JSON.stringify(copy), 's1')).toEqual([make({ turn: 'x' })])
+  })
+
+  test('the branch fields round trip, and a wrong-typed one is skipped', async () => {
+    const row = make({ turn: 'x', branchFirstPromptAt: T0 - 1000 })
+    expect(parseRows(rowLine(row), 's1')).toEqual([row])
+    const bad = [
+      { ...row, on_branch_ms: '5' }, { ...row, branch_first_prompt_at: 5 },
+      { ...row, branch_first_prompt_at: 'yesterday' },
+    ]
+    expect(parseRows(bad.map(b => JSON.stringify(b)).join('\n'), 's1')).toEqual([])
   })
 
   test('unknown extra keys on a good row are tolerated and dropped', async () => {

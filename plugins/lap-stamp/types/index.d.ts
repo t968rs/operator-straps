@@ -31,6 +31,13 @@ export type LapRow = {
   answer_hash: string | null
   /** Length of the normalized answer; 0 for an empty answer. */
   answer_len: number
+  /**
+   * First prompt on the branch checked out at the stop (`<state_dir>/lap-stamp/branches.json`); null when unknown
+   * (a detached HEAD, no git, no prompt on the branch yet). Absent on rows written before lap-stamp 0.2.0.
+   */
+  branch_first_prompt_at?: string | null
+  /** `stop_at - branch_first_prompt_at`, else null. Absent on rows written before lap-stamp 0.2.0. */
+  on_branch_ms?: number | null
 }
 
 /** One turn's timing in epoch ms, before it becomes a row. */

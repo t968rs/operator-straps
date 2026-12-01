@@ -9,6 +9,9 @@ export const DEFAULT_STATE_DIR = '.claude/state/harness'
 /** The laps file, relative to `state_dir`: one JSONL per checkout in the mod's own folder. */
 export const LAPS_PATH = 'lap-stamp/laps.jsonl'
 
+/** The branches file, relative to `state_dir`: each branch's first prompt, one JSON object per checkout. */
+export const BRANCHES_PATH = 'lap-stamp/branches.json'
+
 /** The state folder, a project-relative POSIX path or an absolute one. */
 export type LapConfig = {
   stateDir: string
@@ -42,10 +45,14 @@ export const readConfig = (text: string): LapConfig => ({
 })
 
 /**
- * The laps file under the project root: a relative `state_dir` is joined to the root, an absolute one (POSIX,
+ * The state folder under the project root: a relative `state_dir` is joined to the root, an absolute one (POSIX,
  * drive or UNC) is kept, as harness_lib's `cfg.path()` does.
  */
-export const lapsPathOf = (root: string, cfg: LapConfig): string => {
-  const base = /^([A-Za-z]:)?[\\/]/.test(cfg.stateDir) ? cfg.stateDir : `${clean(root)}/${cfg.stateDir}`
-  return `${base}/${LAPS_PATH}`
-}
+const stateBaseOf = (root: string, cfg: LapConfig): string =>
+  /^([A-Za-z]:)?[\\/]/.test(cfg.stateDir) ? cfg.stateDir : `${clean(root)}/${cfg.stateDir}`
+
+/** The laps file under the project's state folder. */
+export const lapsPathOf = (root: string, cfg: LapConfig): string => `${stateBaseOf(root, cfg)}/${LAPS_PATH}`
+
+/** The branches file under the project's state folder. */
+export const branchesPathOf = (root: string, cfg: LapConfig): string => `${stateBaseOf(root, cfg)}/${BRANCHES_PATH}`

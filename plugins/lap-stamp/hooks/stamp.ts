@@ -35,19 +35,26 @@ export function clockOf(iso: string): string {
   return m?.[1] ?? NO_CLOCK
 }
 
-/** The lap part of a stamp: `<dur>` after `lap`, plus `since prompt <dur>` on a wake row that has one. */
+/**
+ * The lap part of a stamp: `<dur>` after `lap`, plus `since prompt <dur>` on a wake row that has one, plus
+ * `on branch <dur>` on a row that knows its time on the branch.
+ */
 function lapPart(row: LapRow): string {
-  const lap = `lap ${formatDuration(row.lap_ms)}`
-  if (row.kind !== 'wake' || row.since_prompt_ms === null) return lap
-  return `${lap}${SEP}since prompt ${formatDuration(row.since_prompt_ms)}`
+  const parts = [`lap ${formatDuration(row.lap_ms)}`]
+  if (row.kind === 'wake' && row.since_prompt_ms !== null) {
+    parts.push(`since prompt ${formatDuration(row.since_prompt_ms)}`)
+  }
+  const onBranch = row.on_branch_ms ?? null
+  if (onBranch !== null) parts.push(`on branch ${formatDuration(onBranch)}`)
+  return parts.join(SEP)
 }
 
-/** One row's stamp: `HH:MM:SS · lap <dur>`, plus ` · since prompt <dur>` on a wake row with one. */
+/** One row's stamp: `HH:MM:SS · lap <dur>[ · since prompt <dur>][ · on branch <dur>]`. */
 export function stampText(row: LapRow): string {
   return `${clockOf(row.stop_at)}${SEP}${lapPart(row)}`
 }
 
-/** One candidate of an identical-replies list: `<HH:MM:SS> lap <dur>[ · since prompt <dur>]`. */
+/** One candidate of an identical-replies list: `<HH:MM:SS> lap <dur>[ · since prompt <dur>][ · on branch <dur>]`. */
 function candidateText(row: LapRow): string {
   return `${clockOf(row.stop_at)} ${lapPart(row)}`
 }
