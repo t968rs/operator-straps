@@ -25,7 +25,7 @@ from __future__ import annotations
 import html
 import json
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from harness_lib import plan_live, plan_receipts, plan_record
 from harness_lib.plan_doc import pip_html_path, pip_path
@@ -166,6 +166,89 @@ def _item_meta(item: ActionItem) -> List[str]:
     return lines + (["<p><strong>Anchors:</strong></p>", "<ul>", *anchors, "</ul>"] if anchors else [])
 
 
+# The two ways an action numbers its steps inline, ``(1) `` and ``1. ``; a marker starts the text or a word.
+# A dotted marker also needs the text start, a line start or a clause end (``:;.!?``) before it, so a
+# sentence ending on a number (``exit 1. ``) stays prose.
+_PAREN_MARK, _DOTTED_MARK = "({n}) ", "{n}. "
+_STEP_MARKS = (_PAREN_MARK, _DOTTED_MARK)
+_CLAUSE_ENDS = ":;.!?\n"
+
+
+def _starts_mark(text: str, at: int, mark: str) -> bool:
+    """Whether a marker of form ``mark`` may start at ``at`` in ``text``."""
+    if at == 0:
+        return True
+    if not text[at - 1].isspace():
+        return False
+    if mark != _DOTTED_MARK:
+        return True
+    before = text[:at].rstrip(" \t")
+    return not before or before[-1] in _CLAUSE_ENDS
+
+
+def _find_mark(text: str, token: str, mark: str, at: int) -> int:
+    """The first ``token`` in ``text`` from ``at`` that may start a marker; -1 for none."""
+    found = text.find(token, at)
+    while found >= 0 and not _starts_mark(text, found, mark):
+        found = text.find(token, found + 1)
+    return found
+
+
+def _last_mark(text: str, token: str, mark: str, lo: int, hi: int) -> int:
+    """The last ``token`` inside ``text[lo:hi]`` that may start a marker; -1 for none."""
+    found = text.rfind(token, lo, hi)
+    while found >= 0 and not _starts_mark(text, found, mark):
+        found = text.rfind(token, lo, found)
+    return found
+
+
+def _mark_spans(text: str, mark: str) -> List[Tuple[int, int]]:
+    """The (start, body) span of each marker ``mark`` numbered 1, 2, 3 ... in order, each found first."""
+    spans: List[Tuple[int, int]] = []
+    while True:
+        token = mark.format(n=len(spans) + 1)
+        found = _find_mark(text, token, mark, spans[-1][1] if spans else 0)
+        if found < 0:
+            return spans
+        spans.append((found, found + len(token)))
+
+
+def _reanchor(text: str, mark: str, spans: List[Tuple[int, int]]) -> List[Tuple[int, int]]:
+    """Each marker but the last moved to its last occurrence before the next; a citation stays in the text."""
+    for i in range(len(spans) - 1):
+        token = mark.format(n=i + 1)
+        start = _last_mark(text, token, mark, spans[i - 1][1] if i else 0, spans[i + 1][0])
+        spans[i] = (start, start + len(token))
+    return spans
+
+
+def _split_steps(text: str, mark: str) -> List[str]:
+    """``text`` cut at markers ``mark`` numbered 1, 2, 3 ... in order: the lead, then one entry per step.
+
+    Only the whole text when fewer than two markers run in order.
+    """
+    spans = _mark_spans(text, mark)
+    if len(spans) < 2:
+        return [text]
+    spans = _reanchor(text, mark, spans)
+    ends = [start for start, _ in spans[1:]] + [len(text)]
+    return [text[:spans[0][0]]] + [text[body:end] for (_, body), end in zip(spans, ends)]
+
+
+def _action(text: str) -> List[str]:
+    """The action paragraph; inline numbered steps as an ordered list under the text before them.
+
+    Blank steps are dropped; fewer than two steps left draws the one paragraph.
+    """
+    for mark in _STEP_MARKS:
+        lead, *steps = [part.strip() for part in _split_steps(text, mark)]
+        steps = [s for s in steps if s]
+        if len(steps) >= 2:
+            head = [f'<p class="action">{_e(lead)}</p>'] if lead else []
+            return head + ['<ol class="steps">' + "".join(f"<li>{_e(s)}</li>" for s in steps) + "</ol>"]
+    return [f'<p class="action">{_e(text)}</p>']
+
+
 def _steps(plan: ActionPlan, item: ActionItem) -> List[str]:
     steps = [f"<li>Test {_code(t.node)} fails with {_e(t.red)}, then passes</li>" for t in item.tests]
     steps += [f"<li>Run {_code(_expand_base(plan, c.run))}: {_e(c.expect)}</li>" for c in item.commands]
@@ -194,7 +277,7 @@ def _item(plan: ActionPlan, item: ActionItem) -> List[str]:
     ident = _e(item.id)
     return [f'<section class="item" id="item-{ident}" data-item="{ident}">',
             f"<h3>{ident}: {_e(item.title)} {_badge(item.id)}</h3>",
-            *_item_meta(item), f'<p class="action">{_e(item.action)}</p>', *_steps(plan, item),
+            *_item_meta(item), *_action(item.action), *_steps(plan, item),
             '<div class="receipt"><p class="note">No receipt.</p></div>',
             '<p class="changes" hidden></p>', "</section>"]
 
