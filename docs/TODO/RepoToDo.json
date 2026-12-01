@@ -59,7 +59,7 @@
     "items": 84,
     "needs_decision": 50,
     "trackers": 0,
-    "close_candidates": 40,
+    "close_candidates": 41,
     "by_status": {
       "NEEDS_DECISION": 50,
       "OPEN": 34
@@ -74,8 +74,8 @@
     },
     "by_loe": {
       "XS": 4,
-      "S": 26,
-      "M": 38,
+      "S": 27,
+      "M": 37,
       "L": 14,
       "XL": 2
     },
@@ -271,8 +271,71 @@
       "why_ranked": "Severity 4 because stage aborts every parallel2 lane on a supported workflow until a hand workaround is run; runtime_failure impact; M effort across the hook and stage."
     },
     {
-      "id": "todo-rf8t",
+      "id": "todo-a7tr",
       "rank": 4,
+      "title": "lap-stamp display: a stale 11:46:48 stamp drawn under a 13:21:15 one, in two layouts (#368)",
+      "keyword": "lap-stamp",
+      "kind": "bug",
+      "status": "NEEDS_DECISION",
+      "needs_decision": true,
+      "decision_question": "Issue #368 shows three right-aligned stamp lines and names no expected output: which part is the bug - the third line's clock (11:46:48, older than the 13:21:15 stamp above it, likely a TurnDuration line matched to an old row), the mixed layouts (a stacked two-line stamp next to a one-line `HH:MM:SS · lap · on branch` stamp), the `on branch` values (1m 13s at 13:21:15 after 3m 51s at 11:46:48), or all of them?",
+      "tracker": null,
+      "sources": [
+        {
+          "type": "gh_issue",
+          "ref": "#368",
+          "url": "https://github.com/t968rs/operator-straps/issues/368"
+        }
+      ],
+      "gh_issues": [
+        368
+      ],
+      "related_gh_issues": [
+        363
+      ],
+      "catalog_entry_ids": [],
+      "summary": "Issue #368 (`BUG: lap-stamp Display`) holds only a pasted transcript tail: `13:21:15 · lap 2s` / `since prompt 1m 13s · on branch 1m 13s` / `11:46:48 · lap 1m 15s · on branch 3m 51s`, all right-aligned, with no expected output stated. Read against the tree: lines 1-2 are one wake row's stacked stamp under a reply block (plugins/lap-stamp/hooks/stamp.ts:65-69 puts `HH:MM:SS · lap <dur>` on the first line and the context parts on a second; plugins/lap-stamp/hooks/render.tsx:76-92 draws them in rust under the reply). Line 3 has the one-line shape `stampText` builds (stamp.ts:57-59), which only a `TurnDuration` line draws (render.tsx:95-108). That line is matched by `durationRow` (stamp.ts:106-111), which takes any row of the session whose `stop_at - start_at` lies within 2000 ms (stamp.ts:11) of the turn's `durationMs` and whose answer is empty, with no check that the row is recent; a session row from 11:46:48 with a ~1m 15s span would match a 13:21 turn that also ran ~1m 13s-1m 15s (the wake row's `since prompt 1m 13s`), so the turn line shows a stamp about 1.5 hours stale (unverified: the issue carries no session rows to confirm which row matched). The two layouts differ by design today: the reply stamp stacks its context (stamp.ts:61-69) while the TurnDuration stamp stays on one row beside the engine's line (render.tsx:101-106). The `on branch` drop from 3m 51s to 1m 13s fits a branch switch between the two stops (plugins/lap-stamp/hooks/branch.ts:67-80 keeps one first prompt per branch, written once), unverified since the issue does not name the branches. Related: closed #363 (time on branch, PR #365/#366) added the `on branch` part and the stacked layout.",
+      "proposed_change": "Settle the decision first. For a stale duration match: narrow `durationRow` (plugins/lap-stamp/hooks/stamp.ts:106) to the newest rows of the session (for example the latest empty-answer row, or rows whose `stop_at` falls within a short window of the newest row), so a TurnDuration line never takes a row from an earlier hour; add a case to plugins/lap-stamp/hooks/stamp.test.ts with an old and a new row of equal span. For the mixed layouts: either draw the TurnDuration stamp stacked too (render.tsx:95-108 with a column Box and `stackedStamp`) or keep the one-row form and document the difference in plugins/lap-stamp/README.md. Bump plugins/lap-stamp/.claude-plugin/plugin.json and run `claude plugin test plugins/lap-stamp`.",
+      "code_snippet": "plugins/lap-stamp/hooks/stamp.ts:106\nexport function durationRow(rows: readonly LapRow[], durationMs: number): LapRow | null {\n  const near = rows.filter(r => Math.abs(spanOf(r) - durationMs) <= DURATION_TOLERANCE_MS)\n  const [only] = near\n  if (near.length !== 1 || only === undefined) return null\n  return only.answer_hash === null ? only : null\n}",
+      "files": [
+        "plugins/lap-stamp/hooks/stamp.ts",
+        "plugins/lap-stamp/hooks/render.tsx",
+        "plugins/lap-stamp/hooks/stamp.test.ts",
+        "plugins/lap-stamp/README.md"
+      ],
+      "blast_radius": {
+        "level": "S",
+        "reasoning": "Only the lap-stamp mod's transcript drawing changes; rows, the branches file and `/lap-times` stay as they are.",
+        "consumers": [
+          "plugins/lap-stamp/hooks/render.tsx:durationStamp",
+          "plugins/lap-stamp/hooks/render.tsx:registerReplyStamp"
+        ]
+      },
+      "loe": {
+        "size": "S",
+        "reasoning": "A narrower match in one pure function, or a layout change in one render site, plus a test case or two and a version bump."
+      },
+      "impact": "dev_velocity",
+      "severity": 3,
+      "priority": {
+        "score": 2.1213,
+        "components": {
+          "impact_weight": 1.0,
+          "value": 3.0,
+          "loe_points": 2,
+          "blast_factor": 1.0,
+          "cost": 2.0,
+          "base_score": 2.1213,
+          "unblock_bonus": 0.0
+        }
+      },
+      "depends_on": [],
+      "unblocks": [],
+      "why_ranked": "Severity 3 for a stamp that can name the wrong row on an uncommon input (an older session row with the same span), impact dev_velocity because only the developer-facing timing display is affected, and size S for one function or render site."
+    },
+    {
+      "id": "todo-rf8t",
+      "rank": 5,
       "title": "arc-help-pages: drop the self-referential 'Full help page: <Tool> help' paragraph from the built page header",
       "keyword": "arc-help-pages",
       "kind": "bug",
@@ -333,7 +396,7 @@
     },
     {
       "id": "todo-afq8",
-      "rank": 5,
+      "rank": 6,
       "title": "merge-commit-msg: relax the squash title check to capitalized, not the branch name, no leading digits, no trailing separator",
       "keyword": "merge-commit-msg",
       "kind": "bug",
@@ -395,7 +458,7 @@
     },
     {
       "id": "todo-66dd",
-      "rank": 6,
+      "rank": 7,
       "title": "review-local -a: keep fixers inside the captured range (waves builds the editable set from issue files) (#354)",
       "keyword": "review_waves",
       "kind": "bug",
@@ -461,7 +524,7 @@
     },
     {
       "id": "todo-h4c3",
-      "rank": 7,
+      "rank": 8,
       "title": "post-forcepush Step 6: replace the harness:baseless call with inline verification checks",
       "keyword": "post-forcepush",
       "kind": "skill",
@@ -521,7 +584,7 @@
     },
     {
       "id": "todo-7jb6",
-      "rank": 8,
+      "rank": 9,
       "title": "Contract test on SKILL.md size; decide on pr-review and pr-team over the limit",
       "kind": "test",
       "status": "NEEDS_DECISION",
@@ -575,7 +638,7 @@
     },
     {
       "id": "todo-7vfg",
-      "rank": 9,
+      "rank": 10,
       "title": "pr-team: let a Step 3 STOP re-dispatch CONSOLIDATE instead of re-running the reviewer fan-out",
       "keyword": "pr-team",
       "kind": "skill",
@@ -636,7 +699,7 @@
     },
     {
       "id": "todo-rst5",
-      "rank": 10,
+      "rank": 11,
       "title": "todo_sync add: accept catalog_entry_ids so a new item can cite a research entry (clears T4)",
       "kind": "feature",
       "status": "OPEN",
@@ -696,7 +759,7 @@
     },
     {
       "id": "todo-5rze",
-      "rank": 11,
+      "rank": 12,
       "title": "strap: refreeze review-local, stale since pr_review.py changed in 0ae8c1c (#239) and again in 757277a",
       "keyword": "strap",
       "kind": "skill",
@@ -761,7 +824,7 @@
     },
     {
       "id": "todo-67gw",
-      "rank": 12,
+      "rank": 13,
       "title": "plan.py relink writes the base and tag without checking anchors and sweeps at the new base",
       "kind": "bug",
       "status": "OPEN",
@@ -821,7 +884,7 @@
     },
     {
       "id": "todo-5qsm",
-      "rank": 13,
+      "rank": 14,
       "title": "strap relink keeps the bare 'pass --to REF' hint and writes a --to base without checking it",
       "kind": "bug",
       "status": "NEEDS_DECISION",
@@ -881,7 +944,7 @@
     },
     {
       "id": "todo-yu6v",
-      "rank": 14,
+      "rank": 15,
       "title": "Working refs: clear another branch's override (`/harness:working --clear --branch NAME`)",
       "kind": "feature",
       "status": "OPEN",
@@ -937,7 +1000,7 @@
     },
     {
       "id": "todo-9yns",
-      "rank": 15,
+      "rank": 16,
       "title": "merge-commit-msg: big-PR route from local git and commit messages when a PR has over 50 commits",
       "keyword": "merge-commit-msg",
       "kind": "feature",
@@ -999,7 +1062,7 @@
     },
     {
       "id": "todo-92yf",
-      "rank": 16,
+      "rank": 17,
       "title": "pr-review: session ends its turn after the Phase 3 summary instead of entering Phase 5",
       "keyword": "pr-review",
       "kind": "bug",
@@ -1060,7 +1123,7 @@
     },
     {
       "id": "todo-g3zz",
-      "rank": 17,
+      "rank": 18,
       "title": "a-w attach drops a receipts plan's gitignored live.js, so the target's HTML PIP shows every item pending: rebuild live.js on attach and warn in plan.py check",
       "keyword": "plan_live",
       "kind": "bug",
@@ -1129,7 +1192,7 @@
     },
     {
       "id": "todo-8ywz",
-      "rank": 18,
+      "rank": 19,
       "title": "pr-review: stats headline counts machine-generated exclusions",
       "keyword": "pr-review",
       "kind": "feature",
@@ -1191,7 +1254,7 @@
     },
     {
       "id": "todo-2r6p",
-      "rank": 19,
+      "rank": 20,
       "title": "Narrow the PostToolUse Write|Edit|Bash hook that launches validate_pr_json_schema.py",
       "kind": "refactor",
       "status": "NEEDS_DECISION",
@@ -1250,7 +1313,7 @@
     },
     {
       "id": "todo-9a2b",
-      "rank": 20,
+      "rank": 21,
       "title": "pr-review -a: one pooled code refuter makes the Attack lane the critical path; balance code refuters against reviewer slots (#360)",
       "keyword": "review_adversarial",
       "kind": "refactor",
@@ -1314,7 +1377,7 @@
     },
     {
       "id": "todo-45fq",
-      "rank": 21,
+      "rank": 22,
       "title": "d-w: detect an existing linked worktree, document setup and baseline, settle EnterWorktree",
       "keyword": "d-w",
       "kind": "skill",
@@ -1374,7 +1437,7 @@
     },
     {
       "id": "todo-g99y",
-      "rank": 22,
+      "rank": 23,
       "title": "working-refs: merged or deleted branches keep their override segment, and a closed issue the open list dropped waits out the 24h recheck",
       "keyword": "working-refs",
       "kind": "feature",
@@ -1444,7 +1507,7 @@
     },
     {
       "id": "todo-57az",
-      "rank": 23,
+      "rank": 24,
       "title": "strap.py rename: do the name-made moves and the in-file name swap instead of leaving them to the developer (#352)",
       "keyword": "strap",
       "kind": "feature",
@@ -1510,7 +1573,7 @@
     },
     {
       "id": "todo-kj3z",
-      "rank": 24,
+      "rank": 25,
       "title": "branch-commit-msg: describe a two-ref range (merge base of REF1 and REF2 up to REF2)",
       "keyword": "branch-commit-msg",
       "kind": "feature",
@@ -1568,7 +1631,7 @@
     },
     {
       "id": "todo-4n8b",
-      "rank": 25,
+      "rank": 26,
       "title": "write-plan: add an inline (serial) execution path to replace executing-plans",
       "keyword": "write-plan",
       "kind": "skill",
@@ -1629,7 +1692,7 @@
     },
     {
       "id": "todo-9scx",
-      "rank": 26,
+      "rank": 27,
       "title": "Act on the context usage report: cheaper general-purpose subagents and harness skill cost",
       "keyword": "roast-my-code",
       "kind": "skill",
@@ -1689,7 +1752,7 @@
     },
     {
       "id": "todo-v55s",
-      "rank": 27,
+      "rank": 28,
       "title": "strap: let a scenario tree check out a throwaway branch so review-local scenarios get past capture",
       "keyword": "strap",
       "kind": "feature",
@@ -1749,7 +1812,7 @@
     },
     {
       "id": "todo-7x8f",
-      "rank": 28,
+      "rank": 29,
       "title": "branch-commit-msg: a regenerated project report (offlineTestReport.json) breaks the build instead of taking a canned message",
       "keyword": "branch-commit-msg",
       "kind": "bug",
@@ -1812,7 +1875,7 @@
     },
     {
       "id": "todo-2es9",
-      "rank": 29,
+      "rank": 30,
       "title": "pr-review: investigate why the roast slot is consistently the longest-running reviewer",
       "keyword": "pr-review",
       "kind": "skill",
@@ -1872,7 +1935,7 @@
     },
     {
       "id": "todo-dv6n",
-      "rank": 30,
+      "rank": 31,
       "title": "pr-reviewer: run without CLAUDE.md, carry project standards in the brief (review.standards)",
       "keyword": "pr-reviewer",
       "kind": "feature",
@@ -1937,7 +2000,7 @@
     },
     {
       "id": "todo-cwp3",
-      "rank": 31,
+      "rank": 32,
       "title": "pr-review: let history rewrites that touch only machine-generated exclusions pass Phase 4 without re-review",
       "keyword": "pr-review",
       "kind": "feature",
@@ -1997,7 +2060,7 @@
     },
     {
       "id": "todo-gv5k",
-      "rank": 32,
+      "rank": 33,
       "title": "todo_sync: add todo.companions so project files citing TODO ids are rewritten on every renumber",
       "keyword": "todo_sync",
       "kind": "feature",
@@ -2059,7 +2122,7 @@
     },
     {
       "id": "todo-kex8",
-      "rank": 33,
+      "rank": 34,
       "title": "pr-review: add an --adversarial (-a) flag and an adversarial-reviewer agent",
       "keyword": "pr-review",
       "kind": "feature",
@@ -2122,7 +2185,7 @@
     },
     {
       "id": "todo-jq3x",
-      "rank": 34,
+      "rank": 35,
       "title": "add-todo hook option: let a TODO item set a session /goal through a session-bookmark hook",
       "keyword": "add_todo",
       "kind": "feature",
@@ -2182,7 +2245,7 @@
     },
     {
       "id": "todo-cvm4",
-      "rank": 35,
+      "rank": 36,
       "title": "bin/ wrappers for plugin scripts (harness-plan first) and actor wording fixes in write-plan and the PIP template",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -2240,7 +2303,7 @@
     },
     {
       "id": "todo-e2jv",
-      "rank": 36,
+      "rank": 37,
       "title": "todo_sync snapshot: a catalog-only change still rewrites the tracked page and todo_live.js",
       "kind": "feature",
       "status": "OPEN",
@@ -2307,7 +2370,7 @@
     },
     {
       "id": "todo-af2e",
-      "rank": 37,
+      "rank": 38,
       "title": "Pydantic model for the TODO catalog item, with agent-facing read/write helpers",
       "keyword": "TodoCatalog",
       "kind": "feature",
@@ -2376,7 +2439,7 @@
     },
     {
       "id": "todo-7xjk",
-      "rank": 38,
+      "rank": 39,
       "title": "writing-docstrings -p relays every writer reply in full; the session reply is long and unreadable",
       "keyword": "writing-docstrings",
       "kind": "skill",
@@ -2435,7 +2498,7 @@
     },
     {
       "id": "todo-zes6",
-      "rank": 39,
+      "rank": 40,
       "title": "pr-team: add --adversarial (-a) to the orchestrator and fixer agents (follow-up to todo-kex8)",
       "keyword": "pr-team",
       "kind": "feature",
@@ -2495,7 +2558,7 @@
     },
     {
       "id": "todo-a2mb",
-      "rank": 40,
+      "rank": 41,
       "title": "Standing bookmark notes get skipped: re-inject turn-end notes each turn and settle their authority over the commit-message rule (#362)",
       "keyword": "session-bookmark",
       "kind": "feature",
@@ -2559,7 +2622,7 @@
     },
     {
       "id": "todo-e7ha",
-      "rank": 41,
+      "rank": 42,
       "title": "Review-response discipline for feedback outside a pr-review run (replaces receiving-code-review)",
       "kind": "skill",
       "status": "OPEN",
@@ -2614,7 +2677,7 @@
     },
     {
       "id": "todo-m9mv",
-      "rank": 42,
+      "rank": 43,
       "title": "parallel2: drop the REQUIRED line to dispatching-parallel-agents and fold in an independence check",
       "keyword": "parallel2",
       "kind": "skill",
@@ -2676,7 +2739,7 @@
     },
     {
       "id": "todo-6mbt",
-      "rank": 43,
+      "rank": 44,
       "title": "strap scaffold: project SKILL.md template emits command and problem-line rules for skills with no API",
       "keyword": "strap_scaffold",
       "kind": "bug",
@@ -2727,7 +2790,7 @@
     },
     {
       "id": "todo-6g9h",
-      "rank": 44,
+      "rank": 45,
       "title": "Fix PR 266 review findings M6, M7, M12, M15, M16, M17 in the next write-plan strap round",
       "kind": "bug",
       "status": "OPEN",
@@ -2775,7 +2838,7 @@
     },
     {
       "id": "todo-nr8j",
-      "rank": 45,
+      "rank": 46,
       "title": "writer-switchgate mod: typed tools that carry agent payloads off the shell command line",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -2850,7 +2913,7 @@
     },
     {
       "id": "todo-x842",
-      "rank": 46,
+      "rank": 47,
       "title": "Replace finishing-a-development-branch with an end-of-branch checklist that routes d-w worktrees through a-w",
       "keyword": "end-of-branch",
       "kind": "skill",
@@ -2909,7 +2972,7 @@
     },
     {
       "id": "todo-q2gb",
-      "rank": 47,
+      "rank": 48,
       "title": "HARNESS_RULES: add a Skill check section (forcing rule, ordering, precedence, subagent exemption)",
       "keyword": "HARNESS_RULES",
       "kind": "skill",
@@ -2966,7 +3029,7 @@
     },
     {
       "id": "todo-d7ba",
-      "rank": 48,
+      "rank": 49,
       "title": "Repoint the executing-plans, subagent-driven-development and finishing-a-development-branch references to harness skills; fold the finishing facts in with a PROVENANCE row",
       "keyword": "superpowers-refs",
       "kind": "skill",
@@ -3034,7 +3097,7 @@
     },
     {
       "id": "todo-2jca",
-      "rank": 49,
+      "rank": 50,
       "title": "parallel2: per-lane implement-review-fix loop (status contract, reviewer templates, capped fix loop)",
       "keyword": "parallel2",
       "kind": "feature",
@@ -3098,7 +3161,7 @@
     },
     {
       "id": "todo-qhe6",
-      "rank": 50,
+      "rank": 51,
       "title": "PR-free review of a local BASE..HEAD range against a plan (replaces requesting-code-review)",
       "keyword": "pr-team-orchestrator",
       "kind": "feature",
@@ -3159,7 +3222,7 @@
     },
     {
       "id": "todo-x4np",
-      "rank": 51,
+      "rank": 52,
       "title": "write-plan: spec coverage, cross-item Produces/Consumes interfaces and a Review Focus",
       "keyword": "write-plan",
       "kind": "feature",
@@ -3221,7 +3284,7 @@
     },
     {
       "id": "todo-6hnd",
-      "rank": 52,
+      "rank": 53,
       "title": "fold-in-review: fold into pr-team runs and import a prior review JSON of the same PR",
       "keyword": "fold-in-review",
       "kind": "feature",
@@ -3289,7 +3352,7 @@
     },
     {
       "id": "todo-m86m",
-      "rank": 53,
+      "rank": 54,
       "title": "strap: pin judgment greens to the parts a scenario runner reads, so library and driver edits stop staling frozen specs",
       "keyword": "strap",
       "kind": "feature",
@@ -3366,7 +3429,7 @@
     },
     {
       "id": "todo-yuy7",
-      "rank": 54,
+      "rank": 55,
       "title": "TODO snapshot as one HTML page in the Snapshots folder, read from RepoToDo.json",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -3426,7 +3489,7 @@
     },
     {
       "id": "todo-tq3u",
-      "rank": 55,
+      "rank": 56,
       "title": "plan.py renumber: move a plan to a new id (files, ledger, seals, tags) in one driver command",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -3503,7 +3566,7 @@
     },
     {
       "id": "todo-ea49",
-      "rank": 56,
+      "rank": 57,
       "title": "harness: rebase-plan skill: plan and check restructures of existing branch commits, sharing branch-commit-msg piping",
       "keyword": "rebase-plan",
       "kind": "skill",
@@ -3565,7 +3628,7 @@
     },
     {
       "id": "todo-t7sw",
-      "rank": 57,
+      "rank": 58,
       "title": "Banner working-refs line: colors for the branch, TODO and plan link text",
       "keyword": "working-refs",
       "kind": "feature",
@@ -3625,7 +3688,7 @@
     },
     {
       "id": "todo-zj3h",
-      "rank": 58,
+      "rank": 59,
       "title": "Port test-driven-development with writing-good-tests.md, scoped to named test files",
       "keyword": "test-driven-development",
       "kind": "skill",
@@ -3688,7 +3751,7 @@
     },
     {
       "id": "todo-33h5",
-      "rank": 59,
+      "rank": 60,
       "title": "Spec-Sheet-Lite: a short goals brief to replace brainstorming spec sheets before write-plan",
       "keyword": "Spec-Sheet-Lite",
       "kind": "skill",
@@ -3748,7 +3811,7 @@
     },
     {
       "id": "todo-8wd7",
-      "rank": 60,
+      "rank": 61,
       "title": "Create the spec-me skill to replace the brainstorming session and its _spec.md",
       "kind": "skill",
       "status": "NEEDS_DECISION",
@@ -3809,7 +3872,7 @@
     },
     {
       "id": "todo-7sfy",
-      "rank": 61,
+      "rank": 62,
       "title": "Red/green spec-me against no skill and against brainstorming",
       "keyword": "strap",
       "kind": "test",
@@ -3868,7 +3931,7 @@
     },
     {
       "id": "todo-wnj3",
-      "rank": 62,
+      "rank": 63,
       "title": "bubble-memo: write a memo for any issue, not only a bubble in a PR-numbered review JSON",
       "keyword": "bubble-memo",
       "kind": "feature",
@@ -3927,7 +3990,7 @@
     },
     {
       "id": "todo-66qe",
-      "rank": 63,
+      "rank": 64,
       "title": "Strap recorder writes absolute machine paths into tracked SkillSpec rows",
       "keyword": "SkillSpec",
       "kind": "bug",
@@ -3981,7 +4044,7 @@
     },
     {
       "id": "todo-t72u",
-      "rank": 64,
+      "rank": 65,
       "title": "write-plan: ignore planned test files in consuming projects, not only here",
       "keyword": "write-plan",
       "kind": "skill",
@@ -4036,7 +4099,7 @@
     },
     {
       "id": "todo-3aye",
-      "rank": 65,
+      "rank": 66,
       "title": "pr-sum: side-by-side BEFORE/AFTER/[CHANGE] diagram format for level 2 and 3 Behavior sections",
       "keyword": "pr-sum",
       "kind": "skill",
@@ -4093,7 +4156,7 @@
     },
     {
       "id": "todo-stw6",
-      "rank": 66,
+      "rank": 67,
       "title": "Reference icon: wi-flood.svg from erikflowers/weather-icons, with license credit",
       "kind": "docs",
       "status": "NEEDS_DECISION",
@@ -4147,7 +4210,7 @@
     },
     {
       "id": "todo-e8y9",
-      "rank": 67,
+      "rank": 68,
       "title": "strap-debugging: standalone description trigger and no superpowers-lt references",
       "keyword": "strap-debugging",
       "kind": "skill",
@@ -4208,7 +4271,7 @@
     },
     {
       "id": "todo-mwy3",
-      "rank": 68,
+      "rank": 69,
       "title": "Decide on skill-trigger and behavior tests; add structure checks for every SKILL.md",
       "keyword": "skill-tests",
       "kind": "test",
@@ -4264,7 +4327,7 @@
     },
     {
       "id": "todo-n9ht",
-      "rank": 69,
+      "rank": 70,
       "title": "PowerShell shortcut functions for harness scripts (plan, todo_sync, ...)",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -4316,70 +4379,6 @@
       "depends_on": [],
       "unblocks": [],
       "why_ranked": "Severity 1 convenience feature, dev_velocity impact, M size."
-    },
-    {
-      "id": "todo-9ezn",
-      "rank": 70,
-      "title": "lap-stamp: add time on branch (since the first prompt on the current branch) to the stamp (#363)",
-      "keyword": "lap-stamp",
-      "kind": "feature",
-      "status": "NEEDS_DECISION",
-      "needs_decision": true,
-      "decision_question": "What does \"time on branch\" measure: wall-clock time since the first developer prompt ever recorded on the branch in this checkout (idle days included, and surviving across sessions), since the first prompt on the branch in the current session, or the summed lap time of the branch's turns; and should it show on every stamp or only on prompt turns?",
-      "tracker": null,
-      "sources": [
-        {
-          "type": "gh_issue",
-          "ref": "#363",
-          "url": "https://github.com/t968rs/operator-straps/issues/363"
-        }
-      ],
-      "gh_issues": [
-        363
-      ],
-      "related_gh_issues": [],
-      "catalog_entry_ids": [],
-      "summary": "Issue #363: keep the stamp's lap and `since prompt` parts as they are, record the first developer prompt per branch, and add a \"time on branch\" part computed at each stop. Checked: the stamp today is `HH:MM:SS · lap <dur>`, plus `since prompt <dur>` on a wake row (plugins/lap-stamp/hooks/stamp.ts:38-48); the laps row (version 1) holds no branch field (plugins/lap-stamp/README.md:77-91, plugins/lap-stamp/types/index.d.ts), and nothing under plugins/lap-stamp reads git (a Grep for `branch` outside tests finds nothing), so the mod has no branch to key on. `since prompt` survives a restart by reading the newest `prompt_at` back from the laps file (plugins/lap-stamp/hooks/row.ts:166-170), which is the pattern a first-prompt-per-branch lookup would follow. The laps file is per checkout (README.md:70), so each worktree keeps its own branch history.",
-      "proposed_change": "Settle the decision, then: read the branch at `turn.start` (a `git rev-parse --abbrev-ref HEAD` with the same fail-open rule as the rest of the mod, or the git-status mod's snapshot when present), add `branch` and `branch_ms` to the row (row version 2; version 1 rows stay readable and count as no branch), seed a per-branch first-prompt map from the laps file at `session.start` the way `since prompt` is seeded, and append ` · on branch <dur>` to the stamp and an `On branch` column to `/lap-times` (dropped early when the table is too wide). A detached HEAD or unknown branch omits the part. Update README (stamp table, row fields, Known limitations), the row, stamp, clock and table tests, and bump the lap-stamp version.",
-      "files": [
-        "plugins/lap-stamp/hooks/stamp.ts",
-        "plugins/lap-stamp/hooks/row.ts",
-        "plugins/lap-stamp/hooks/clock.ts",
-        "plugins/lap-stamp/hooks/table.ts",
-        "plugins/lap-stamp/hooks/register.ts",
-        "plugins/lap-stamp/types/index.d.ts",
-        "plugins/lap-stamp/README.md"
-      ],
-      "blast_radius": {
-        "level": "S",
-        "reasoning": "Confined to the lap-stamp mod's stamp, row and table; older rows stay readable.",
-        "consumers": [
-          "plugins/lap-stamp/hooks/stamp.ts:stampText",
-          "plugins/lap-stamp/hooks/row.ts",
-          "plugins/lap-stamp/hooks/table.ts"
-        ]
-      },
-      "loe": {
-        "size": "M",
-        "reasoning": "A git read at turn start, a row version bump with a backward-compatible reader, a per-branch seed from the file, the stamp and table parts, and tests across five hook files."
-      },
-      "impact": "dev_velocity",
-      "severity": 1,
-      "priority": {
-        "score": 0.5,
-        "components": {
-          "impact_weight": 1.0,
-          "value": 1.0,
-          "loe_points": 4,
-          "blast_factor": 1.0,
-          "cost": 4.0,
-          "base_score": 0.5,
-          "unblock_bonus": 0.0
-        }
-      },
-      "depends_on": [],
-      "unblocks": [],
-      "why_ranked": "Severity 1 (a display feature, nothing broken), dev_velocity impact, M size."
     },
     {
       "id": "todo-hnp3",
@@ -5557,6 +5556,15 @@
       "evidence": "Branch 0006-pr-sum-updates (PR #339) implements it, settling the open choice as a marked block in the PR description: befb479 adds the `pr_body` module that puts a summary in a PR description as a marked block; c2876e4 (Refs: #269) adds `capture --gh` stored in the skeleton (plugins/harness/scripts/pr_sum.py:421) and has `build` publish the saved .md through `publish_saved` (plugins/harness/scripts/pr_sum.py:358), keeping the .md when a publish fails, with `TestGhPublish` in tests/scripts/test_pr_sum.py; cf9fe06 matches markers as whole lines and keeps CRLF bodies; 55868e5, 9729298 and ca25be5 document --gh, the rerun line and the consent rule. `gh pr view 339` reports OPEN (not merged); `gh issue view 269` reports OPEN. The catalog item for #269 was retired in this run.",
       "recommended_action": "Close #269 once PR #339 merges to main (befb479, c2876e4, cf9fe06).",
       "related_todo_ids": []
+    },
+    {
+      "number": 363,
+      "title": "`lap-stamp` Feature: Include Time-Since-First Prompt",
+      "url": "https://github.com/t968rs/operator-straps/issues/363",
+      "current_state": "LIKELY_RESOLVED",
+      "evidence": "PR #365 (merge e78ac4f, merged 2026-12-01) lands time on the branch: 3d6c23f and fd5d755 record the first prompt per branch in `<state_dir>/lap-stamp/branches.json` and add `branch_first_prompt_at` and `on_branch_ms` to each row (plugins/lap-stamp/hooks/branch.ts, row.ts, lap.ts); the stamp gains `on branch <dur>` (stamp.ts); 495fa50 adds the `/lap-times` On branch column; 2ca00c8 documents it and moves lap-stamp to 0.2.0. PR #366 (merge 0574475) reads the project's branch with `git branch --show-current` and stacks the stamp under a reply. `gh issue view 363` reports CLOSED. The catalog item for #363 was retired in this run.",
+      "recommended_action": "None: #363 is already closed; PR #365 (e78ac4f) and PR #366 (0574475) on main resolve it.",
+      "related_todo_ids": []
     }
   ],
   "retired_ids": [
@@ -5590,7 +5598,8 @@
     "todo-jrz2",
     "todo-5v8j",
     "todo-n48z",
-    "todo-mbt8"
+    "todo-mbt8",
+    "todo-9ezn"
   ],
   "legacy_ids": {
     "migrated": "2026-11-09",
