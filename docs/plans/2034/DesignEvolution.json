@@ -61,6 +61,87 @@
         "free_form": "the PROVENANCE row states what the harness files actually say"
       },
       "date": "2026-12-01"
+    },
+    {
+      "id": "PR3",
+      "discovered_by": "pr-review 372 (M3)",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-1"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-1 action",
+        "indicated": "run the green arm of each of the pr-review strap's eight judgment behaviors before the refreeze"
+      },
+      "issue": {
+        "category": "spec-plan-drift",
+        "why_categorical": "the action names more behaviors than the strap spec keeps live",
+        "why_free_form": "the pr-review SkillSpec drops B1, B3, B4, B7 and B8; only B2, B5 and B6 take greens, and strap.py run refuses a dropped behavior"
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "TASK-1's greens cover the three live behaviors B2, B5 and B6 (runs R-17 to R-20) on hash 426440e45693"
+      },
+      "why_new_outcome": {
+        "category": "factual-correction",
+        "free_form": "the receipt's green scope is what the refreeze gate requires; the frozen action text stays as written"
+      },
+      "date": "2026-12-01"
+    },
+    {
+      "id": "PR4",
+      "discovered_by": "pr-review 372 (M7)",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-1"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-1 action, parallel2 Upstream bullet",
+        "indicated": "run a parallel or staged plan's waves in `harness:d-w` lanes, staged with `P2 stage` (or `harness:a-w` for a single worktree)"
+      },
+      "issue": {
+        "category": "reference-accuracy",
+        "why_categorical": "the bullet names the wrong worktree source for parallel2 lanes",
+        "why_free_form": "parallel2 setup cuts its own lane worktrees; harness:d-w covers a single detached worktree, which harness:a-w then moves"
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "run a parallel or staged plan's waves in the lane worktrees `P2 setup` cuts, staged with `P2 stage` (or `harness:d-w` plus `harness:a-w` for a single worktree)"
+      },
+      "why_new_outcome": {
+        "category": "factual-correction",
+        "free_form": "matches parallel2's SKILL.md and README; the pr-review strap takes green reruns and a refreeze"
+      },
+      "date": "2026-12-01"
+    },
+    {
+      "id": "PR5",
+      "discovered_by": "pr-review 372 (M5)",
+      "phase": "post-exec-start",
+      "items": [
+        "TASK-4"
+      ],
+      "original": {
+        "doc": "plan",
+        "location": "TASK-4 action and planned test",
+        "indicated": "a discard lists `git -C \"<path>\" log <target>..HEAD` before forcing"
+      },
+      "issue": {
+        "category": "reference-accuracy",
+        "why_categorical": "the listing command uses a placeholder d-w never defines",
+        "why_free_form": "a d-w worktree is detached and may have no target branch; the Afterward report names the base sha it was cut from"
+      },
+      "new_outcome": {
+        "doc": "plan",
+        "indicated": "a discard lists `git -C \"<path>\" log <base sha>..HEAD` (the base sha reported when the worktree was cut); the contract test pins that token"
+      },
+      "why_new_outcome": {
+        "category": "factual-correction",
+        "free_form": "the command runs as written for every d-w worktree"
+      },
+      "date": "2026-12-01"
     }
   ]
 }
