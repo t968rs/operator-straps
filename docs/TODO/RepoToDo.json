@@ -1530,23 +1530,21 @@
         138
       ],
       "catalog_entry_ids": [],
-      "summary": "executing-plans (one-item-at-a-time loop, continuous execution with stop conditions, `Ruling: what / why / cost` records listed at the end, Expected-line checks, a fresh final review) has no harness replacement. Checked: plugins/harness/skills/write-plan/SKILL.md:87-97 step 9 describes only the parallel hand-off through `PLAN lanes | P2 plan -` (the issue cited :60); plugins/harness/skills/pr-review/SKILL.md:1006 still names `superpowers-lt:executing-plans` (issue cited :1001); plugins/harness/schemas/PLANS_PIP_Template.md:14 names `superpowers-lt:subagent-driven-development` in text copied into consumers' plans. plugins/harness/schemas/README.md no longer names either skill (the issue's :167,:180 do not reproduce). Friction from the issue: `record --sha` needs the developer's commit, so an inline loop stops each item until then (inferred, unverified).",
-      "proposed_change": "Add an inline-execution section to write-plan or a sibling skill: per-item loop (`--start`, implement, developer commits, `record --sha`), the stop conditions, where rulings are recorded and listed at the end, a check of `commands[].expect` or a documented gap, and a final review that works without a PR (#138); repoint pr-review/SKILL.md:1006 and PLANS_PIP_Template.md:14.",
+      "summary": "executing-plans (one-item-at-a-time loop, continuous execution with stop conditions, `Ruling: what / why / cost` records listed at the end, Expected-line checks, a fresh final review) has no harness replacement. Checked: plugins/harness/skills/write-plan/SKILL.md:303-321 step 10 describes only the parallel hand-off through `PLAN lanes | P2 plan -` (the issue cited :60). The pointers the issue also named are out of scope here: plan 2034 (docs/plans/2034_Fold_finishing_a_development_branch_and_repoint_superpowers_lt_plan_pointers_ActionPlan.json) owns plugins/harness/skills/pr-review/SKILL.md:1219-1220 (its Upstream list, repointed to harness:parallel2 and harness:write-plan) and plugins/harness/schemas/PLANS_PIP_Template.md:16 (the agentic-workers line, rewritten to route by **Execution model**, :20). plugins/harness/schemas/README.md no longer names either skill (the issue's :167,:180 do not reproduce). Friction from the issue: `record --sha` needs the developer's commit, so an inline loop stops each item until then (inferred, unverified).",
+      "proposed_change": "Add an inline (serial) execution section to write-plan or a sibling skill: per-item loop (`--start`, implement, developer commits, `record --sha`), the stop conditions, where rulings are recorded and listed at the end, a check of `commands[].expect` or a documented gap, and a final review that works without a PR (#138). Once it exists, it may replace the serial clause of the PIP template's agentic-workers line that plan 2034 writes; the pr-review and PIP template repoints themselves stay with plan 2034.",
       "files": [
-        "plugins/harness/skills/write-plan/SKILL.md",
-        "plugins/harness/skills/pr-review/SKILL.md",
-        "plugins/harness/schemas/PLANS_PIP_Template.md"
+        "plugins/harness/skills/write-plan/SKILL.md"
       ],
       "blast_radius": {
         "level": "M",
-        "reasoning": "write-plan and the PIP template text that propagates into consumers' plan files.",
+        "reasoning": "write-plan's execution hand-off, which every plan run reads; the serial clause of the PIP template's workers line may later point at it, and that text propagates into consumers' plan files.",
         "consumers": [
           "plugins/harness/skills/parallel2/SKILL.md"
         ]
       },
       "loe": {
         "size": "M",
-        "reasoning": "A new execution section with stop conditions and a rulings record, plus reference edits; the PR-free review is #138."
+        "reasoning": "A new execution section with stop conditions and a rulings record; the reference repoints moved to plan 2034 and the PR-free review is #138."
       },
       "impact": "dev_velocity",
       "severity": 2,
@@ -2936,13 +2934,11 @@
         140
       ],
       "catalog_entry_ids": [],
-      "summary": "subagent-driven-development's per-task loop has no parallel2 counterpart: implementer status contract (G1, G2), a per-task reviewer template (G3-G5), a capped fix loop with model escalation and scoped re-review (G6-G8), cannot-verify handling (G12), a final review fed deferred findings (G13), and loop state that survives compaction (P1). Checked: plugins/harness/lib/harness_lib/parallel_lanes.py:416-426 render_brief writes tools, workdir, files, the commit rule and a one-line task, with no status or report contract; plugins/harness/skills/parallel2/SKILL.md:64-66 names a spec-compliance and a code-quality reviewer with no prompt, inputs or rubric, and sends findings back to the same lane with no cap. References: plugins/harness/skills/pr-review/SKILL.md:1007 (issue cited :1002) and plugins/harness/schemas/PLANS_PIP_Template.md:14; plugins/harness/schemas/README.md:180 no longer names the skill. P3 may overlap closed #112 (unverified).",
-      "proposed_change": "Add a status and report-file contract to render_brief, bundle a per-task reviewer template and a scoped re-review template in parallel2, give Step 5 a round cap, model escalation and a test-evidence check before re-review, keep per-lane loop state in parallel2 run state, and repoint pr-review/SKILL.md:1007 and PLANS_PIP_Template.md:14.",
+      "summary": "subagent-driven-development's per-task loop has no parallel2 counterpart: implementer status contract (G1, G2), a per-task reviewer template (G3-G5), a capped fix loop with model escalation and scoped re-review (G6-G8), cannot-verify handling (G12), a final review fed deferred findings (G13), and loop state that survives compaction (P1). Checked: plugins/harness/lib/harness_lib/parallel_lanes.py:455-469 render_brief writes tools, workdir, files, the commit rule, a one-line task, context and a free-text report request (plugins/harness/lib/harness_lib/parallel_lanes.py:449-450: commit shas, files changed, tests run, leftovers), with no status values or report file; plugins/harness/skills/parallel2/SKILL.md:82-86 names a spec-compliance and a code-quality reviewer with no prompt, inputs or rubric, and sends findings back to the same lane with no cap. Out of scope: the superpowers-lt:subagent-driven-development pointers at plugins/harness/skills/pr-review/SKILL.md:1220 and plugins/harness/schemas/PLANS_PIP_Template.md:16 belong to plan 2034 (docs/plans/2034/tests/tests/skills/test_pr_review_upstream_contract.py:21-25 has pr-review's Upstream name harness:parallel2 and harness:write-plan; docs/plans/2034/tests/tests/schemas/test_pip_template_workers_line.py:14-23 has the PIP workers line route by Execution model). P3 may overlap closed #112 (unverified).",
+      "proposed_change": "Add a status and report-file contract to render_brief, bundle a per-task reviewer template and a scoped re-review template in parallel2, give Step 5 a round cap, model escalation and a test-evidence check before re-review, and keep per-lane loop state in parallel2 run state. The pr-review Upstream list and the PIP template's workers line stay with plan 2034.",
       "files": [
         "plugins/harness/lib/harness_lib/parallel_lanes.py",
-        "plugins/harness/skills/parallel2/SKILL.md",
-        "plugins/harness/skills/pr-review/SKILL.md",
-        "plugins/harness/schemas/PLANS_PIP_Template.md"
+        "plugins/harness/skills/parallel2/SKILL.md"
       ],
       "blast_radius": {
         "level": "M",
