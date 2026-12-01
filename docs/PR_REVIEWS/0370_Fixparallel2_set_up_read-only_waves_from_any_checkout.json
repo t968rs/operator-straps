@@ -1,0 +1,352 @@
+{
+  "schema_ref": "https://github.com/t968rs/operator-straps/plugins/harness/schemas/PR_REVIEW.schema.json",
+  "version": "2.3.0",
+  "pr": 370,
+  "pr_title": "Fix(parallel2): set up read-only waves from any checkout",
+  "branch": "9023-BUG-parallel2",
+  "base_branch": "main",
+  "base_sha": "c60e4dc08c6ac480027e3b2ac989a66002b82c96",
+  "head_sha": "3882be573331ce95697f6da83d917ee6f3030133",
+  "review_date": "2026-12-01",
+  "verdict": "READY TO MERGE - 8 of 8 findings resolved, 0 bubbled",
+  "stats": {
+    "additions": 954,
+    "deletions": 153,
+    "files_changed": 16,
+    "source": {
+      "additions": 954,
+      "deletions": 153,
+      "files_changed": 16
+    }
+  },
+  "reviewers": [
+    "tests (opus)",
+    "runtime (opus)",
+    "docs (opus)",
+    "skill_package (opus)",
+    "roast (opus)",
+    "adv_code (opus)"
+  ],
+  "scoped_review_files": [
+    "docs/_scratch/pr_review/0370/pr370_20261201T211824Z/findings/tests.json",
+    "docs/_scratch/pr_review/0370/pr370_20261201T211824Z/findings/runtime.json",
+    "docs/_scratch/pr_review/0370/pr370_20261201T211824Z/findings/docs.json",
+    "docs/_scratch/pr_review/0370/pr370_20261201T211824Z/findings/skill_package.json",
+    "docs/_scratch/pr_review/0370/pr370_20261201T211824Z/findings/roast.json",
+    "docs/_scratch/pr_review/0370/pr370_20261201T211824Z/findings/adv_code.json"
+  ],
+  "bubbles": [],
+  "strengths": [
+    "tests/scripts/test_parallel2_detached.py runs the real parallel2.py main() against a real git repo from make_project, with a real detached HEAD. It is behavioral end to end, with no stubs of the code under test.",
+    "The detached-run name in test_parallel2_detached.py comes from an independent `git rev-parse --short=7` call, so the test pins the `detached-<sha7>` contract instead of reusing the driver's helper.",
+    "The refusal tests in test_parallel2_detached.py check that a mixed implement and read-only wave still refuses a detached HEAD, and that no worktree folder and no state folder get created. They cover both the plan path and the setup path.",
+    "test_commit_grouping.py adds a regression test for the exact fold-into-itself case: a lone docs/SPECS planning doc stays its own group. A companion test keeps the normal fold into the artifact group.",
+    "tests/lib/test_parallel_lanes_brief.py runs render_brief on lanes built by the real plan_lanes and covers context present, context absent, the state round trip and the report text for both lane kinds.",
+    "tests/lib/test_parallel_lanes.py pins the exact problem string for a context that is not a string, so a reworded message or a dropped validation fails the test.",
+    "commit_grouping._fold_target now excludes the planning group's own index, which closes the self-fold that dropped a planning group bucketed as DOCS. The docstring names the docs/SPECS/ under docs/ trigger.",
+    "assign_worktrees returns before resolve_worktree_root when the wave has no implement lane, so a read-only wave needs no worktree_root and creates no folder.",
+    "The new Lane.context field is validated as a string at plan time and defaults to an empty string. load_state filters by dataclass fields, so state files written before this change still load.",
+    "render_brief adds a Report section per lane kind (commit shas and tests for implement lanes, path:line evidence for read-only lanes), so a lane always knows what to return.",
+    "cmd_setup moves require_checked_out behind an implement-lane check, so read-only waves set up from any checkout. Stage still enforces the check unconditionally.",
+    "The new refusal-table rows (SKILL.md:119-120) quote the driver's exact message prefixes from parallel2.py:117 and :149, so a session can match them verbatim.",
+    "The r1.1 freeze record pins blob hashes that match the head for all five parts (README 004dd444, SKILL 01b9ec2b, parallel_lanes 2621d368, parallel2.py 33f26070, contract test a2a073ff).",
+    "SkillSpec.json records why judgment behaviors B9 and B10 were dropped (their baselines already passed) and replaces them with mechanical text checks B11 and B12, so the reason for the drop is on record.",
+    "The README run-state paragraph (README.md:55-60) states the narrowed checkout rule and the detached-<sha7> naming precisely, matching run_target and cmd_setup.",
+    "The release table bump to harness 0.91.0 matches plugins/harness/.claude-plugin/plugin.json.",
+    "The two new refusal-table rows (SKILL.md:119-120) quote the driver's messages exactly as parallel2.py:117-118 and 149 raise them, with a fix that distinguishes implement plans from read-only plans.",
+    "README.md:56-60 states the narrowed checkout rule precisely (stage and implement-wave setup only) and matches run_target and require_checked_out in parallel2.py.",
+    "The cleanup step's new handoff (SKILL.md:93-95) says plainly that per-lane test passes do not prove the staged result, which closes a real verification gap.",
+    "Removing the REQUIRED pointer to a skill that is no longer installed is guarded by contract tests for both SKILL.md and the README.",
+    "_fold_target's `n != plan` exclusion is a small, correct fix for the self-fold that dropped a docs/SPECS sheet, and the two new plan_commits tests cover both the lone-sheet and beside-an-artifact cases.",
+    "test_parallel2_detached.py drives main() against real git repos built with make_project, checks exit code, stdout rows, state JSON and the absence of the worktree root, and is marked cross_os: behavioral tests, not mock wiring.",
+    "assign_worktrees returns before resolve_worktree_root/mkdir when no lane is an implement lane, so a read-only wave leaves no stray worktree folder, and a test asserts it.",
+    "The plan validator rejects a non-string `context` with a named problem, the field survives the state round trip, and a test covers each.",
+    "The SkillSpec records why B9 and B10 were dropped (the baselines already behaved) and replaces them with mechanical text checks instead of keeping judgment behaviors that had nothing to teach.",
+    "fold_planning no longer folds a docs/SPECS planning group into itself: _fold_target excludes the plan index. Tests cover both the lone-doc case and the fold into the artifact group.",
+    "cmd_setup now checks require_checked_out only when the wave has an implement lane, and assign_worktrees returns before touching worktree_root for a read-only batch. test_read_only_wave_sets_up_on_a_detached_head asserts that no trees folder is created.",
+    "The lane context is validated as a string, carried through the state round trip and rendered under its own heading. Every brief now ends with a kind-specific Report section.",
+    "In-scope and importing test files pass at the PR head (432 passed: the parallel2, parallel_lanes, commit_grouping, plan_lanes, branch_capture, pr_sum and root_separation tests). The full suite is left to the developer."
+  ],
+  "issues": {
+    "critical": [],
+    "important": [
+      {
+        "id": "I1",
+        "name": "An implement plan is accepted on a detached HEAD once a detached run's state file exists",
+        "file": "plugins/harness/scripts/parallel2.py",
+        "files": [
+          "plugins/harness/scripts/parallel2.py",
+          "tests/scripts/test_parallel2_detached.py",
+          "docs/SPECS/2026-12-01-bug-parallel2-part1.md",
+          "plugins/harness/skills/parallel2/README.md",
+          "plugins/harness/skills/parallel2/SKILL.md"
+        ],
+        "lines": "88-118,230-236",
+        "reviewer": "roast, adv_code, runtime",
+        "both_reviewers": true,
+        "fix_kind": "judgment",
+        "summary": "run_target falls back to detached-<sha7> whenever that state file exists, and cmd_plan reaches that fallback even when read_only is False. So once a read-only run sits on this commit (its read-only lanes stay `dispatched` until `cleanup`), `plan --replace` with an implement lane on a detached HEAD and no --target is accepted under the name detached-<sha7>. guard_existing_run lets it through because read-only lanes hold no live worktree. That breaks the spec's Avoid line ('A plan holding an implement lane is never accepted on a detached HEAD without --target') and the SKILL.md refusal row. The plan then fails only at setup, when require_checked_out compares the branch to `detached-<sha7>`. test_an_implement_plan_still_needs_a_target_on_a_detached_head covers only the case with no state file. The state-file fallback was meant for later commands, and `plan` is not one of them.\n\nAlso (roast): state_folder sits in the main checkout (main_worktree), and the run used to be named after the branch. Git lets only one worktree check out a given branch, which kept 'one run per target' unique per checkout. A detached name is only unique per commit. Two d-w worktrees cut from the same base (the case the spec targets) both resolve to detached-<sha7>. The second session's `plan` is refused with 'unfinished lanes', or with --replace it overwrites the first session's run. Its `setup`, `status` and `cleanup` find the other session's state and rewrite its briefs with its own Working directory. Two sessions on one commit share one run file without knowing it.\n\nAlso (adv_code): run_target returns detached-<sha7> whenever that state file exists, even when read_only is False. So cmd_plan with implement lanes on a detached HEAD, which the PR says must still need --target, succeeds whenever an earlier read-only detached run sits at the same commit. It overwrites that run (with --replace, or without it once the earlier lanes are finished), saves implement lanes under target detached-<sha7>, and prints 'next: setup --wave 1'. Setup then always refuses with 'target detached-<sha7> is not checked out', because no branch has that name. The plan can never be set up, and the read-only run it replaced is gone.\n\nAlso (runtime): run_target returns detached-<sha7> whenever that state file exists, whatever read_only says. On a detached HEAD that already holds a read-only run, `plan --replace` with implement lanes skips the 'detached HEAD: ... pass --target' refusal and saves the implement run under detached-<sha7>. Every later setup or stage then fails at require_checked_out ('target detached-<sha7> is not checked out ... (on detached HEAD)'). The run stays stuck until another --replace. SKILL.md line 120 says a plan that holds an implement lane needs --target.\n\nAlso (runtime): A read-only run planned on a detached HEAD is keyed by the short sha at plan time. If HEAD moves before setup, status or cleanup, run_target finds no state file for the new sha. It then raises 'detached HEAD: check out the target branch or pass --target (a plan of read-only lanes needs neither)'. That points away from the fix, which is `--target detached-<old sha7>`, and the orphaned state file stays out of cleanup's reach.\n\nAlso (adv_code): The detached run name is taken from the current HEAD every time (detached_target). After a read-only detached run is set up, any HEAD move (a commit on the detached HEAD, or `git checkout --detach <other>`) makes status, setup and cleanup without --target fail. The error, 'detached HEAD: check out the target branch or pass --target (a plan of read-only lanes needs neither)', tells the user that a read-only run needs no --target, but here the only way back is `--target detached-<old sha7>`.\n\nAttack: In a committed project with a .claude/harness.json, run `git checkout --detach`. Then `parallel2.py --repo <p> plan ro.json` with ro.json = {\"lanes\":[{\"id\":\"look\",\"kind\":\"research\",\"model\":\"haiku\",\"tools\":[\"Read\"],\"files\":[\"src/\"]}]} -> exit 0, target detached-<sha7>. Next, `parallel2.py --repo <p> plan --replace impl.json` with impl.json = {\"lanes\":[{\"id\":\"fix\",\"kind\":\"implement\",\"model\":\"haiku\",\"tools\":[\"Read\",\"Edit\"],\"files\":[\"src/a.py\"]}]} -> exit 0, printing 'target: detached-<sha7> / wave 1: fix (implement, haiku) / next: setup --wave 1'. Then `parallel2.py --repo <p> setup` -> exit 1 'problem: target detached-<sha7> is not checked out ... (on detached HEAD)'. A probe under the run directory's probes/test_probe_detached.py reproduced all three at the PR head. Compare tests/scripts/test_parallel2_detached.py:132-137, which expects an implement plan on a detached HEAD without a target to exit 1.\n\nAttack: On a detached HEAD: plan a read-only lane (exit 0, target detached-<A>), then `setup` (status dispatched). Next, `git commit --allow-empty -m x` (HEAD is still detached, now at <B>). Then `parallel2.py --repo <p> status` -> exit 1 'problem: detached HEAD: check out the target branch or pass --target (a plan of read-only lanes needs neither)'. Run detached-<A> is still in the state folder, and only `--target detached-<A>` reaches it.",
+        "fix": [
+          "Pass a `planning` flag (or the read_only flag itself) through run_target so `plan` never takes the state-file fallback: in cmd_plan, use the detached name only when read_only is True, and otherwise raise the 'detached HEAD: ... pass --target' CaptureError. Add a test to tests/scripts/test_parallel2_detached.py that plans a read-only run, then plans an implement lane with --replace on the same detached commit and expects exit 1 with no implement lane written to the state.",
+          "Put the checkout into the detached run name, e.g. `detached-<sha7>-<slug of the worktree folder name>` (target_slug already makes it file-safe). Update the README, the SKILL.md refusal row and the test helper `detach()` to match.",
+          "Or record the checkout path (`git rev-parse --show-toplevel`) in a detached run's state, and refuse in run_target/load_lanes when a different checkout resolves the same detached name.",
+          "In cmd_plan, raise the detached-HEAD CaptureError when the plan holds an implement lane and neither --target nor the plan's target names the run and HEAD is detached. For example, pass a flag to run_target that skips the state-file fallback for plan, so only read_only=True can produce a detached-<sha7> name in plan.",
+          "In run_target, return the existing detached state file only for commands other than plan (or only when read_only is True), and add a test: detach, plan read-only, plan --replace with an implement lane, expect exit 1 and a 'detached' problem.",
+          "Give run_target a keyword such as `resume: bool = True` that gates the `state_file(...).is_file()` branch, and pass `resume=False` from cmd_plan so a plan on a detached HEAD resolves the detached target only when `read_only` is true.",
+          "In cmd_plan, raise CaptureError when the resolved target is the detached target and the plan holds an implement lane.",
+          "When raising in run_target, list any existing `detached-*.json` state files under state_folder(repo) and suggest `--target <name>` for them.",
+          "Reword the refusal so it names `--target detached-<sha7>` as the way to reach a read-only run planned on another commit.",
+          "When run_target finds no state file for the current sha, list any existing detached-*.json runs in the error (for example 'existing detached runs: detached-abc1234; pass --target <name>').",
+          "Reword the hint so it does not say a read-only run needs no --target once HEAD has moved."
+        ]
+      },
+      {
+        "id": "I2",
+        "name": "A read-only wave of a branch-targeted run now dispatches reviewers against whatever checkout runs setup",
+        "file": "plugins/harness/scripts/parallel2.py",
+        "files": [
+          "plugins/harness/scripts/parallel2.py",
+          "plugins/harness/skills/parallel2/README.md",
+          "plugins/harness/skills/parallel2/SKILL.md"
+        ],
+        "lines": "343-351,360-370,395-428",
+        "reviewer": "roast, runtime",
+        "both_reviewers": true,
+        "fix_kind": "judgment",
+        "summary": "cmd_setup skips require_checked_out for any batch with no implement lane, whatever the run's target is. For a multi-wave run with --target feat-x (implement wave 1, a review wave 2 meant to read the staged result), `setup --wave 2` from a checkout on main or anywhere else now succeeds. write_briefs gives each read-only lane `Working directory: <that checkout>`, so the reviewers read code with none of the staged lanes and report on the wrong tree without any warning. The spec asked only for read-only waves on a detached HEAD. The guard that kept reviewers on the target tree was dropped for every read-only wave.\n\nAlso (runtime): When the wave holds no implement lane, cmd_setup still calls cut_base. With staged changes that runs write-tree and creates an unreferenced snapshot commit in whatever checkout setup runs from. print_notes then says the lanes were 'cut from an index snapshot' and that unstaged or untracked paths 'are not in the lanes' base; stage them first'. Neither holds for read-only lanes: they get no worktree, and their brief points at the live checkout (write_briefs, line 349), unstaged files included. This predates the PR, but setting up read-only waves from any checkout makes the path the common one.\n\nAlso (roast): cmd_setup runs cut_base and print_notes for every batch. A read-only wave set up from a checkout with staged changes writes an unreferenced snapshot commit and prints 'lanes cut from an index snapshot', even though nothing was cut. With dirty paths it also says those paths 'are not in the lanes' base; stage them first if a lane reads them'. That is wrong for read-only lanes, whose Working directory is the checkout itself and which see unstaged files. In a detached d-w worktree the note invites a pointless `git add`.",
+        "fix": [
+          "Keep require_checked_out for a read-only wave when the run holds any implement lane or its target is a branch name. Skip it only for a run whose lanes are all read-only (or whose target is the detached-<sha7> name). Add a test that sets up a read-only wave of a --target feat-x run holding an implement lane from a checkout on another branch and expects the 'is not checked out' refusal.",
+          "Or keep the relaxation and print a `note:` line in setup naming the checked-out branch or commit the read-only lanes will read, when it differs from the target. Narrow the README's 'sets up from any checkout' to say so.",
+          "In cmd_setup, when `not any(i.kind == pl.IMPLEMENT for i in batch)`, record `git rev-parse HEAD` as base_sha and head_sha with no snapshot, and skip print_notes (or print one line saying read-only lanes read the checkout as it stands).",
+          "In cmd_setup, when the batch holds no implement lane, use HEAD as base and head with staged=0 (skip snapshot_commit), and leave out the dirty-paths note: e.g. `base_sha, head_sha, staged = cut_base(...) if has_implement else (head, head, 0)` and pass `dirty if has_implement else []` to print_notes."
+        ]
+      },
+      {
+        "id": "I3",
+        "name": "README worked example still pairs parallel2 with the removed dispatch skill",
+        "file": "plugins/harness/skills/parallel2/README.md",
+        "files": [
+          "plugins/harness/skills/parallel2/README.md",
+          "docs/SPECS/2026-12-01-bug-parallel2-part1.md",
+          "tests/skills/test_parallel2_skill_contract.py"
+        ],
+        "lines": "101-102",
+        "reviewer": "docs, skill_package",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "The PR repoints the per-wave table row (README.md:88) from `superpowers-lt:dispatching-parallel-agents` to parallel2's own \"When to keep work inline instead\" section, but 'Reading the example' item 4 (README.md:101-102) still says \"`parallel2` and the dispatch skill pair on every multi-lane wave. `parallel2` catches shared files; the dispatch skill catches shared invariants across different files.\" That sends the reader to a skill the PR declares removed, contradicts the table two rows above it, and misses the spec goal 'The parallel2 README no longer points at the removed parallel-dispatch skill' (docs/SPECS/2026-12-01-bug-parallel2-part1.md:28). The B6 contract test checks only the skill's literal name, so this generic mention slips past it.\n\nAlso (skill_package): README.md lines 101-102 ('Reading the example' item 4) still say \"`parallel2` and the dispatch skill pair on every multi-lane wave ... the dispatch skill catches shared invariants across different files\". This PR removed that skill from SKILL.md and repointed the README table row (line 88) for conceptual overlap to `harness:parallel2` (\"When to keep work inline instead\"), so item 4 now points at a skill nothing names and contradicts the table above it. The spec goal 'The parallel2 README no longer points at the removed parallel-dispatch skill' (docs/SPECS/2026-12-01-bug-parallel2-part1.md:28) is not met. tests/skills/test_parallel2_skill_contract.py:57-58 checks only the literal `dispatching-parallel-agents`, so it passes anyway.",
+        "fix": [
+          "Rewrite README.md:101-102 as: \"**The driver and the inline check pair on every multi-lane wave.** `plan` catches shared files; the independence check in SKILL.md (\\\"When to keep work inline instead\\\") catches failures with one cause and lanes sharing state or an invariant across different files.\"",
+          "Rewrite README.md item 4 as: \"**`plan` and the independence check pair on every multi-lane wave.** `plan` catches shared files; the independence check in SKILL.md (\\\"When to keep work inline instead\\\") catches shared state or invariants across different files.\"",
+          "Also make test_readme_no_longer_points_at_the_removed_dispatch_skill assert that the phrase \"dispatch skill\" is absent from README.md, so an orphan reference that does not use the old name is caught too."
+        ]
+      },
+      {
+        "id": "I4",
+        "name": "New per-lane `context` plan field is undocumented where the session writes the plan",
+        "file": "plugins/harness/skills/parallel2/SKILL.md",
+        "files": [
+          "plugins/harness/skills/parallel2/SKILL.md",
+          "plugins/harness/lib/harness_lib/parallel_lanes.py",
+          "plugins/harness/skills/parallel2/README.md",
+          "tests/skills/test_parallel2_skill_contract.py",
+          "plugins/harness/scripts/parallel2.py"
+        ],
+        "lines": "20-21,31-32,36-55,120",
+        "reviewer": "docs, skill_package, roast",
+        "both_reviewers": true,
+        "fix_kind": "judgment",
+        "summary": "parallel_lanes.py:61,148-149,187,465-466 add an optional per-lane `context` string that becomes the brief's `## Context` section (B4, release note at docs/RELEASES/v1.1.0.md:207). SKILL.md Step 1 (lines 36-51) is the only place that tells the session which plan fields exist (`id`, `kind`, `model`, `task`, `files`, `tools`, `wave`, `target`) and it never mentions `context`; the README lifecycle and run-state text are silent too. A session following the skill never writes the field, so the Context section the spec asks for (docs/SPECS/2026-12-01-bug-parallel2-part1.md:25) never appears in practice.\n\nAlso (skill_package): This PR adds an optional per-lane `context` string to the plan (plugins/harness/lib/harness_lib/parallel_lanes.py:61,148-149,187). It is rendered as a `## Context` section in the brief (lines 465-466), and docs/RELEASES/v1.1.0.md:207-208 announces it. SKILL.md step 1 is the only place that tells the session how to write a plan, and neither its example JSON nor its field prose (lines 36-51) mentions `context`. Sessions following the skill will never fill it, so the spec goal 'A lane brief carries the background the plan gives that lane' cannot be reached through the documented procedure. The README Lifecycle table does not mention it either.\n\nAlso (roast): Step 1 of SKILL.md is the only plan format a session ever sees. It lists `kind`, `files`, `tools`, `target` and `wave`, and both the example JSON and the field notes leave out `context`. The README never mentions it either. render_brief only emits `## Context` when the plan sets the field, so a session following the skill will never set it, and the spec goal 'A lane brief carries the background the plan gives that lane' is reachable only by reading parallel_lanes.py. The same paragraph still says '`target` defaults to the checked-out branch', which is no longer true on a detached HEAD for a read-only plan.\n\nAlso (docs): SKILL.md:20-21 defines `P2 ... --repo \"<target checkout>\"` as 'the directory with the target branch checked out', and Step 1 (SKILL.md:48-49) says '`target` defaults to the checked-out branch'. At the head, run_target (scripts/parallel2.py:106-118) names an all-read-only plan on a detached HEAD `detached-<sha7>`, and cmd_setup (parallel2.py:400-401) runs a read-only wave from any checkout. The detached refusal row (SKILL.md:120) also says a read-only plan 'needs neither', but cmd_plan (parallel2.py:232) takes a `target` written in the plan JSON first: such a run is stored under that name, and setup/status/cleanup on the detached HEAD then hit the same refusal unless `--target <t>` is passed, since run_target only finds the `detached-<sha7>` state file.\n\nAlso (skill_package): SKILL.md lines 20-21 define `P2` with `--repo \"<target checkout>\"`, 'the directory with the target branch checked out', and line 48-49 says '`target` defaults to the checked-out branch'. After this PR a read-only wave sets up from any checkout, and on a detached HEAD a read-only plan without `target` names its run `detached-<sha7>` (parallel2.py:101-118). The refusal rows at lines 119-120 and README lines 56-60 describe the new behavior, but the procedure text a session reads first still states the old rule.\n\nAlso (skill_package): The new paragraph at SKILL.md lines 31-32 (lanes sharing state or an invariant go in different waves) repeats step 1 lines 50-51 and step 2 lines 53-55, which state the same rule. It also sits under 'When to keep work inline instead', although it is about wave assignment, not about keeping work inline. Three copies of one rule can drift apart, and the heading misdirects a reader looking for it. README.md:88 now points readers at that heading for conceptual overlap.",
+        "fix": [
+          "In SKILL.md Step 1, add `\"context\": \"...\"` to one lane of the example plan JSON and a sentence after the `tools` prose: \"`context` (optional, a string) is background the lane needs beyond its task: the brief prints it under `## Context`. Every brief ends with `## Report`, naming what the lane returns.\"",
+          "Add a `\"context\": \"...\"` entry to one lane in the step 1 example JSON, and a sentence to the field prose: \"`context` (optional) is background the lane needs beyond its task: the brief prints it under `## Context`. Every brief ends with a `## Report` section naming what the lane returns.\"",
+          "In SKILL.md step 1, add `\"context\": \"...\"` to one lane of the example JSON. Add a sentence to the field notes: '`context` (optional string) is background the lane needs, rendered under `## Context` in its brief.' Change the target sentence to: '`target` defaults to the checked-out branch, or on a detached HEAD for an all-read-only plan to `detached-<sha7>`.' Add a contract check to tests/skills/test_parallel2_skill_contract.py that step 1 names `context`.",
+          "SKILL.md:20-21: say the target checkout is where the target branch is checked out for implement waves and `stage`, and any checkout of the commit for a read-only wave.",
+          "SKILL.md:48-49: '`target` defaults to the checked-out branch, or on a detached HEAD to `detached-<sha7>` for a plan of read-only lanes'.",
+          "SKILL.md:120: append 'unless the plan JSON names a `target`; then pass that `--target` on every later command'.",
+          "Line 21: append \"(for a plan of read-only lanes, any checkout of the repository)\". Line 48-49: change to \"`target` defaults to the checked-out branch; on a detached HEAD a plan of read-only lanes may omit it and its run is named `detached-<sha7>`.\"",
+          "Keep the paragraph at lines 31-32 as the single statement, give it its own `## Independence check` heading (and update README.md:88 to cite that heading), and trim step 2's trailing sentence to \"Then run the independence check above.\" Keep the contract tests' section lookup in sync."
+        ]
+      }
+    ],
+    "minor": [
+      {
+        "id": "M1",
+        "name": "Release note entries tagged '(PR pending)' instead of the PR number",
+        "file": "docs/RELEASES/v1.1.0.md",
+        "lines": "202,207,211,219,232,237,241,249",
+        "reviewer": "docs, roast",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "docs/RELEASES/v1.1.0.md:5 asks for 'one line per change below, tagged with its PR number', and every earlier entry starts `- #NNN`. The four new entries (lines 202, 207, 211, 219) start `- (PR pending)` although the PR now exists as #370.\n\nAlso (roast): Every other entry in v1.1.0.md opens with its PR number (`- #367 Feat(harness): ...`), and the file header says entries are tagged with it. The four new entries still read '(PR pending)', and the PR is #370.",
+        "fix": [
+          "Replace `(PR pending)` with `#370` on docs/RELEASES/v1.1.0.md lines 202, 207, 211 and 219.",
+          "Replace the four '- (PR pending) ' prefixes at lines 232, 237, 241 and 249 with '- #370 '."
+        ]
+      },
+      {
+        "id": "M3",
+        "name": "Module docstring and --target help predate read-only setup from any checkout",
+        "file": "plugins/harness/scripts/parallel2.py",
+        "lines": "15-23,45-47,659",
+        "reviewer": "runtime, roast",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "The setup section of the module docstring (lines 20-21) still says 'The checkout must be on the target branch'. cmd_setup now checks this only when the wave holds an implement lane (lines 400-401). The --repo/--target paragraph (lines 45-47) and _TARGET_HELP (line 659, 'default: the checked-out branch') leave out the detached-HEAD default, detached-<sha7>, that run_target now returns for a read-only plan or an existing detached run.\n\nAlso (roast): The module docstring's setup paragraph still says 'The checkout must be on the target branch' with no exception for read-only waves. The `--repo`/`--target` paragraph and _TARGET_HELP ('default: the checked-out branch') don't mention the detached-<sha7> default either. The README and SKILL.md were updated, but `parallel2.py --help` and the module docstring still describe the old rule.",
+        "fix": [
+          "Reword docstring lines 20-21 to 'A wave with an implement lane needs the target branch checked out and no unstaged or untracked change under a lane's files; a read-only wave sets up from any checkout.' Add to lines 45-47 and _TARGET_HELP that on a detached HEAD a read-only run is named detached-<sha7>.",
+          "Docstring line 20-21: 'The checkout must be on the target branch when the wave holds an implement lane, and hold no unstaged or untracked change under an implement lane's files.' Lines 45-46: add 'on a detached HEAD a plan of read-only lanes names its run detached-<sha7>'. Set _TARGET_HELP to 'Target branch naming the run (default: the checked-out branch; on a detached HEAD, detached-<sha7> for a read-only run).'"
+        ]
+      },
+      {
+        "id": "M4",
+        "name": "Module docstring leaves out the inline-guidance and Steps checks",
+        "file": "tests/skills/test_parallel2_skill_contract.py",
+        "lines": "1-4",
+        "reviewer": "tests",
+        "fix_kind": "mechanical",
+        "summary": "The module docstring says the file covers the SKILL.md frontmatter, the refusal table and the README. The file also checks the 'When to keep work inline instead' section (lines 77-84) and the last step of '## Steps' (lines 87-89), which the docstring does not mention.",
+        "fix": [
+          "Extend the docstring's first line to name these checks too, e.g. 'its SKILL.md frontmatter, inline guidance, steps, refusal table and its README'."
+        ]
+      },
+      {
+        "id": "M5",
+        "name": "Last-step test checks the last two steps",
+        "file": "tests/skills/test_parallel2_skill_contract.py",
+        "lines": "87-89",
+        "reviewer": "tests",
+        "fix_kind": "mechanical",
+        "summary": "test_last_step_hands_the_full_suite_run_to_the_developer says the last step hands the full suite run to the developer, but it asserts over items[-2:]. The hand-off sits in step 8 of SKILL.md today, yet the test would still pass if it moved to step 7 and a new step 8 came after it. The test name and the slice disagree.",
+        "fix": [
+          "Assert on the last item only: `assert \"suite\" in items[-1] and \"developer\" in items[-1]`.",
+          "Or keep the slice and rename the test to say the hand-off sits in one of the last two steps."
+        ]
+      }
+    ]
+  },
+  "bubble_up": [],
+  "verification_log": {
+    "dispatch_time": {
+      "pr_metadata_check": {
+        "command": "gh pr view 370 --json number,title,headRefName,baseRefName,state,url,commits,headRefOid,mergeCommit --jq '{number, title, headRefName, baseRefName, state, url, headRefOid, mergeCommit: .mergeCommit.oid, commits_count: (.commits|length), first_sha: .commits[0].oid, last_sha: .commits[-1].oid}'",
+        "stdout": "{\"baseRefName\":\"main\",\"commits_count\":5,\"first_sha\":\"e34eb6a71472a59a9499e928b2334096f45e0cde\",\"headRefName\":\"9023-BUG-parallel2\",\"headRefOid\":\"3882be573331ce95697f6da83d917ee6f3030133\",\"last_sha\":\"3882be573331ce95697f6da83d917ee6f3030133\",\"mergeCommit\":null,\"number\":370,\"state\":\"OPEN\",\"title\":\"Fix(parallel2): set up read-only waves from any checkout\",\"url\":\"https://github.com/t968rs/operator-straps/pull/370\"}\n",
+        "result": "OK (state=OPEN)"
+      },
+      "structural_guards_check": {
+        "applies": false,
+        "command": "",
+        "stdout_tail": "",
+        "result": "SKIPPED (no CICD/test-infra paths in PR)"
+      },
+      "adversarial_check": {
+        "applies": true,
+        "workflow": "workflows/adversarial-review.js",
+        "code_slots": [
+          "adv_code"
+        ],
+        "refute_slots": [
+          "adv_refute_tests",
+          "adv_refute_runtime",
+          "adv_refute_docs",
+          "adv_refute_skill_package",
+          "adv_refute_roast",
+          "adv_refute_adv_code"
+        ],
+        "result": "OK (23 checked, 0 refuted, 2 code findings)",
+        "counts": {
+          "findings_checked": 23,
+          "findings_refuted": 0,
+          "findings_upheld": 23,
+          "code_findings": 2
+        },
+        "refuted_ids": [],
+        "unrefuted_ids": []
+      }
+    },
+    "pre_fix_time": {
+      "current_branch_check": {
+        "command": "git rev-parse --abbrev-ref HEAD",
+        "stdout": "9023-BUG-parallel2",
+        "result": "OK"
+      },
+      "branch_match_check": {
+        "assertion": "CURRENT_BRANCH == headRefName",
+        "current_branch": "9023-BUG-parallel2",
+        "head_ref_name": "9023-BUG-parallel2",
+        "result": "OK (match)"
+      },
+      "clean_tree_check": {
+        "command": "git status --porcelain --untracked-files=all",
+        "stdout": "",
+        "filtered_stdout": "",
+        "exclusions_fixture": ".claude/pr_review_exclusions.json",
+        "result": "OK (empty after exclusions)"
+      },
+      "sha_ancestry_check": {
+        "base_sha": "e34eb6a71472a59a9499e928b2334096f45e0cde",
+        "head_sha": "3882be573331ce95697f6da83d917ee6f3030133",
+        "base_ancestor_command": "git merge-base --is-ancestor e34eb6a71472a59a9499e928b2334096f45e0cde HEAD",
+        "base_ancestor_exit": 0,
+        "head_ancestor_command": "git merge-base --is-ancestor 3882be573331ce95697f6da83d917ee6f3030133 HEAD",
+        "head_ancestor_exit": 0,
+        "result": "OK (both ancestors)"
+      },
+      "base_branch_recorded": {
+        "source": "gh pr view <PR> --json baseRefName --jq .baseRefName",
+        "value": "main",
+        "result": "OK (recorded; configured base)"
+      }
+    }
+  },
+  "post_review_resolutions": [
+    {
+      "id": "M3",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "3882be57 (working-tree snapshot; developer commits) - Module docstring setup paragraph now limits the checked-out-target rule to runs holding an implement lane and says read-only runs set up from any checkout; the --repo/--target paragraph and _TARGET_HELP name the detached-<sha7> default for a read-only run on a detached HEAD"
+    },
+    {
+      "id": "I1",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "3882be57 (working-tree snapshot; developer commits) - run_target gains resume=True gating the detached state-file fallback; cmd_plan passes resume=False so only an all-read-only plan takes detached-<sha7>; the refusal outside plan lists existing detached-*.json runs and suggests --target <name> instead of saying a read-only run needs none; tests added for plan --replace over a detached read-only run and a moved HEAD; README and SKILL.md refusal rows updated; spec: frozen, its Avoid line already states the restored rule"
+    },
+    {
+      "id": "I2",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "3882be57 (working-tree snapshot; developer commits) - cmd_setup requires the target checked out for every wave of a run holding any implement lane, so only runs of read-only lanes set up from any checkout; a wave with no implement lane uses HEAD as base (read_base, no index snapshot) and skips the dirty-path note; tests added for a read-only wave of a feat-x run from main and for a read-only wave printing no base note; README paragraph and SKILL.md not-checked-out row updated"
+    },
+    {
+      "id": "I3",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "3882be57 (working-tree snapshot; developer commits) - README 'Reading the example' item 4 now pairs plan with the independence check in SKILL.md ('When to keep work inline instead'), dropping the dispatch skill mention; spec: frozen, line 28 goal is met by the README edit; test_readme_no_longer_points_at_the_removed_dispatch_skill also asserts the phrase 'dispatch skill' is absent from README.md; the README.md item 4 rewrite is owned by the other part's fixer"
+    },
+    {
+      "id": "M4",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "3882be57 (working-tree snapshot; developer commits) - module docstring now names inline guidance and steps checks alongside frontmatter, refusal table and README"
+    },
+    {
+      "id": "M5",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "3882be57 (working-tree snapshot; developer commits) - test_last_step_hands_the_full_suite_run_to_the_developer asserts on items[-1] only (SKILL.md step 8 holds the hand-off)"
+    },
+    {
+      "id": "M1",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "3882be57 (working-tree snapshot; developer commits) - replaced the four '(PR pending)' prefixes with '#370' on the entries at lines 202, 207, 211 and 219 (the brief's lines 232-249 hold no such entries)"
+    },
+    {
+      "id": "I4",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "3882be57 (working-tree snapshot; developer commits) - SKILL.md: step 1 example JSON gains a lane `context` and the field prose documents `context` (rendered under `## Context`) plus the closing `## Report`; target-default sentence covers the detached `detached-<sha7>` read-only run; P2 definition says any checkout serves a read-only plan; detached refusal row says a plan-JSON `target` needs `--target` on later commands; the independence rule gets its own `## Independence check` heading and step 2 points at it instead of restating it. README.md: Lifecycle setup row names the brief's Context and Report sections; both independence-check citations name the new heading. Contract test: state-sharing check reads the new section, new check that step 1 names `context`. parallel_lanes.py and parallel2.py: cited for the behavior (render_brief Context/Report, run_target and cmd_plan target precedence), no edit needed."
+    }
+  ]
+}
