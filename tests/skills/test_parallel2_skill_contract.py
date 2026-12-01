@@ -1,4 +1,4 @@
-"""Contract test for the ``parallel2`` skill: its SKILL.md frontmatter, its refusal table and its README.
+"""Contract test for the ``parallel2`` skill: SKILL.md frontmatter, guidance, steps and refusal table; README.
 
 The skill names no other skill as a required step before it runs, and its refusal table covers the refusal a
 read-only wave no longer meets: an implement wave on a checkout that does not hold its target branch.
@@ -26,7 +26,7 @@ def table_rows(text: str) -> List[str]:
 
 
 def section(text: str, heading: str) -> str:
-    """One-line-joined body of the ``## <heading>`` section, up to the next ``## `` heading; empty if absent."""
+    """One-line-joined body of the ``## <heading>`` section, up to the next ``## ``; empty if absent."""
     _, found, body = text.partition(f"## {heading}\n")
     return " ".join(body.split("\n## ", 1)[0].split()) if found else ""
 
@@ -55,7 +55,9 @@ def test_skill_requires_no_other_skill_before_it_runs() -> None:
 
 
 def test_readme_no_longer_points_at_the_removed_dispatch_skill() -> None:
-    assert REMOVED not in README.read_text(encoding="utf-8")
+    text = README.read_text(encoding="utf-8")
+    assert REMOVED not in text
+    assert "dispatch skill" not in text
 
 
 def test_refusal_table_has_a_row_for_a_target_not_checked_out() -> None:
@@ -84,6 +86,11 @@ def test_inline_guidance_sends_lanes_sharing_state_to_different_waves() -> None:
     assert "state" in body and "different waves" in body
 
 
+def test_plan_step_names_the_lane_context_field() -> None:
+    first = steps(SKILL.read_text(encoding="utf-8"))[0]
+    assert '"context":' in first and "## Context" in first
+
+
 def test_last_step_hands_the_full_suite_run_to_the_developer() -> None:
     items = steps(SKILL.read_text(encoding="utf-8"))
-    assert any("suite" in item and "developer" in item for item in items[-2:])
+    assert "suite" in items[-1] and "developer" in items[-1]
