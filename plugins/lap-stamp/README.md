@@ -181,16 +181,20 @@ failure.
 ```
 lap-stamp · this session · 2 turns · lap total 1m 15s · longest 1m 10s
 
-| # | Stop     | Kind   |    Lap | Since prompt | Wake              | Stop reason |
-|--:|----------|--------|-------:|-------------:|-------------------|-------------|
-| 1 | 14:00:05 | prompt |     5s |              |                   | answer      |
-| 2 | 14:01:15 | wake   | 1m 10s |       1m 15s | task-notification | answer      |
+| # | Stop     | Kind   |    Lap | Since prompt | On branch | Wake              | Stop reason |
+|--:|----------|--------|-------:|-------------:|----------:|-------------------|-------------|
+| 1 | 14:00:05 | prompt |     5s |              |    2h 14m |                   | answer      |
+| 2 | 14:01:15 | wake   | 1m 10s |       1m 15s |    2h 15m | task-notification | answer      |
 ```
+
+The `On branch` column (the row's `on_branch_ms`, see Time on the branch) appears only when a shown row has a
+time on the branch, so rows written before 0.2.0 or on a detached HEAD add no empty column; a row without one
+leaves its cell blank.
 
 Every cell is padded to its column's width and durations are right-aligned, so the table lines up as plain text
 and still renders as markdown. Every line fits the terminal width at the moment the command runs when the stop
-time and the lap alone fit: columns go least useful first (stop reason, wake, session, `#`, date, kind, since
-prompt) until the table fits or only the stop time and the lap remain, and those two are never dropped, even
+time and the lap alone fit: columns go least useful first (stop reason, wake, session, `#`, date, kind, on
+branch, since prompt) until the table fits or only the stop time and the lap remain, and those two are never dropped, even
 past the width. The summary line is cut with an ellipsis. The command answers without a model turn,
 and its output stays out of the model's requests.
 
