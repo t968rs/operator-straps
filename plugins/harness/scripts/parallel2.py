@@ -17,10 +17,12 @@ conflict or a partial cleanup records what was done before exiting 1.
     implement lanes (all at once), write a brief for every lane of the wave and print one dispatch row per
     lane, then, with ``--probe``, the wave's probe output as ``probe --wave N`` prints it. ``--with-setup``
     runs the project's ``worktree_setup`` and ``worktree_baseline`` in each new lane worktree, as ``d-w``
-    does, reported on stderr; a failed step never fails setup. The
-    checkout must be on the target branch and hold no unstaged or untracked change under a lane's files.
-    With changes staged (an earlier wave's ``stage``), the lanes are cut from a commit of the index on HEAD
-    that no branch references, so a later wave builds on the staged work without a commit on the target.
+    does, reported on stderr; a failed step never fails setup. A run holding an implement lane needs the
+    target branch checked out for each of its waves, and a wave with an implement lane needs no unstaged or
+    untracked change under that lane's files; a run of read-only lanes sets up from any checkout. With changes
+    staged (an earlier wave's ``stage``), implement lanes are cut from a commit of the index on HEAD that no
+    branch references, so a later wave builds on the staged work without a commit on the target. Read-only
+    lanes get no worktree and read the checkout as it stands.
 
 ``probe [--wave N] [--passed PROFILE ...]``
     Print one permission-probe prompt per tool profile of the wave's implement lanes. A profile whose tools
@@ -43,8 +45,10 @@ conflict or a partial cleanup records what was done before exiting 1.
     keeps a worktree or waits for setup.
 
 ``--repo`` (default: the working directory) names a directory inside the checkout where the target branch is
-checked out; ``--target`` names the run when that differs from the checked-out branch. Both go before or
-after the subcommand. Usage::
+checked out; ``--target`` names the run when that differs from the checked-out branch. On a detached HEAD a
+plan of read-only lanes names its run ``detached-<sha7>``, which later commands on that commit find without
+``--target``; a plan holding an implement lane needs ``--target`` there. Both go before or after the
+subcommand. Usage::
 
     parallel2.py [--repo DIR] [--target BRANCH] plan PLAN_JSON [--replace]
     parallel2.py [--repo DIR] [--target BRANCH] setup [--wave N] [--probe] [--with-setup]
@@ -103,19 +107,33 @@ def detached_target(repo: Path) -> str:
     return f"detached-{git_out(repo, 'rev-parse', '--short=7', 'HEAD').strip()}"
 
 
-def run_target(repo: Path, args: argparse.Namespace, read_only: bool = False) -> str:
+def detached_runs(repo: Path) -> List[str]:
+    """Names of the ``detached-<sha7>`` runs recorded in the state folder."""
+    folder = state_folder(repo)
+    return sorted(path.stem for path in folder.glob("detached-*.json")) if folder.is_dir() else []
+
+
+def detached_problem(repo: Path, resume: bool) -> CaptureError:
+    """The detached-HEAD refusal; outside ``plan`` it names the detached runs ``--target`` can reach."""
+    hint = "a plan of read-only lanes needs neither" if not resume else "no run is recorded for this commit"
+    runs = detached_runs(repo) if resume else []
+    found = f"; existing detached runs: {', '.join(runs)}, pass --target <name>" if runs else ""
+    return CaptureError([f"detached HEAD: check out the target branch or pass --target ({hint}){found}"])
+
+
+def run_target(repo: Path, args: argparse.Namespace, read_only: bool = False, resume: bool = True) -> str:
     """The run's target: ``--target``, the checked-out branch, or on a detached HEAD ``detached-<sha7>``.
 
-    A read-only plan (``read_only``) names the detached run; a later command finds it by its state file.
+    A read-only plan (``read_only``) names the detached run; a later command (``resume``) finds it by its
+    state file. ``plan`` passes ``resume=False``, so a plan holding an implement lane never takes that name.
     """
     target = args.target or current_branch(repo)
     if target:
         return target
     detached = detached_target(repo)
-    if read_only or state_file(repo, detached).is_file():
+    if read_only or (resume and state_file(repo, detached).is_file()):
         return detached
-    raise CaptureError(["detached HEAD: check out the target branch or pass --target "
-                        "(a plan of read-only lanes needs neither)"])
+    raise detached_problem(repo, resume)
 
 
 def load_lanes(repo: Path, target: str) -> Optional[List[pl.Lane]]:
@@ -229,7 +247,8 @@ def guard_existing_run(path: Path, replace: bool) -> None:
 
 def cmd_plan(repo: Path, args: argparse.Namespace) -> int:
     planned, lanes = pl.plan_lanes(read_plan(args.plan_json))
-    target = planned or run_target(repo, args, read_only=all(i.kind != pl.IMPLEMENT for i in lanes))
+    read_only = all(i.kind != pl.IMPLEMENT for i in lanes)
+    target = planned or run_target(repo, args, read_only=read_only, resume=False)
     guard_existing_run(state_file(repo, target), args.replace)
     save_lanes(repo, target, lanes)
     print(pl.render_plan_summary(target, lanes))
@@ -370,6 +389,12 @@ def cut_base(repo: Path, target: str, wave: int) -> Tuple[str, str, int]:
     return snapshot_commit(repo, head, f"parallel2 index snapshot: {target} wave {wave}"), head, len(staged)
 
 
+def read_base(repo: Path) -> Tuple[str, str, int]:
+    """``(HEAD, HEAD, 0)``: a read-only wave cuts nothing and reads the checkout as it stands."""
+    head = git_out(repo, "rev-parse", "HEAD").strip()
+    return head, head, 0
+
+
 def dw_commands() -> ModuleType:
     """d-w's ``new_worktree.py``, whose ``prepare`` runs the project's worktree setup and baseline steps."""
     path = Path(__file__).resolve().parents[1] / "skills" / "d-w" / "commands" / "new_worktree.py"
@@ -397,14 +422,15 @@ def cmd_setup(repo: Path, args: argparse.Namespace) -> int:
     lanes = require_lanes(repo, target)
     wave = pick_wave(lanes, args.wave)
     batch = [i for i in lanes if i.wave == wave and i.status == pl.PLANNED]
-    if any(i.kind == pl.IMPLEMENT for i in batch):
+    if any(i.kind == pl.IMPLEMENT for i in lanes):
         require_checked_out(repo, target)
-    dirty = dirty_paths(repo)
+    cuts = any(i.kind == pl.IMPLEMENT for i in batch)
+    dirty = dirty_paths(repo) if cuts else []
     problems = branch_problems(repo, batch) + overlap_problems(batch, dirty)
     if problems:
         raise CaptureError(problems)
     prepare = dw_commands().prepare if args.with_setup else None
-    base_sha, head_sha, staged = cut_base(repo, target, wave)
+    base_sha, head_sha, staged = cut_base(repo, target, wave) if cuts else read_base(repo)
     create_worktrees(repo, batch, base_sha)
     briefs = write_briefs(repo, target, batch)
     for item in batch:
@@ -656,7 +682,8 @@ def cmd_cleanup(repo: Path, args: argparse.Namespace) -> int:
 # --- command line -----------------------------------------------------------------------------------------
 
 _REPO_HELP = "Directory inside the checkout holding the target branch (default: the working directory)."
-_TARGET_HELP = "Target branch naming the run (default: the checked-out branch)."
+_TARGET_HELP = ("Target branch naming the run (default: the checked-out branch; on a detached HEAD, "
+                "detached-<sha7> for a read-only run).")
 
 
 def _shared() -> argparse.ArgumentParser:
