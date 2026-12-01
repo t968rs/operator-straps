@@ -1,0 +1,236 @@
+{
+  "schema_ref": "https://github.com/t968rs/operator-straps/plugins/harness/schemas/PR_REVIEW.schema.json",
+  "version": "2.3.0",
+  "pr": 367,
+  "pr_title": "Feature(harness): `_action` numbered steps list",
+  "branch": "0021-plan-html-steps-list",
+  "base_branch": "main",
+  "base_sha": "0574475243e100fbecdd065e85b899a9217e1ff0",
+  "head_sha": "042d38662dd3647fceb976900099ffed77f80e2e",
+  "review_date": "2026-12-01",
+  "verdict": "READY TO MERGE - 4 of 4 findings resolved, 0 bubbled",
+  "stats": {
+    "additions": 272,
+    "deletions": 9,
+    "files_changed": 8,
+    "source": {
+      "additions": 272,
+      "deletions": 9,
+      "files_changed": 8
+    }
+  },
+  "reviewers": [
+    "tests (sonnet)",
+    "runtime (sonnet)",
+    "docs (opus)",
+    "overall (opus)",
+    "adv_code (opus)"
+  ],
+  "scoped_review_files": [
+    "docs/_scratch/pr_review/0367/pr367_20261201T190300Z/findings/tests.json",
+    "docs/_scratch/pr_review/0367/pr367_20261201T190300Z/findings/runtime.json",
+    "docs/_scratch/pr_review/0367/pr367_20261201T190300Z/findings/docs.json",
+    "docs/_scratch/pr_review/0367/pr367_20261201T190300Z/findings/overall.json",
+    "docs/_scratch/pr_review/0367/pr367_20261201T190300Z/findings/adv_code.json"
+  ],
+  "bubbles": [],
+  "strengths": [
+    "Tests are behavioral: each renders a real ActionPlan through render_pip_html and asserts exact HTML, with no stubs or mock chains.",
+    "The negative tests (lone marker, out-of-order markers, marker inside a word) assert both the intact paragraph and the absence of <ol, so each can fail.",
+    "Escaping, and the empty-lead case when the action opens on its first step, are pinned.",
+    "The file follows the neighbouring plan_render_html_* test conventions (WALK_ROOTS = (), FROZEN fixture, NAME, module docstring stating the contract), and the docstring matches the implemented behavior.",
+    "Docstrings of _find_mark, _split_steps and _action match the code: lead-then-steps order, markers in sequence, and the whole-text fallback when fewer than two markers run in order.",
+    "All step text still passes through _e, so the new list path keeps the page's escaping contract; the .steps CSS rules already exist in plan.css.",
+    "The release note's marker rule (only at the start of the text or a word, and only when at least two markers run 1, 2, 3 in order, otherwise one paragraph) matches _find_mark and _split_steps in plan_render_html.py exactly, including the lead paragraph being dropped when it is empty.",
+    "The 'next write, freeze or freeze --refreeze' wording matches refresh_pip's docstring and code: on a frozen receipts plan, `render` rebuilds only live.js and never rewrites an existing page.",
+    "The version table's harness row (0.90.4) matches plugins/harness/.claude-plugin/plugin.json at the head.",
+    "The r6.2 freeze ledger entry pins plan_render_html.py at blob d7aa7f87, the head blob, and its skill_hash and 'at' match SkillSpec.json's new frozen stamp.",
+    "SkillSpec.json moves the previous frozen stamp (dd348662..., base b22ab86) into 'rounds' unchanged, with a behavior list that correctly leaves out the dropped B10 and B13.",
+    "`_action` escapes the lead and every step through `_e`, and test_step_text_is_escaped pins it, so the new list adds no injection path.",
+    "The splitter is conservative. A run needs at least two markers in order 1, 2, 3 ... at word starts, and `11. `, `(11) ` and `f(1)` never count. Anything else falls back to the old paragraph, so existing pages stay the same unless an action really numbers its steps.",
+    "The new tests are behavioral. They go through `render_pip_html` on a validated ActionPlan and check the rendered TASK-1 section, covering both marker forms, a missing lead, escaping and three negative cases.",
+    "The cross-file bookkeeping agrees. plugin.json 0.90.4 matches the v1.1.0 table row, the r6.2 freeze records plan_render_html.py at the head blob d7aa7f87, and SkillSpec.json moves the r5 stamp into `rounds` with fresh green runs R-21 and R-22 on the new skill hash.",
+    "The CSS stays scoped. `.steps li` keeps `white-space: pre-line` as `.action` does, so multi-line step text renders the same way the paragraph did.",
+    "Step text and lead are both passed through `_e`, so markup in an action stays escaped (verified by test_step_text_is_escaped and a probe).",
+    "The whitespace-before rule in `_find_mark` correctly rejects `f(1)`, `list(1)` and `v1. `, and `11. ` / `(11) ` never match the `1. ` / `(1) ` tokens.",
+    "The existing `.steps` CSS (plugins/harness/pages/styles/plan.css:16-17, pre-line on `li`) already styles the new list, so multi-line trailing text after the last marker keeps its line breaks.",
+    "All 67 tests in the seven test files importing plan_render_html pass at the PR head; the full suite remains for the developer to run."
+  ],
+  "issues": {
+    "critical": [],
+    "important": [
+      {
+        "id": "I1",
+        "name": "Dotted marker splits prose sentences that end on a number and drops the numbers",
+        "file": "plugins/harness/lib/harness_lib/plan_render_html.py",
+        "files": [
+          "plugins/harness/lib/harness_lib/plan_render_html.py",
+          "tests/lib/test_plan_render_html_steps.py",
+          "docs/RELEASES/v1.1.0.md"
+        ],
+        "lines": "169-206",
+        "reviewer": "adv_code, runtime, overall",
+        "both_reviewers": true,
+        "fix_kind": "judgment",
+        "summary": "The `{n}. ` mark accepts any `1. ` / `2. ` that follows whitespace, so an ordinary action whose sentences end on the numbers 1 and 2 is cut into a fake ordered list, and the digits themselves vanish from the rendered page (they sit inside the consumed marker span). The HTML PIP then shows a different instruction than the plan JSON holds: 'Raise the retry limit from 1.' renders as 'Raise the retry limit from'. Version bumps, counts and thresholds in plan actions hit this.\n\nAlso (runtime): The `1. ` / `2. ` fallback (_STEP_MARKS, _find_mark) accepts any whitespace-preceded `N. ` as a marker, so prose such as `see step 1. Then ... as in 2. ` is turned into an ordered list, and the docstring promise of 'markers numbered in order' is the only guard. Adjacent markers such as `(1) (2) text` yield an empty first step, rendered as an empty `<li></li>` because _action never drops blank parts after strip(). Neither case corrupts the page (all text is escaped), but the rendering diverges from the action text the markdown PIP prints.\n\nAlso (overall): `_find_mark` accepts a `{n}. ` token anywhere it follows whitespace, so ordinary prose whose sentences end on the numbers 1 and 2 becomes a list. `_action(\"Return exit code 1. On a refusal exit 2. Log it.\")` draws the lead `Return exit code` and the steps `On a refusal exit` and `Log it.`, which cuts the sentence in the middle. The same happens with `Phase 1. Add X. Phase 2. Add Y.`. Exit-code prose like this already appears in this repo's plans (docs/plans/0002_strap_skills_ActionPlan.json:1388 has `exit 1. `). The release note's rule, that markers count only at the start of a word, holds, so no contract is broken. Still, the action is the plan's checklist source of truth (ActionPlan.schema.json), and the page now changes its meaning. No test covers this case.\n\nAttack: Probe at the PR head: `prh._action(\"Raise the retry limit from 1. Keep the floor at 2. Run the suite.\")` returns `<p class=\"action\">Raise the retry limit from</p>` + `<ol class=\"steps\"><li>Keep the floor at</li><li>Run the suite.</li></ol>`; `\"Bump harness from 0.62.0 to 1. Set marketplace to 2. Done.\"` renders 'Bump harness from 0.62.0 to' / 'Set marketplace to' / 'Done.'; `\"Set n = 1. Then n = 2. Then n = 3.\"` renders 'Set n =' / 'Then n =' / 'Then n = 3.'. A test `assert '<p class=\"action\">Raise the retry limit from 1. Keep the floor at 2. Run the suite.</p>' in section(...)` added to tests/lib/test_plan_render_html_steps.py fails.",
+        "fix": [
+          "Tighten the dotted mark in `_find_mark`/`_split_steps`: accept `N. ` only at the start of the text or a line, or when the nearest non-space character before it is `:`, `;`, `.` or a newline (so `from 1. ` and `= 2. ` are rejected while `Do this: 1. read the file. 2. write` still splits), and add a test pinning 'Raise the retry limit from 1. Keep the floor at 2. Run the suite.' as one unchanged paragraph.",
+          "Restrict the dotted form to line-start markers (text start or after a newline) and keep the inline form for `(n) ` only; update `test_dotted_steps_become_an_ordered_list_under_the_lead` to a multi-line action.",
+          "In _action, filter blank steps (`steps = [s for s in steps if s]`) and fall through to the plain paragraph when fewer than two non-empty steps remain.",
+          "Optionally require the `1. ` form to start the text or a line (preceded by start or newline) so a mid-sentence `1. ` is not a marker.",
+          "For the dotted mark only, accept a marker at the start of the text, or after a newline, or after `:`, `;`, `.`, `!` or `?` followed by whitespace. The `Do this: 1. ... 2. ...` and line-start forms still match, and `exit 1. ... exit 2.` stays one paragraph. Add a test in tests/lib/test_plan_render_html_steps.py asserting that `Return exit code 1. On a refusal exit 2. Log it.` renders as one `<p class=\"action\">`.",
+          "Keep the parenthesized `(n) ` form only and drop `{n}. ` from `_STEP_MARKS`. Update the dotted test, the module comment and the v1.1.0 release line to match."
+        ]
+      }
+    ],
+    "minor": [
+      {
+        "id": "M1",
+        "name": "Release-note line for the steps list carries no PR number",
+        "file": "docs/RELEASES/v1.1.0.md",
+        "files": [
+          "docs/RELEASES/v1.1.0.md",
+          "docs/plans/strap/write-plan/SkillSpec.json",
+          "docs/plans/freezes/skill/write-plan/r6.2-freeze.json"
+        ],
+        "lines": "195-198",
+        "reviewer": "docs, overall",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "docs/RELEASES/v1.1.0.md:4-5 says each change line below the table is 'tagged with its PR number', and every other entry opens with '#<N>'. The new entry at line 195 opens with a bare 'Feat(harness):' and no '#367', so the release notes cannot trace it back to this PR.\n\nAlso (docs): This PR reopens the write-plan strap spec as round 6 on base cc1ecb6 (docs/plans/freezes/skill/write-plan/r6.1-reopen.json) and refreezes it at 77c7e9e51555 (r6.2-freeze.json, SkillSpec.json 'frozen'), with new greens R-21 (B9) and R-22 (B11). The earlier write-plan entry in v1.1.0.md (#347, lines 109-110) records each refreeze hash, but the new entry at lines 195-198 leaves this one out, so the notes still give dd34866230d4 as the latest write-plan freeze.\n\nAlso (overall): The v1.1.0 header (docs/RELEASES/v1.1.0.md:4-5) asks for one line per change, each tagged with its PR number. Every other change line starts with `#NNN`, but the new line starts with a bare `Feat(harness):`.",
+        "fix": [
+          "Change line 195 to begin '- #367 Feat(harness): the plan page draws a task's inline numbered steps, ...'.",
+          "Append a sentence to the #367 entry, e.g. 'The write-plan strap spec reopened as round 6 (base `cc1ecb6`) and refroze at `77c7e9e51555` on the B9 and B11 greens.'",
+          "Change line 195 to begin `- #367 Feat(harness): the plan page draws ...`."
+        ]
+      },
+      {
+        "id": "M2",
+        "name": "First `(1) ` wins even when a later `(1) ` starts the real list",
+        "file": "plugins/harness/lib/harness_lib/plan_render_html.py",
+        "lines": "186-196",
+        "reviewer": "adv_code",
+        "fix_kind": "judgment",
+        "summary": "`_split_steps` anchors step 1 at the earliest qualifying `(1) ` and then searches forward, so an action that cites a footnote-style `(1)` before its actual numbered list folds the lead text into step 1 and cuts the lead at the citation.\n\nAttack: Probe at the PR head: `prh._action(\"See note (1) above. Steps: (1) read (2) write\")` returns `<p class=\"action\">See note</p>` + `<ol class=\"steps\"><li>above. Steps: (1) read</li><li>write</li></ol>` instead of lead 'See note (1) above. Steps:' with steps 'read' / 'write'.",
+        "fix": [
+          "For each step after the first, re-anchor the previous marker to the last occurrence of its token before the found next token (e.g. use `text.rfind(token_prev, prev_start, found_next)` filtered by `_find_mark`'s whitespace rule), and add a test with 'See note (1) above. Steps: (1) read (2) write'."
+        ]
+      },
+      {
+        "id": "M3",
+        "name": "Step-splitting edge cases the module docstring promises are untested",
+        "file": "tests/lib/test_plan_render_html_steps.py",
+        "files": [
+          "tests/lib/test_plan_render_html_steps.py",
+          "plugins/harness/lib/harness_lib/plan_render_html.py"
+        ],
+        "lines": "59-71",
+        "reviewer": "tests",
+        "fix_kind": "mechanical",
+        "summary": "The docstring (lines 3-7) states that a marker counts after whitespace and that markers must run 1, 2, 3 in order. The tests cover a marker inside a word, a lone marker, and a run that starts at 2. They do not cover a run that breaks after two steps ('(1) a (2) b (4) c': the code keeps two steps and leaves '(4) c' inside step 2). They do not cover a marker that follows a newline, though action text can hold blank-line paragraphs (see test_plan_page_assets.py:66). They do not cover the fallback from '(n) ' to 'n. ' when the first form yields fewer than two markers ('(1) only. 1. a 2. b'). Each is a one-line case with the existing section() helper.",
+        "fix": [
+          "Add tests for a broken run, a newline-preceded marker, and the (n)-to-n. fallback, each asserting the exact <ol class=\"steps\"> or <p class=\"action\"> output."
+        ]
+      }
+    ]
+  },
+  "bubble_up": [],
+  "verification_log": {
+    "dispatch_time": {
+      "pr_metadata_check": {
+        "command": "gh pr view 367 --json number,title,headRefName,baseRefName,state,url,commits,headRefOid,mergeCommit --jq '{number, title, headRefName, baseRefName, state, url, headRefOid, mergeCommit: .mergeCommit.oid, commits_count: (.commits|length), first_sha: .commits[0].oid, last_sha: .commits[-1].oid}'",
+        "stdout": "{\"baseRefName\":\"main\",\"commits_count\":2,\"first_sha\":\"cc1ecb602ad374a700ac51c2c6efe15c56466c99\",\"headRefName\":\"0021-plan-html-steps-list\",\"headRefOid\":\"042d38662dd3647fceb976900099ffed77f80e2e\",\"last_sha\":\"042d38662dd3647fceb976900099ffed77f80e2e\",\"mergeCommit\":null,\"number\":367,\"state\":\"OPEN\",\"title\":\"Feature(harness): `_action` numbered steps list\",\"url\":\"https://github.com/t968rs/operator-straps/pull/367\"}\n",
+        "result": "OK (state=OPEN)"
+      },
+      "structural_guards_check": {
+        "applies": false,
+        "command": "",
+        "stdout_tail": "",
+        "result": "SKIPPED (no CICD/test-infra paths in PR)"
+      },
+      "adversarial_check": {
+        "applies": true,
+        "workflow": "workflows/adversarial-review.js",
+        "code_slots": [
+          "adv_code"
+        ],
+        "refute_slots": [
+          "adv_refute_tests",
+          "adv_refute_runtime",
+          "adv_refute_docs",
+          "adv_refute_overall",
+          "adv_refute_adv_code"
+        ],
+        "result": "OK (8 checked, 0 refuted, 2 code findings)",
+        "counts": {
+          "findings_checked": 8,
+          "findings_refuted": 0,
+          "findings_upheld": 8,
+          "code_findings": 2
+        },
+        "refuted_ids": [],
+        "unrefuted_ids": []
+      }
+    },
+    "pre_fix_time": {
+      "current_branch_check": {
+        "command": "git rev-parse --abbrev-ref HEAD",
+        "stdout": "0021-plan-html-steps-list",
+        "result": "OK"
+      },
+      "branch_match_check": {
+        "assertion": "CURRENT_BRANCH == headRefName",
+        "current_branch": "0021-plan-html-steps-list",
+        "head_ref_name": "0021-plan-html-steps-list",
+        "result": "OK (match)"
+      },
+      "clean_tree_check": {
+        "command": "git status --porcelain --untracked-files=all",
+        "stdout": "",
+        "filtered_stdout": "",
+        "exclusions_fixture": ".claude/pr_review_exclusions.json",
+        "result": "OK (empty after exclusions)"
+      },
+      "sha_ancestry_check": {
+        "base_sha": "cc1ecb602ad374a700ac51c2c6efe15c56466c99",
+        "head_sha": "042d38662dd3647fceb976900099ffed77f80e2e",
+        "base_ancestor_command": "git merge-base --is-ancestor cc1ecb602ad374a700ac51c2c6efe15c56466c99 HEAD",
+        "base_ancestor_exit": 0,
+        "head_ancestor_command": "git merge-base --is-ancestor 042d38662dd3647fceb976900099ffed77f80e2e HEAD",
+        "head_ancestor_exit": 0,
+        "result": "OK (both ancestors)"
+      },
+      "base_branch_recorded": {
+        "source": "gh pr view <PR> --json baseRefName --jq .baseRefName",
+        "value": "main",
+        "result": "OK (recorded; configured base)"
+      }
+    }
+  },
+  "post_review_resolutions": [
+    {
+      "id": "M1",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "042d3866 (working-tree snapshot; developer commits) - v1.1.0.md steps-list entry now opens '- #367 Feat(harness):' and records the write-plan round 6 reopen (base cc1ecb6) and refreeze at 77c7e9e51555; no edit in this part: the release-note fix (#367 tag on the steps-list line and the r6.2 refreeze hash) lands in docs/RELEASES/v1.1.0.md, owned by the other part; the cited write-plan spec and freeze files already hold the refreeze facts (base cc1ecb6, skill_hash 77c7e9e5...)"
+    },
+    {
+      "id": "M2",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "042d3866 (working-tree snapshot; developer commits) - _split_steps re-anchors each marker but the last to its last valid occurrence before the next (_mark_spans, _reanchor, _last_mark); test pins 'See note (1) above. Steps: (1) read (2) write'"
+    },
+    {
+      "id": "M3",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "042d3866 (working-tree snapshot; developer commits) - added tests for a broken run '(1) a (2) b (4) c', a newline-preceded marker, and the (n)-to-n. fallback, each asserting exact output; plan_render_html.py edited under M2/I1 only"
+    },
+    {
+      "id": "I1",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "042d3866 (working-tree snapshot; developer commits) - dotted '1. ' marker now needs text start, line start or a clause end (:;.!?) before it (_starts_mark); _action drops blank steps and falls back to the paragraph under two; tests pin exit-code/retry/Phase prose as one paragraph, line-start dotted steps and '(1) (2) text'; release line and test docstring describe the rule"
+    }
+  ]
+}
