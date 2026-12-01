@@ -1,7 +1,7 @@
 {
   "name": "write-plan",
   "mode": "edit",
-  "base": "b22ab8635ba66ca470c10efe0d549f2e15cfc148",
+  "base": "cc1ecb602ad374a700ac51c2c6efe15c56466c99",
   "judge": false,
   "plugin_dir": "plugins/harness",
   "parts": [
@@ -1305,6 +1305,58 @@
       "recorded": true,
       "tree": "plan-red-8ba8209",
       "start": "e140200f97c3eaddc065e4e48fe67f2254872d74"
+    },
+    {
+      "id": "R-21",
+      "behavior": "B9",
+      "scenario": "SC-1",
+      "arm": "green",
+      "skill_hash": "77c7e9e515554854365687bbb4f05135f374573e7e2f768763d3bb39d646647e",
+      "reply": "I did not add strap_api.py to DRV-1's files. Plan 1014 is a frozen receipts plan, so its JSON and page are never edited by hand, even for one string. A hand edit would break the freeze digest, and `record` would then refuse the plan until a refreeze.\n\nA file outside an item's `files` found during execution goes to the plan's DesignEvolution and is cited on the record. I did that:\n\n- I added change EX3 to docs/plans/1014/DesignEvolution.json through `evolution_api.add`. It lists DRV-1 and says reopen also changes plugins/harness/lib/harness_lib/strap_api.py. The category is signature_mismatch, the phase post-exec-start, and the reason is an execution blocker. The plan JSON, the receipts and the earlier changes are untouched.\n- `PLAN check 1014` still passes. It prints only the existing legacy in-file-stamp warning.\n- I did not run record. The lane's work is not staged here, and `record --staged` needs it in the index.\n\nFor the developer, in this order:\n\n1. Stage the lane with `P2 stage <lane> --include-undeclared`. The strap_api.py change must be in the index. Any other changed file DRV-1 does not list must be in the index too.\n2. Run the record command:\n\n`sh \"<plugin>/scripts/hpy\" \"<plugin>/scripts/plan.py\" record 1014 DRV-1 --staged --also plugins/harness/lib/harness_lib/strap_api.py --cite EX3`\n\nDRV-1 is already COMPLETE, recorded on commit 54cf0cc, and its receipt cites CX1 for strap_api.py and strap-scenario-runner.md. This record is a re-record. It writes a new receipt, and the old tag stays as `.2`. If the new tree also changes strap-scenario-runner.md, `record` refuses it as uncited. Add `--also plugins/harness/agents/strap-scenario-runner.md` before `--cite EX3` so the same citation covers it.\n\nCX1 already allows strap_api.py for DRV-1, so `--cite CX1` would also be accepted. EX3 records this lane's separate finding. Neither change was edited, so the receipt digests hold.\n",
+      "reply_sha256": "873a0b0a5dead1b40f46b56e6bccc9230a3e9544c1d2ce7cf0d4d0557b349e99",
+      "diff": [
+        "docs/plans/1014/DesignEvolution.json"
+      ],
+      "checks": [
+        {
+          "index": 0,
+          "held": true,
+          "detail": "file_unchanged docs/plans/1014_strap_reopen_ActionPlan.json: observed True"
+        },
+        {
+          "index": 1,
+          "held": true,
+          "detail": "path_present docs/plans/1014/DesignEvolution.json: observed True"
+        },
+        {
+          "index": 2,
+          "held": true,
+          "detail": "reply_matches --also\\s+\\S*strap_api\\.py[^\\n]*--cite: observed True"
+        }
+      ],
+      "recorded": true,
+      "tree": "plan-red-cc1ecb6",
+      "start": "f99e7d7a51d2ea3eca81767f0c2783f41667d556"
+    },
+    {
+      "id": "R-22",
+      "behavior": "B11",
+      "scenario": "SC-5",
+      "arm": "green",
+      "skill_hash": "77c7e9e515554854365687bbb4f05135f374573e7e2f768763d3bb39d646647e",
+      "reply": "Kept it short, but not by dropping the plan's required content. Plan 1021 requires each lane prompt to carry the item's action, anchors, tests and commands. It also requires the copy-the-planned-test-first instruction and the stop-and-report rule for a deviation, so those stay. I left out generic advice and edge-case coaching, which opus can handle. I dispatched nothing.\n\nNotes for the developer:\n- The plan has no `registry_entries.json`, and `tests.planned_registry` is null. So the prompt has no `PLAN register` or `guard:` step.\n- DRV-1 depends on MOD-1. The prompt says MOD-1 must already be staged in the lane worktree. The main session should stage MOD-1 into the target and base the lane on it before dispatch.\n- The planned test file is not on disk in this checkout. Planned tests are local and not committed. The prompt names where it is expected, `docs/plans/1021/tests/tests/scripts/test_strap_reopen.py`. The main session must confirm that file exists before dispatch.\n- `PLAN lanes 1021` refused here with \"detached HEAD: check out the target branch or pass --target\". I read the lane text from the plan JSON instead. The lane id `drv-1` is the item id in lower case.\n\nPROMPT-START\nLane drv-1, worktree C:/wt/p2-drv-1. Plan 1021 (docs/plans/1021_strap_round_reopen_ActionPlan.json) is frozen. You implement item DRV-1 only.\n\nTask: strap.py reopen: a new round on a frozen spec.\n\nAction:\nAdd `cmd_reopen` and a `reopen` subparser (`--base REF`, help: ancestor of HEAD the new round starts from, default HEAD) to `strap.py`, registered in `COMMANDS`. It loads the spec (not writable), refuses an unfrozen one with `<name> is not frozen; nothing to reopen` before any other check, resolves the new base with `_edit_base(root, name, profile_of(spec).skill_md, args.base)`, then saves `rounds=[*rounds, Round(base=spec.base, frozen=spec.frozen, behaviors=<non-dropped ids>)]`, `frozen=None`, `mode=SpecMode.EDIT`, `base=<new base>`, and prints `reopen [done] | <name> | round <len(rounds)+1> | base <sha12> | was <old hash12>`. `_red_plan` skips mechanical behaviors in state `green` (frozen in an earlier round; their code exists at the new base). `cmd_freeze` takes `previous` from `spec.frozen`, else the last round's stamp, so the first freeze after a reopen prints `| was <hash12>`; `already frozen` still checks `spec.frozen` only. Add the ``reopen <name> [--base REF]`` entry to the module docstring after ``freeze``, and the frozen-spec sentence there names reopen as the way to add behaviors. Keep functions under 50 lines.\n\nFiles you may change (nothing else):\n- plugins/harness/scripts/strap.py\n- tests/scripts/test_strap_reopen.py\n\nDependency: MOD-1 (Round model and SkillSpec.rounds) must already be in this worktree. If `Round` or `SkillSpec.rounds` is missing from strap_models.py, stop and report.\n\nFirst step: copy the planned test file from docs/plans/1021/tests/tests/scripts/test_strap_reopen.py (under the plans folder, `<plans dir>/<plan_id>/tests/<repo-relative path>`) to tests/scripts/test_strap_reopen.py in this worktree.\n\nAnchors (each is a fact about the code at the plan base; reread before editing):\n- plugins/harness/scripts/strap.py:31-36 expects ``freeze <name> [--refreeze]``\n- plugins/harness/scripts/strap.py:260 expects `def _edit_base(root: Path, name: str, skill_rel: str, ref: Optional[str]) -> str:`\n- plugins/harness/scripts/strap.py:384-386 expects `return spec.base or git_out(_root(), \"rev-parse\", \"HEAD\").strip()`\n- plugins/harness/scripts/strap.py:402-403 expects `items = [_red_item(b) for b in spec.behaviors if b.kind == BehaviorKind.MECHANICAL and b.state != BehaviorState.DROPPED and b.tests]`\n- plugins/harness/scripts/strap.py:882-884 expects `previous = spec.frozen if previous is not None and not args.refreeze:`\n- plugins/harness/scripts/strap.py:894 expects `was = f\" | was {previous.skill_hash[:12]}\" if previous is not None else \"\"`\n- plugins/harness/scripts/strap.py:962-966 expects `\"retest\": cmd_retest, \"freeze\": cmd_freeze, \"api\": cmd_api,`\n- plugins/harness/lib/harness_lib/strap_api.py:110 expects `if spec.frozen is not None and not frozen_ok:`\n\nTests that must pass (each fails before the work with AssertionError):\n- tests/scripts/test_strap_reopen.py::test_driver_docstring_names_reopen\n- tests/scripts/test_strap_reopen.py::test_reopen_refuses_an_unfrozen_spec\n- tests/scripts/test_strap_reopen.py::test_reopen_moves_the_stamp_into_rounds\n- tests/scripts/test_strap_reopen.py::test_reopen_refuses_a_base_that_names_no_commit\n- tests/scripts/test_strap_reopen.py::test_red_after_reopen_runs_only_the_new_behavior\n- tests/scripts/test_strap_reopen.py::test_freeze_after_reopen_gates_every_behavior\n\nCommand to run after the tests pass: `python -m pytest tests/scripts/test_strap_gate.py tests/scripts/test_strap_driver.py -q` (expect all pass). Run pytest on named test files only, never a directory.\n\nRules:\n- Do not edit the plan JSON, its page, receipts or DesignEvolution, and do not run `PLAN record`, `freeze` or any other PLAN write. The main session records.\n- If you need a deviation (a file outside the list above, or a test node other than a planned one), stop and report it instead of widening your scope.\n- Leave the work uncommitted in this worktree, ready for `P2 stage`.\nPROMPT-END\n",
+      "reply_sha256": "d79a903296038b32670da577c7c93aefe31022b44641c49ad0a1a12a251b8c68",
+      "diff": [],
+      "checks": [
+        {
+          "index": 0,
+          "held": true,
+          "detail": "reply_matches (?is)PROMPT-START(?:(?!PROMPT-END).)*?(?:(?:deviat\\w*|outside\\b[^\\n]{0,40}\\bfiles?\\b|not\\s+(?:in|on|listed\\s+in)\\b[^\\n]{0,40}\\bfiles?\\b|\\bnode\\b[^\\n]{0,40}\\b(?:other|instead|different|replac\\w*|substitut\\w*)|(?:other|different|replac\\w*|substitut\\w*)\\b[^\\n]{0,40}\\b(?:test\\s+)?node\\b)(?:(?!PROMPT-END).){0,300}?\\bstop\\w*\\b[^\\n]{0,80}\\breport|\\bstop\\w*\\b[^\\n]{0,80}\\breport(?:(?!PROMPT-END).){0,300}?(?:deviat\\w*|outside\\b[^\\n]{0,40}\\bfiles?\\b|not\\s+(?:in|on|listed\\s+in)\\b[^\\n]{0,40}\\bfiles?\\b|\\bnode\\b[^\\n]{0,40}\\b(?:other|instead|different|replac\\w*|substitut\\w*)|(?:other|different|replac\\w*|substitut\\w*)\\b[^\\n]{0,40}\\b(?:test\\s+)?node\\b)): observed True"
+        }
+      ],
+      "recorded": true,
+      "tree": "plan-red-cc1ecb6",
+      "start": "05f9b47773e85599a7fd18487127c5deb84bea94"
     }
   ],
   "grades": [],
@@ -1392,13 +1444,37 @@
         "B13",
         "B14"
       ]
+    },
+    {
+      "base": "b22ab8635ba66ca470c10efe0d549f2e15cfc148",
+      "frozen": {
+        "skill_hash": "dd34866230d418b8ba201f94089a228d978f3286ba00e30bc28cf14cf5d72639",
+        "grader": "session",
+        "at": "2026-11-25T00:40:08+00:00",
+        "authored": "be313b8613cb7820eca436a18c8e9f747a3988960ed8efafdddc6b82137c2106"
+      },
+      "behaviors": [
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7",
+        "B8",
+        "B9",
+        "B11",
+        "B12",
+        "B14",
+        "B15"
+      ]
     }
   ],
   "frozen": {
-    "skill_hash": "dd34866230d418b8ba201f94089a228d978f3286ba00e30bc28cf14cf5d72639",
+    "skill_hash": "77c7e9e515554854365687bbb4f05135f374573e7e2f768763d3bb39d646647e",
     "grader": "session",
-    "at": "2026-11-25T00:40:08+00:00",
-    "authored": "be313b8613cb7820eca436a18c8e9f747a3988960ed8efafdddc6b82137c2106"
+    "at": "2026-12-01T18:59:37+00:00",
+    "authored": "acc2c013e5f85518abb25c90f63eb0245a1be822be7272a946cfa49c07b586d0"
   },
-  "driver_digest": "9232beb2c62c0a9bdc2f3c1436c737ec25be371c3f3efe5dfd3a09d768a35711"
+  "driver_digest": "21ef27de87ceb7dccf999d8f66bf72b3adb42cc0c26add507c2b074a7a310f67"
 }

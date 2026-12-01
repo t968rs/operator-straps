@@ -1,0 +1,20 @@
+{
+  "kind": "reopen",
+  "round": 6,
+  "seq": 1,
+  "tree": null,
+  "files": {},
+  "ignored": {},
+  "at": "2026-12-01T18:54:39+00:00",
+  "base": "cc1ecb602ad374a700ac51c2c6efe15c56466c99",
+  "history": false,
+  "digest": null,
+  "records": null,
+  "skill_hash": null,
+  "grader": null,
+  "reason": null,
+  "old_base": null,
+  "new_base": null,
+  "match": null,
+  "from_name": null
+}
