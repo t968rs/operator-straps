@@ -11,12 +11,14 @@ blocks nothing. Malformed lines of the laps file are skipped, never rewritten.
 ## What the stamp shows
 
 Rust-colored text (`#B7410E`, `STAMP_COLOR` in `hooks/render.tsx`), right-aligned to the transcript width. A reply block's stamp sits on its own row under the
-block; a `TurnDuration` stamp sits on the same row as that line. The time is the local stop time, `HH:MM:SS`.
+block, the `since prompt` and `on branch` parts on a second right-aligned row under the stop time and the lap;
+a `TurnDuration` stamp sits on the same row as that line, every part on that one row. The time is the local
+stop time, `HH:MM:SS`.
 
-| Turn | Stamp |
+| Turn | Stamp under a reply |
 |------|-------|
-| `prompt`: the developer's message started it | `14:32:07 · lap 3m 12s · on branch 2h 14m` |
-| `wake`: no developer prompt attached (a background agent finished, a task notification, a resume after compaction) | `14:41:55 · lap 38s · since prompt 9m 48s · on branch 2h 23m` |
+| `prompt`: the developer's message started it | `14:32:07 · lap 3m 12s`<br>`on branch 2h 14m` |
+| `wake`: no developer prompt attached (a background agent finished, a task notification, a resume after compaction) | `14:41:55 · lap 38s`<br>`since prompt 9m 48s · on branch 2h 23m` |
 
 A duration is `Ns` under a minute, `Mm Ss` under an hour and `Hh Mm` above. A wake turn with no prompt ever in
 the session omits the `since prompt` part. The `on branch` part (see Time on the branch) is omitted when the
@@ -48,22 +50,25 @@ drawn, and the two timers may disagree: that is information, not a bug.
 
 ## Time on the branch
 
-- **Branch.** At each main-loop stop the mod asks git for the checked-out branch in the git top level of the
-  session cwd, the way session-bookmark does: `git rev-parse --abbrev-ref HEAD`, else `git symbolic-ref --short
-  HEAD` (a branch with no commits yet). The branch is read at the stop, so a turn that switches branches counts
+- **Branch.** At each main-loop stop the mod runs `git branch --show-current` in the project root (the folder
+  holding `.claude/harness.json` and the branches file), so a session cwd inside a nested repository such as a
+  submodule still reads the project's branch. The command prints the bare name even when a tag shares it
+  (`git rev-parse --abbrev-ref HEAD` would print `heads/<name>` and restart the clock under a new key), and it
+  names a branch with no commits yet. The branch is read at the stop, so a turn that switches branches counts
   toward the branch it ends on.
 - **First prompt.** The press of the first `prompt` turn that stops on a branch is that branch's first prompt.
   It is written once to the branches file (below) and never replaced by a later prompt, in this session or any
   other in the checkout. A wake turn on a branch with no record records nothing.
 - **Value.** `on branch` runs from the branch's first prompt to the turn's stop, so it spans sessions, restarts
   and `/clear`, and on the first prompt turn on a branch it equals the lap.
-- **Detached HEAD.** No branch, no part: git prints `HEAD`, nothing is recorded and the row stores null. A short
+- **Detached HEAD.** No branch, no part: git prints no name, nothing is recorded and the row stores null. A short
   sha would restart the clock at every commit, so it is not used as a key.
-- **Outside git** (git found no top level) no branch is asked for and the part is omitted.
+- **Outside git** (git found no top level of the session cwd) no branch is asked for and the part is omitted.
+  A git run that fails in the project root counts as no branch.
 
 ### The branches file
 
-`<state_dir>/lap-stamp/branches.json`, beside the laps file, one per checkout:
+`<state_dir>/lap-stamp/branches.json`, beside the laps file, one per checkout when `state_dir` is relative:
 
 ```json
 {
@@ -76,10 +81,13 @@ drawn, and the two timers may disagree: that is information, not a bug.
 
 Each value is the first prompt, ISO 8601 with local offset. The file holds branch names and times only, no
 paths. It is written only when a branch gains its first prompt, with every other key and entry kept as read. A
-file that exists but does not read, or is not a JSON object with an object `branches`, is never rewritten, and
-the stops in that checkout show no `on branch` part until it is fixed or deleted; an entry that is not a time
-counts as no record and the next prompt on that branch replaces it. Deleting the file, or one entry, restarts
-the clock of those branches at their next prompt.
+file that exists but does not read, is not a JSON object, holds a `v` other than `1` or a `branches` value that
+is not an object is never rewritten, and the stops in that checkout show no `on branch` part until it is fixed
+or deleted. An empty file or an object without `branches` counts as no records and gains the key at the next
+first prompt. An entry that is not a time counts as no record and the next prompt on that branch replaces it.
+Deleting the file, or one entry, restarts the clock of those branches at their next prompt. The file is per
+checkout only while `state_dir` is relative: an absolute `state_dir` puts every checkout and project that
+points there on one branches file, keyed by branch name alone (see Known limitations).
 
 ## Matching a reply to its row
 
@@ -92,8 +100,8 @@ can match.
 - **Identical replies.** Several rows can share a hash, so every such copy gets one stamp listing all the
   candidates in file order, for example
   `identical replies: 14:32:07 lap 3m 12s | 14:41:55 lap 38s · since prompt 9m 48s` (a wake candidate adds its
-  `since prompt`, and a candidate with a known time on the branch its `on branch`). Each copy's own entry is always among those listed; a stamp too wide wraps onto further
-  right-aligned rows.
+  `since prompt`, and a candidate with a known time on the branch its `on branch`). Each copy's own entry is
+  always among those listed; a stamp too wide wraps onto further right-aligned rows.
 - **Turns with no final text.** An aborted turn or a turn of tool calls only still writes a row, with a null
   `answer_hash` and `answer_len` 0. Its stamp goes on that turn's `TurnDuration` line, matched by the line's
   duration against `stop_at - start_at` within 2000 ms, and only when exactly one row of the session falls in
@@ -129,7 +137,7 @@ assumes one writer per checkout; see Known limitations.
 | `answer_hash` | The answer's fingerprint hash; null for an empty answer. |
 | `answer_len` | The normalized answer's length; 0 for an empty answer. |
 | `branch_first_prompt_at` | The first prompt on the branch checked out at the stop, ISO 8601 with local offset; null when unknown. |
-| `on_branch_ms` | `stop_at - branch_first_prompt_at` in milliseconds, else null. |
+| `on_branch_ms` | `stop_at - branch_first_prompt_at` in milliseconds, clamped to 0 when the recorded first prompt lies after the stop; else null. |
 
 The rows hold no absolute or local paths, no branch name and no prompt or answer text, and the file alone is
 enough to recompute every value a stamp shows.
@@ -194,9 +202,9 @@ leaves its cell blank.
 Every cell is padded to its column's width and durations are right-aligned, so the table lines up as plain text
 and still renders as markdown. Every line fits the terminal width at the moment the command runs when the stop
 time and the lap alone fit: columns go least useful first (stop reason, wake, session, `#`, date, kind, on
-branch, since prompt) until the table fits or only the stop time and the lap remain, and those two are never dropped, even
-past the width. The summary line is cut with an ellipsis. The command answers without a model turn,
-and its output stays out of the model's requests.
+branch, since prompt) until the table fits or only the stop time and the lap remain, and those two are never
+dropped, even past the width. The summary line is cut with an ellipsis. The command answers without a model
+turn, and its output stays out of the model's requests.
 
 ## State
 
@@ -236,8 +244,12 @@ These follow from the file write, not from a host reading:
 - **A branch name is a key, not an identity.** A branch deleted and created again under the same name keeps its
   old first prompt until its entry is removed from the branches file. A branch's record is per checkout: the
   same branch checked out in another linked worktree starts its own clock there.
-- **One git call per stop.** Reading the branch costs one `git rev-parse` (two on a branch with no commits) at
-  every main-loop stop in a git project.
+- **An absolute `state_dir` shares the branches file.** Entries are keyed by branch name only, so every
+  checkout and project configured with the same absolute `state_dir` reads and writes one branches file: `main`
+  or `dev` in one project picks up another project's first prompt and reports its `on branch` time from it.
+  A relative `state_dir` keeps one file per checkout.
+- **One git call per stop.** Reading the branch costs one `git branch --show-current` at every main-loop stop
+  in a git project.
 
 ## Checks
 

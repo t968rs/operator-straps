@@ -36,7 +36,10 @@ export type LapRow = {
    * (a detached HEAD, no git, no prompt on the branch yet). Absent on rows written before lap-stamp 0.2.0.
    */
   branch_first_prompt_at?: string | null
-  /** `stop_at - branch_first_prompt_at`, else null. Absent on rows written before lap-stamp 0.2.0. */
+  /**
+   * `stop_at - branch_first_prompt_at`, clamped to 0 when the recorded first prompt lies after the stop; else
+   * null. Absent on rows written before lap-stamp 0.2.0.
+   */
   on_branch_ms?: number | null
 }
 

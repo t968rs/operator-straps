@@ -11,7 +11,10 @@ import { isStamp } from './row'
 
 export const BRANCHES_VERSION = 1
 
-/** What `git rev-parse --abbrev-ref HEAD` prints on a detached HEAD. */
+/**
+ * What `git rev-parse --abbrev-ref HEAD` prints on a detached HEAD; `git branch --show-current`, which the glue
+ * runs, prints nothing there instead. Git refuses `HEAD` as a branch name, so neither answer is ever a branch.
+ */
 const DETACHED_HEAD = 'HEAD'
 
 /** The branches file as read: a JSON object whose `branches` value maps a branch name to its first prompt. */
@@ -32,7 +35,7 @@ export function branchKey(name: string | null | undefined): string | null {
 
 /**
  * The branches file text as a record: a fresh one for an absent (empty) file; null when the text is not a JSON
- * object or its `branches` value is not one, so a malformed file is never rewritten.
+ * object, its `branches` value is not one, or its `v` is another version, so such a file is never rewritten.
  */
 export function parseBranches(text: string): BranchFile | null {
   const body = (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text).trim()
@@ -44,6 +47,7 @@ export function parseBranches(text: string): BranchFile | null {
     return null
   }
   if (!isObject(data)) return null
+  if (data.v !== undefined && data.v !== BRANCHES_VERSION) return null
   if (data.branches === undefined) return { ...data, branches: {} }
   return isObject(data.branches) ? data : null
 }

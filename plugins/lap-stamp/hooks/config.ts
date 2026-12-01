@@ -9,7 +9,11 @@ export const DEFAULT_STATE_DIR = '.claude/state/harness'
 /** The laps file, relative to `state_dir`: one JSONL per checkout in the mod's own folder. */
 export const LAPS_PATH = 'lap-stamp/laps.jsonl'
 
-/** The branches file, relative to `state_dir`: each branch's first prompt, one JSON object per checkout. */
+/**
+ * The branches file, relative to `state_dir`: each branch's first prompt, one JSON object per checkout. Its entries
+ * are keyed by branch name only, so an absolute `state_dir` shares one file, and its branch names, across every
+ * checkout and project that points there.
+ */
 export const BRANCHES_PATH = 'lap-stamp/branches.json'
 
 /** The state folder, a project-relative POSIX path or an absolute one. */
