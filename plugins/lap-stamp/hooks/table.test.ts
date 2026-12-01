@@ -123,6 +123,24 @@ describe('lapTimesText', () => {
     )
   })
 
+  test('a row with a time on the branch adds the On branch column after Since prompt', () => {
+    const rows = [rowAt(5, { on_branch_ms: 8_040_000 }), rowAt(75, {}, 'wake')]
+    expect(lapTimesText(rows, { isAllSessions: false, limit: 50, columns: 200 }).split('\n').slice(2)).toEqual([
+      '| # | Stop     | Kind   |    Lap | Since prompt | On branch | Wake              | Stop reason |',
+      '|--:|----------|--------|-------:|-------------:|----------:|-------------------|-------------|',
+      '| 1 | 14:00:05 | prompt |     5s |              |    2h 14m |                   | answer      |',
+      '| 2 | 14:01:15 | wake   | 1m 15s |       1m 15s |           | task-notification | answer      |',
+    ])
+  })
+
+  test('On branch is dropped after Kind and before Since prompt', () => {
+    const rows = [rowAt(5, { on_branch_ms: 8_040_000 }), rowAt(75, {}, 'wake')]
+    const header = (columns: number): string =>
+      lapTimesText(rows, { isAllSessions: false, limit: 50, columns }).split('\n')[2] ?? ''
+    expect(header(50)).toBe('| Stop     |    Lap | Since prompt | On branch |')
+    expect(header(40)).toBe('| Stop     |    Lap | Since prompt |')
+  })
+
   test('a pipe in a cell is escaped so the table keeps its columns', () => {
     const rows = [rowAt(75, { wake: 'a|b' }, 'wake')]
     expect(lapTimesText(rows, { isAllSessions: false, limit: 50, columns: 200 })).toContain('a\\|b')

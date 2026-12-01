@@ -28,16 +28,21 @@ const ELLIPSIS = '…'
 const dateOf = (iso: string): string => /^\d{4}-(\d{2}-\d{2})T/.exec(iso)?.[1] ?? '--'
 const durationOr = (ms: number | null): string => (ms === null ? '' : formatDuration(ms))
 
-const NUMBER: Column = { header: '#', cell: (_r, n) => String(n), isRight: true, dropRank: 4 }
-const SESSION: Column = { header: 'Session', cell: r => r.session.slice(0, 8), isRight: false, dropRank: 5 }
-const DATE: Column = { header: 'Date', cell: r => dateOf(r.stop_at), isRight: false, dropRank: 3 }
+const NUMBER: Column = { header: '#', cell: (_r, n) => String(n), isRight: true, dropRank: 5 }
+const SESSION: Column = { header: 'Session', cell: r => r.session.slice(0, 8), isRight: false, dropRank: 6 }
+const DATE: Column = { header: 'Date', cell: r => dateOf(r.stop_at), isRight: false, dropRank: 4 }
+/** Shown only when a shown row has a time on the branch: older rows and detached-HEAD turns have none. */
+const ON_BRANCH: Column = {
+  header: 'On branch', cell: r => durationOr(r.on_branch_ms ?? null), isRight: true, dropRank: 2,
+}
 const TAIL: readonly Column[] = [
   { header: 'Stop', cell: r => clockOf(r.stop_at), isRight: false, dropRank: 0 },
-  { header: 'Kind', cell: r => r.kind, isRight: false, dropRank: 2 },
+  { header: 'Kind', cell: r => r.kind, isRight: false, dropRank: 3 },
   { header: 'Lap', cell: r => formatDuration(r.lap_ms), isRight: true, dropRank: 0 },
   { header: 'Since prompt', cell: r => durationOr(r.since_prompt_ms), isRight: true, dropRank: 1 },
-  { header: 'Wake', cell: r => r.wake ?? '', isRight: false, dropRank: 6 },
-  { header: 'Stop reason', cell: r => r.reason, isRight: false, dropRank: 7 },
+  ON_BRANCH,
+  { header: 'Wake', cell: r => r.wake ?? '', isRight: false, dropRank: 7 },
+  { header: 'Stop reason', cell: r => r.reason, isRight: false, dropRank: 8 },
 ]
 
 /** `/lap-times` arguments: optional `all` and an optional positive count, in any order; null for anything else. */
@@ -109,7 +114,9 @@ export function lapTimesText(rows: readonly LapRow[], opts: TableOptions): strin
   }
   const first = Math.max(0, rows.length - opts.limit)
   const shown = rows.slice(first)
-  const specs = opts.isAllSessions ? [NUMBER, SESSION, DATE, ...TAIL] : [NUMBER, ...TAIL]
+  const hasBranch = shown.some(r => r.on_branch_ms != null)
+  const tail = hasBranch ? TAIL : TAIL.filter(col => col !== ON_BRANCH)
+  const specs = opts.isAllSessions ? [NUMBER, SESSION, DATE, ...tail] : [NUMBER, ...tail]
   const kept = fitColumns(specs.map(col => filled(col, shown, first)), opts.columns)
   return [summaryLine(rows, shown.length, opts), '', ...tableLines(kept, shown.length)].join('\n')
 }

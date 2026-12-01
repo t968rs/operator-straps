@@ -119,6 +119,17 @@ describe('stampText', () => {
   test('a prompt turn never shows since prompt, even with a value', async () => {
     expect(stampText(row('a', { since_prompt_ms: 5_000 }))).toBe('14:32:07 · lap 3m 12s')
   })
+
+  test('a known time on the branch comes last, in the same duration format', async () => {
+    const onBranch = { on_branch_ms: 2 * 3_600_000 + 14 * 60_000 + 30_000 }
+    expect(stampText(row('a', onBranch))).toBe('14:32:07 · lap 3m 12s · on branch 2h 14m')
+    expect(stampText(wakeRow('a', onBranch))).toBe('14:41:55 · lap 38s · since prompt 9m 48s · on branch 2h 14m')
+  })
+
+  test('a null or absent time on the branch (a detached HEAD, an older row) draws no branch part', async () => {
+    expect(stampText(row('a', { on_branch_ms: null }))).toBe('14:32:07 · lap 3m 12s')
+    expect(stampText(wakeRow('a', { since_prompt_ms: null, on_branch_ms: null }))).toBe('14:41:55 · lap 38s')
+  })
 })
 
 describe('rowsForBlock', () => {
@@ -172,6 +183,13 @@ describe('blockStamp', () => {
     const c = row('same', { stop_at: localIso(15, 0, 0), lap_ms: 61_000 })
     expect(blockStamp([a, b, c])).toBe(
       'identical replies: 14:32:07 lap 3m 12s | 14:41:55 lap 38s · since prompt 9m 48s | 15:00:00 lap 1m 1s',
+    )
+  })
+
+  test('a candidate with a known time on the branch lists it', async () => {
+    const a = row('same', { on_branch_ms: 90_000 })
+    expect(blockStamp([a, row('same')])).toBe(
+      'identical replies: 14:32:07 lap 3m 12s · on branch 1m 30s | 14:32:07 lap 3m 12s',
     )
   })
 
