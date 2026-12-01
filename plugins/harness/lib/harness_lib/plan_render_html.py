@@ -25,7 +25,7 @@ from __future__ import annotations
 import html
 import json
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from harness_lib import plan_live, plan_receipts, plan_record
 from harness_lib.plan_doc import pip_html_path, pip_path
@@ -166,6 +166,46 @@ def _item_meta(item: ActionItem) -> List[str]:
     return lines + (["<p><strong>Anchors:</strong></p>", "<ul>", *anchors, "</ul>"] if anchors else [])
 
 
+# The two ways an action numbers its steps inline, ``(1) `` and ``1. ``; a marker starts the text or a word.
+_STEP_MARKS = ("({n}) ", "{n}. ")
+
+
+def _find_mark(text: str, token: str, at: int) -> int:
+    """The first ``token`` in ``text`` from ``at`` that starts the text or follows whitespace; -1 for none."""
+    found = text.find(token, at)
+    while found > 0 and not text[found - 1].isspace():
+        found = text.find(token, found + 1)
+    return found
+
+
+def _split_steps(text: str, mark: str) -> List[str]:
+    """``text`` cut at markers ``mark`` numbered 1, 2, 3 ... in order: the lead, then one entry per step.
+
+    Only the whole text when fewer than two markers run in order.
+    """
+    spans: List[Tuple[int, int]] = []
+    while True:
+        token = mark.format(n=len(spans) + 1)
+        found = _find_mark(text, token, spans[-1][1] if spans else 0)
+        if found < 0:
+            break
+        spans.append((found, found + len(token)))
+    if len(spans) < 2:
+        return [text]
+    ends = [start for start, _ in spans[1:]] + [len(text)]
+    return [text[:spans[0][0]]] + [text[body:end] for (_, body), end in zip(spans, ends)]
+
+
+def _action(text: str) -> List[str]:
+    """The action paragraph; inline numbered steps as an ordered list under the text before them."""
+    for mark in _STEP_MARKS:
+        lead, *steps = [part.strip() for part in _split_steps(text, mark)]
+        if steps:
+            head = [f'<p class="action">{_e(lead)}</p>'] if lead else []
+            return head + ['<ol class="steps">' + "".join(f"<li>{_e(s)}</li>" for s in steps) + "</ol>"]
+    return [f'<p class="action">{_e(text)}</p>']
+
+
 def _steps(plan: ActionPlan, item: ActionItem) -> List[str]:
     steps = [f"<li>Test {_code(t.node)} fails with {_e(t.red)}, then passes</li>" for t in item.tests]
     steps += [f"<li>Run {_code(_expand_base(plan, c.run))}: {_e(c.expect)}</li>" for c in item.commands]
@@ -194,7 +234,7 @@ def _item(plan: ActionPlan, item: ActionItem) -> List[str]:
     ident = _e(item.id)
     return [f'<section class="item" id="item-{ident}" data-item="{ident}">',
             f"<h3>{ident}: {_e(item.title)} {_badge(item.id)}</h3>",
-            *_item_meta(item), f'<p class="action">{_e(item.action)}</p>', *_steps(plan, item),
+            *_item_meta(item), *_action(item.action), *_steps(plan, item),
             '<div class="receipt"><p class="note">No receipt.</p></div>',
             '<p class="changes" hidden></p>', "</section>"]
 
