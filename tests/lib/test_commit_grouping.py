@@ -346,6 +346,16 @@ class TestPlanningBinning:
             (PLAN,),
         ]
 
+    def test_lone_planning_doc_in_the_docs_bucket_keeps_its_group(self) -> None:
+        # docs/SPECS/ is a default planning prefix that the docs/ rule buckets as Docs, so its group is both
+        # the planning group and the fold target; with nothing else captured it stays a group of its own.
+        groups, _ = plan_commits(_caps("docs/SPECS/2026-12-01-x.md"))
+        assert [g.paths for g in groups] == [("docs/SPECS/2026-12-01-x.md",)]
+
+    def test_planning_doc_in_the_docs_bucket_folds_into_the_artifact_group(self) -> None:
+        groups, _ = plan_commits(_caps("docs/SPECS/2026-12-01-x.md", OFFLINE))
+        assert [g.paths for g in groups] == [(OFFLINE, "docs/SPECS/2026-12-01-x.md")]
+
     def test_binned_group_lands_last_with_planning_bucket(self) -> None:
         captures = _caps("scripts/fpm/io/a.py", "scripts/__tests__/test_a.py", PLAN, OFFLINE)
         groups, _ = plan_commits(captures)

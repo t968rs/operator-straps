@@ -1,0 +1,30 @@
+{
+  "kind": "freeze",
+  "round": 1,
+  "seq": 1,
+  "tree": "f2b5929b0c68cd2364cef8dbbc7f1ff6014565b1",
+  "files": {
+    "plugins/harness/lib/harness_lib/parallel_lanes.py": "2621d368d0678e7cef63d8b09d91f8a2b59363bf",
+    "plugins/harness/scripts/parallel2.py": "33f26070bb99bda339a92928a0800fe44addc64b",
+    "plugins/harness/skills/parallel2/README.md": "004dd444d827003fa18745d4c4153b9c5b046cdc",
+    "plugins/harness/skills/parallel2/SKILL.md": "01b9ec2b814d80264db7130111d846a6346e731b",
+    "tests/skills/test_parallel2_skill_contract.py": "a2a073ffcff148125f8146b68cab29d08512f0f8"
+  },
+  "ignored": {
+    "docs/plans/strap/parallel2/tests/tests/lib/test_parallel_lanes_brief.py": "de77e35af5639c517ecf8dde6efdbc2d95fec8c92827e737d6df323c6156f881",
+    "docs/plans/strap/parallel2/tests/tests/scripts/test_parallel2_detached.py": "9157c9e8e3467ddd1df0f787c1233000be31523ebacf21205f83e1c1ba8b3313",
+    "docs/plans/strap/parallel2/tests/tests/skills/test_parallel2_skill_contract.py": "13a14530ec1677dcd67322a7a354d42177013c71fc2e0903853d1a421e44fbe5"
+  },
+  "at": "2026-12-01T21:13:09+00:00",
+  "base": "c60e4dc08c6ac480027e3b2ac989a66002b82c96",
+  "history": false,
+  "digest": null,
+  "records": null,
+  "skill_hash": "ce4fe17196501e882d0117665ef0d0759f396d43c45bd6e5e0aa1bbe8910dbc6",
+  "grader": "session",
+  "reason": null,
+  "old_base": null,
+  "new_base": null,
+  "match": null,
+  "from_name": null
+}

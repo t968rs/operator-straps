@@ -46,15 +46,21 @@ checkout, or when the lane changed paths outside its declared files (unless `--i
 | Step | Command | Result |
 |---|---|---|
 | Plan | `parallel2.py plan plan.json` (`-` for stdin) | Overlap check, waves, prongs, probe profiles; run state written |
-| Set up a wave | `parallel2.py setup --wave N [--probe] [--with-setup]` | One worktree and branch `p2/<lane>` per implement lane, registered one at a time (`git worktree add --no-checkout`), then checked out in parallel, from HEAD (or an index snapshot of staged work); one brief per lane; dispatch rows; `--probe` adds the probe prompts, `--with-setup` runs `worktree_setup` and `worktree_baseline` per lane |
+| Set up a wave | `parallel2.py setup --wave N [--probe] [--with-setup]` | One worktree and branch `p2/<lane>` per implement lane, registered one at a time (`git worktree add --no-checkout`), then checked out in parallel, from HEAD (or an index snapshot of staged work); one brief per lane (its task, the plan's optional `context` under `## Context`, and a closing `## Report`); dispatch rows; `--probe` adds the probe prompts, `--with-setup` runs `worktree_setup` and `worktree_baseline` per lane |
 | Probe | `parallel2.py probe --wave N [--passed P1 ...]` | One probe prompt per tool profile that no clean probe covers; `--passed` records clean profiles |
 | Stage a lane | `parallel2.py stage <lane> [--include-undeclared]` | Lane's diff merged three-way into the target checkout's index, no commit; `--include-undeclared` also stages paths outside the lane's files |
 | Inspect | `parallel2.py status` | Lanes with wave, status, branch, worktree |
 | Clean up | `parallel2.py cleanup [--lane L ...] [--all]` | Staged lanes' worktrees and branches removed; `--lane` for named lanes, `--all` for every lane |
 
 Run state lives under the project's `state_dir` (`parallel2/<target>.json`, briefs in `parallel2/<target>/`),
-one run per target branch. `--target BRANCH` names the run when the checkout is on another branch; `setup` and
-`stage` still require the target to be checked out.
+one run per target branch. `--target BRANCH` names the run when the checkout is on another branch; `stage`, and
+`setup` of every wave of a run holding an implement lane (its read-only waves too, so reviewers read the target
+tree), still require the target to be checked out. A run of read-only lanes cuts no worktree and stages
+nothing, so it sets up from any checkout, and its lanes read that checkout as it stands (no index snapshot). On
+a detached HEAD a plan of read-only lanes needs no `--target` and names its run `detached-<sha7>`, which later
+commands on that commit find without `--target`; a plan holding an implement lane is refused there without
+`--target`. Once HEAD moves, the refusal lists the detached runs left behind: pass `--target detached-<sha7>`
+to reach one.
 
 ## Worked example: a three-wave refactor
 
@@ -82,7 +88,7 @@ Skills that apply per wave (those outside this plugin apply when installed):
 |---|---|---|
 | W0 | Worktree placement outside the project, IDE file locks | `harness:d-w` (conventions only; `parallel2 setup` cuts the lanes and runs `worktree_setup` and `worktree_baseline` only with `--with-setup`) |
 | W1, W2 dispatch | Mechanical overlap and permissions | `harness:parallel2` |
-| W1, W2 dispatch | Conceptual overlap: lanes on different files sharing an invariant | `superpowers-lt:dispatching-parallel-agents` |
+| W1, W2 dispatch | Conceptual overlap: failures with one cause, lanes sharing state or an invariant | `harness:parallel2` ("When to keep work inline instead", "Independence check") |
 | W1A, W2A | A failing test before runtime code | `harness:tdd-strapped` |
 | W1A, W1B | One evidence shape per lane for the merge decision | `harness:subagent-reporting` |
 | W1C | CI and guard-suite edits | the project's CI-discipline skill, if any |
@@ -95,8 +101,9 @@ Reading the example:
    completion.
 3. **A lane can sit in several domains.** W1A is test discipline (red to green) and lane evidence (it reports to
    the merge gate).
-4. **`parallel2` and the dispatch skill pair on every multi-lane wave.** `parallel2` catches shared files; the
-   dispatch skill catches shared invariants across different files.
+4. **`plan` and the independence check pair on every multi-lane wave.** `plan` catches shared files; the
+   independence check in SKILL.md ("Independence check") catches shared state or invariants
+   across different files.
 5. **A wave that reads an earlier wave's output** gets it from the index: with changes staged, `setup` cuts
    the wave from a snapshot commit of the index on HEAD that no branch references, so staged earlier lanes
    are in the new lanes' base without a commit on the target. `setup` notes the snapshot, and notes unstaged

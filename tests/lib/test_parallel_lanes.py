@@ -61,6 +61,12 @@ def test_duplicate_ids_are_a_problem() -> None:
     assert any("duplicate" in p and "a" in p for p in problems)
 
 
+def test_a_context_that_is_not_a_string_is_a_problem() -> None:
+    raw = lane("a")
+    raw["context"] = ["not", "a", "string"]
+    assert plan_problems([raw]) == ["lane a: context must be a string"]
+
+
 def test_unknown_kind_empty_model_and_tools_are_problems() -> None:
     raw = lane("a")
     raw.update(kind="build", model="", tools=[])

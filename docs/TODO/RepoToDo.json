@@ -56,16 +56,16 @@
     "notes": "Each item's severity, impact, LoE and blast radius come from its source's triage. Ranking compares scores rounded to 4 decimals; the tie breakers apply in order, so ids and ranks are reproducible from the item fields alone."
   },
   "counts": {
-    "items": 84,
-    "needs_decision": 50,
+    "items": 83,
+    "needs_decision": 49,
     "trackers": 0,
-    "close_candidates": 41,
+    "close_candidates": 42,
     "by_status": {
-      "NEEDS_DECISION": 50,
+      "NEEDS_DECISION": 49,
       "OPEN": 34
     },
     "by_impact": {
-      "dev_velocity": 48,
+      "dev_velocity": 47,
       "docs_tooling": 26,
       "maintainability": 2,
       "runtime_failure": 5,
@@ -75,12 +75,12 @@
     "by_loe": {
       "XS": 4,
       "S": 27,
-      "M": 37,
+      "M": 36,
       "L": 14,
       "XL": 2
     },
     "sources_absorbed": {
-      "gh_issue": 75,
+      "gh_issue": 74,
       "impl_stub": 0,
       "research_folder": 0,
       "note": 9
@@ -1376,68 +1376,8 @@
       "why_ranked": "Severity 2 (a slow but correct review run, a concrete wall-time cost), dev_velocity impact, S size."
     },
     {
-      "id": "todo-45fq",
-      "rank": 22,
-      "title": "d-w: detect an existing linked worktree, document setup and baseline, settle EnterWorktree",
-      "keyword": "d-w",
-      "kind": "skill",
-      "status": "NEEDS_DECISION",
-      "needs_decision": true,
-      "decision_question": "Is bypassing the host's native EnterWorktree tool in d-w deliberate, and should d-w run (or only document) a dependency-install and test-baseline step?",
-      "tracker": null,
-      "sources": [
-        {
-          "type": "gh_issue",
-          "ref": "#141",
-          "url": "https://github.com/t968rs/operator-straps/issues/141"
-        }
-      ],
-      "gh_issues": [
-        141
-      ],
-      "related_gh_issues": [
-        130
-      ],
-      "catalog_entry_ids": [],
-      "summary": "Parts of using-git-worktrees that d-w and a-w lack: detecting an existing linked worktree, project setup and a clean test baseline, preferring the native EnterWorktree tool, a sandbox-denial fallback and named-branch worktrees. Checked: the only `--git-common-dir` use is plugins/harness/lib/harness_lib/project.py:39 (finding the main checkout); plugins/harness/skills/d-w/commands/new_worktree.py and plugins/harness/skills/d-w/SKILL.md have no git-dir, common-dir, EnterWorktree or baseline text, so d-w creates a worktree from inside another; plugins/harness/skills/parallel2/README.md:81 names `superpowers-lt:using-git-worktrees`. Unverified: how new_worktree.py reports a permission failure.",
-      "proposed_change": "Make new_worktree.py detect that it runs inside a linked worktree (git-dir differs from common-dir, submodule guard) and say so before creating another; document or optionally run setup and a baseline; record the EnterWorktree answer in d-w/SKILL.md; repoint parallel2/README.md:81.",
-      "files": [
-        "plugins/harness/skills/d-w/commands/new_worktree.py",
-        "plugins/harness/skills/d-w/SKILL.md",
-        "plugins/harness/skills/parallel2/README.md"
-      ],
-      "blast_radius": {
-        "level": "S",
-        "reasoning": "d-w only; a-w and parallel2 read its worktrees but not its checks.",
-        "consumers": [
-          "plugins/harness/skills/parallel2/SKILL.md"
-        ]
-      },
-      "loe": {
-        "size": "M",
-        "reasoning": "A detection check with cross-OS tests, a setup step and documentation."
-      },
-      "impact": "dev_velocity",
-      "severity": 2,
-      "priority": {
-        "score": 1.0,
-        "components": {
-          "impact_weight": 1.0,
-          "value": 2.0,
-          "loe_points": 4,
-          "blast_factor": 1.0,
-          "cost": 4.0,
-          "base_score": 1.0,
-          "unblock_bonus": 0.0
-        }
-      },
-      "depends_on": [],
-      "unblocks": [],
-      "why_ranked": "Severity 2 latent nested-worktree defect, dev_velocity impact, M size."
-    },
-    {
       "id": "todo-g99y",
-      "rank": 23,
+      "rank": 22,
       "title": "working-refs: merged or deleted branches keep their override segment, and a closed issue the open list dropped waits out the 24h recheck",
       "keyword": "working-refs",
       "kind": "feature",
@@ -1507,7 +1447,7 @@
     },
     {
       "id": "todo-57az",
-      "rank": 24,
+      "rank": 23,
       "title": "strap.py rename: do the name-made moves and the in-file name swap instead of leaving them to the developer (#352)",
       "keyword": "strap",
       "kind": "feature",
@@ -1573,7 +1513,7 @@
     },
     {
       "id": "todo-kj3z",
-      "rank": 25,
+      "rank": 24,
       "title": "branch-commit-msg: describe a two-ref range (merge base of REF1 and REF2 up to REF2)",
       "keyword": "branch-commit-msg",
       "kind": "feature",
@@ -1631,7 +1571,7 @@
     },
     {
       "id": "todo-4n8b",
-      "rank": 26,
+      "rank": 25,
       "title": "write-plan: add an inline (serial) execution path to replace executing-plans",
       "keyword": "write-plan",
       "kind": "skill",
@@ -1692,7 +1632,7 @@
     },
     {
       "id": "todo-9scx",
-      "rank": 27,
+      "rank": 26,
       "title": "Act on the context usage report: cheaper general-purpose subagents and harness skill cost",
       "keyword": "roast-my-code",
       "kind": "skill",
@@ -1752,7 +1692,7 @@
     },
     {
       "id": "todo-v55s",
-      "rank": 28,
+      "rank": 27,
       "title": "strap: let a scenario tree check out a throwaway branch so review-local scenarios get past capture",
       "keyword": "strap",
       "kind": "feature",
@@ -1812,7 +1752,7 @@
     },
     {
       "id": "todo-7x8f",
-      "rank": 29,
+      "rank": 28,
       "title": "branch-commit-msg: a regenerated project report (offlineTestReport.json) breaks the build instead of taking a canned message",
       "keyword": "branch-commit-msg",
       "kind": "bug",
@@ -1875,7 +1815,7 @@
     },
     {
       "id": "todo-2es9",
-      "rank": 30,
+      "rank": 29,
       "title": "pr-review: investigate why the roast slot is consistently the longest-running reviewer",
       "keyword": "pr-review",
       "kind": "skill",
@@ -1935,7 +1875,7 @@
     },
     {
       "id": "todo-dv6n",
-      "rank": 31,
+      "rank": 30,
       "title": "pr-reviewer: run without CLAUDE.md, carry project standards in the brief (review.standards)",
       "keyword": "pr-reviewer",
       "kind": "feature",
@@ -2000,7 +1940,7 @@
     },
     {
       "id": "todo-cwp3",
-      "rank": 32,
+      "rank": 31,
       "title": "pr-review: let history rewrites that touch only machine-generated exclusions pass Phase 4 without re-review",
       "keyword": "pr-review",
       "kind": "feature",
@@ -2060,7 +2000,7 @@
     },
     {
       "id": "todo-gv5k",
-      "rank": 33,
+      "rank": 32,
       "title": "todo_sync: add todo.companions so project files citing TODO ids are rewritten on every renumber",
       "keyword": "todo_sync",
       "kind": "feature",
@@ -2122,7 +2062,7 @@
     },
     {
       "id": "todo-kex8",
-      "rank": 34,
+      "rank": 33,
       "title": "pr-review: add an --adversarial (-a) flag and an adversarial-reviewer agent",
       "keyword": "pr-review",
       "kind": "feature",
@@ -2185,7 +2125,7 @@
     },
     {
       "id": "todo-jq3x",
-      "rank": 35,
+      "rank": 34,
       "title": "add-todo hook option: let a TODO item set a session /goal through a session-bookmark hook",
       "keyword": "add_todo",
       "kind": "feature",
@@ -2245,7 +2185,7 @@
     },
     {
       "id": "todo-cvm4",
-      "rank": 36,
+      "rank": 35,
       "title": "bin/ wrappers for plugin scripts (harness-plan first) and actor wording fixes in write-plan and the PIP template",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -2303,7 +2243,7 @@
     },
     {
       "id": "todo-e2jv",
-      "rank": 37,
+      "rank": 36,
       "title": "todo_sync snapshot: a catalog-only change still rewrites the tracked page and todo_live.js",
       "kind": "feature",
       "status": "OPEN",
@@ -2370,7 +2310,7 @@
     },
     {
       "id": "todo-af2e",
-      "rank": 38,
+      "rank": 37,
       "title": "Pydantic model for the TODO catalog item, with agent-facing read/write helpers",
       "keyword": "TodoCatalog",
       "kind": "feature",
@@ -2439,7 +2379,7 @@
     },
     {
       "id": "todo-7xjk",
-      "rank": 39,
+      "rank": 38,
       "title": "writing-docstrings -p relays every writer reply in full; the session reply is long and unreadable",
       "keyword": "writing-docstrings",
       "kind": "skill",
@@ -2498,7 +2438,7 @@
     },
     {
       "id": "todo-zes6",
-      "rank": 40,
+      "rank": 39,
       "title": "pr-team: add --adversarial (-a) to the orchestrator and fixer agents (follow-up to todo-kex8)",
       "keyword": "pr-team",
       "kind": "feature",
@@ -2558,7 +2498,7 @@
     },
     {
       "id": "todo-a2mb",
-      "rank": 41,
+      "rank": 40,
       "title": "Standing bookmark notes get skipped: re-inject turn-end notes each turn and settle their authority over the commit-message rule (#362)",
       "keyword": "session-bookmark",
       "kind": "feature",
@@ -2622,7 +2562,7 @@
     },
     {
       "id": "todo-e7ha",
-      "rank": 42,
+      "rank": 41,
       "title": "Review-response discipline for feedback outside a pr-review run (replaces receiving-code-review)",
       "kind": "skill",
       "status": "OPEN",
@@ -2677,7 +2617,7 @@
     },
     {
       "id": "todo-m9mv",
-      "rank": 43,
+      "rank": 42,
       "title": "parallel2: drop the REQUIRED line to dispatching-parallel-agents and fold in an independence check",
       "keyword": "parallel2",
       "kind": "skill",
@@ -2739,7 +2679,7 @@
     },
     {
       "id": "todo-6mbt",
-      "rank": 44,
+      "rank": 43,
       "title": "strap scaffold: project SKILL.md template emits command and problem-line rules for skills with no API",
       "keyword": "strap_scaffold",
       "kind": "bug",
@@ -2790,7 +2730,7 @@
     },
     {
       "id": "todo-6g9h",
-      "rank": 45,
+      "rank": 44,
       "title": "Fix PR 266 review findings M6, M7, M12, M15, M16, M17 in the next write-plan strap round",
       "kind": "bug",
       "status": "OPEN",
@@ -2838,7 +2778,7 @@
     },
     {
       "id": "todo-nr8j",
-      "rank": 46,
+      "rank": 45,
       "title": "writer-switchgate mod: typed tools that carry agent payloads off the shell command line",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -2913,7 +2853,7 @@
     },
     {
       "id": "todo-x842",
-      "rank": 47,
+      "rank": 46,
       "title": "Replace finishing-a-development-branch with an end-of-branch checklist that routes d-w worktrees through a-w",
       "keyword": "end-of-branch",
       "kind": "skill",
@@ -2972,7 +2912,7 @@
     },
     {
       "id": "todo-q2gb",
-      "rank": 48,
+      "rank": 47,
       "title": "HARNESS_RULES: add a Skill check section (forcing rule, ordering, precedence, subagent exemption)",
       "keyword": "HARNESS_RULES",
       "kind": "skill",
@@ -3029,7 +2969,7 @@
     },
     {
       "id": "todo-d7ba",
-      "rank": 49,
+      "rank": 48,
       "title": "Repoint the executing-plans, subagent-driven-development and finishing-a-development-branch references to harness skills; fold the finishing facts in with a PROVENANCE row",
       "keyword": "superpowers-refs",
       "kind": "skill",
@@ -3097,7 +3037,7 @@
     },
     {
       "id": "todo-2jca",
-      "rank": 50,
+      "rank": 49,
       "title": "parallel2: per-lane implement-review-fix loop (status contract, reviewer templates, capped fix loop)",
       "keyword": "parallel2",
       "kind": "feature",
@@ -3161,7 +3101,7 @@
     },
     {
       "id": "todo-qhe6",
-      "rank": 51,
+      "rank": 50,
       "title": "PR-free review of a local BASE..HEAD range against a plan (replaces requesting-code-review)",
       "keyword": "pr-team-orchestrator",
       "kind": "feature",
@@ -3222,7 +3162,7 @@
     },
     {
       "id": "todo-x4np",
-      "rank": 52,
+      "rank": 51,
       "title": "write-plan: spec coverage, cross-item Produces/Consumes interfaces and a Review Focus",
       "keyword": "write-plan",
       "kind": "feature",
@@ -3284,7 +3224,7 @@
     },
     {
       "id": "todo-6hnd",
-      "rank": 53,
+      "rank": 52,
       "title": "fold-in-review: fold into pr-team runs and import a prior review JSON of the same PR",
       "keyword": "fold-in-review",
       "kind": "feature",
@@ -3352,7 +3292,7 @@
     },
     {
       "id": "todo-m86m",
-      "rank": 54,
+      "rank": 53,
       "title": "strap: pin judgment greens to the parts a scenario runner reads, so library and driver edits stop staling frozen specs",
       "keyword": "strap",
       "kind": "feature",
@@ -3429,7 +3369,7 @@
     },
     {
       "id": "todo-yuy7",
-      "rank": 55,
+      "rank": 54,
       "title": "TODO snapshot as one HTML page in the Snapshots folder, read from RepoToDo.json",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -3489,7 +3429,7 @@
     },
     {
       "id": "todo-tq3u",
-      "rank": 56,
+      "rank": 55,
       "title": "plan.py renumber: move a plan to a new id (files, ledger, seals, tags) in one driver command",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -3566,7 +3506,7 @@
     },
     {
       "id": "todo-ea49",
-      "rank": 57,
+      "rank": 56,
       "title": "harness: rebase-plan skill: plan and check restructures of existing branch commits, sharing branch-commit-msg piping",
       "keyword": "rebase-plan",
       "kind": "skill",
@@ -3628,7 +3568,7 @@
     },
     {
       "id": "todo-t7sw",
-      "rank": 58,
+      "rank": 57,
       "title": "Banner working-refs line: colors for the branch, TODO and plan link text",
       "keyword": "working-refs",
       "kind": "feature",
@@ -3688,7 +3628,7 @@
     },
     {
       "id": "todo-zj3h",
-      "rank": 59,
+      "rank": 58,
       "title": "Port test-driven-development with writing-good-tests.md, scoped to named test files",
       "keyword": "test-driven-development",
       "kind": "skill",
@@ -3751,7 +3691,7 @@
     },
     {
       "id": "todo-33h5",
-      "rank": 60,
+      "rank": 59,
       "title": "Spec-Sheet-Lite: a short goals brief to replace brainstorming spec sheets before write-plan",
       "keyword": "Spec-Sheet-Lite",
       "kind": "skill",
@@ -3811,7 +3751,7 @@
     },
     {
       "id": "todo-8wd7",
-      "rank": 61,
+      "rank": 60,
       "title": "Create the spec-me skill to replace the brainstorming session and its _spec.md",
       "kind": "skill",
       "status": "NEEDS_DECISION",
@@ -3872,7 +3812,7 @@
     },
     {
       "id": "todo-7sfy",
-      "rank": 62,
+      "rank": 61,
       "title": "Red/green spec-me against no skill and against brainstorming",
       "keyword": "strap",
       "kind": "test",
@@ -3931,7 +3871,7 @@
     },
     {
       "id": "todo-wnj3",
-      "rank": 63,
+      "rank": 62,
       "title": "bubble-memo: write a memo for any issue, not only a bubble in a PR-numbered review JSON",
       "keyword": "bubble-memo",
       "kind": "feature",
@@ -3990,7 +3930,7 @@
     },
     {
       "id": "todo-66qe",
-      "rank": 64,
+      "rank": 63,
       "title": "Strap recorder writes absolute machine paths into tracked SkillSpec rows",
       "keyword": "SkillSpec",
       "kind": "bug",
@@ -4044,7 +3984,7 @@
     },
     {
       "id": "todo-t72u",
-      "rank": 65,
+      "rank": 64,
       "title": "write-plan: ignore planned test files in consuming projects, not only here",
       "keyword": "write-plan",
       "kind": "skill",
@@ -4099,7 +4039,7 @@
     },
     {
       "id": "todo-3aye",
-      "rank": 66,
+      "rank": 65,
       "title": "pr-sum: side-by-side BEFORE/AFTER/[CHANGE] diagram format for level 2 and 3 Behavior sections",
       "keyword": "pr-sum",
       "kind": "skill",
@@ -4156,7 +4096,7 @@
     },
     {
       "id": "todo-stw6",
-      "rank": 67,
+      "rank": 66,
       "title": "Reference icon: wi-flood.svg from erikflowers/weather-icons, with license credit",
       "kind": "docs",
       "status": "NEEDS_DECISION",
@@ -4210,7 +4150,7 @@
     },
     {
       "id": "todo-e8y9",
-      "rank": 68,
+      "rank": 67,
       "title": "strap-debugging: standalone description trigger and no superpowers-lt references",
       "keyword": "strap-debugging",
       "kind": "skill",
@@ -4271,7 +4211,7 @@
     },
     {
       "id": "todo-mwy3",
-      "rank": 69,
+      "rank": 68,
       "title": "Decide on skill-trigger and behavior tests; add structure checks for every SKILL.md",
       "keyword": "skill-tests",
       "kind": "test",
@@ -4327,7 +4267,7 @@
     },
     {
       "id": "todo-n9ht",
-      "rank": 70,
+      "rank": 69,
       "title": "PowerShell shortcut functions for harness scripts (plan, todo_sync, ...)",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -4382,7 +4322,7 @@
     },
     {
       "id": "todo-hnp3",
-      "rank": 71,
+      "rank": 70,
       "title": "writing-docstrings B9: add a tier-line reply_lacks check for SC-10/SC-11",
       "kind": "test",
       "status": "OPEN",
@@ -4433,7 +4373,7 @@
     },
     {
       "id": "todo-5xr3",
-      "rank": 72,
+      "rank": 71,
       "title": "Port or drop brainstorming (design doc and approval gate before write-plan)",
       "kind": "skill",
       "status": "NEEDS_DECISION",
@@ -4490,7 +4430,7 @@
     },
     {
       "id": "todo-w2y3",
-      "rank": 73,
+      "rank": 72,
       "title": "Record a decision on diagnosing-superpowers: drop, or port as a session-forensics skill",
       "keyword": "diagnosing-superpowers",
       "kind": "skill",
@@ -4544,7 +4484,7 @@
     },
     {
       "id": "todo-n9jj",
-      "rank": 74,
+      "rank": 73,
       "title": "Decide on writing-skills (project-local port, skill-creator, or drop) and drop its test references",
       "keyword": "writing-skills",
       "kind": "skill",
@@ -4600,7 +4540,7 @@
     },
     {
       "id": "todo-y9er",
-      "rank": 75,
+      "rank": 74,
       "title": "Browser tab icon (favicon) for the harness HTML pages",
       "keyword": "plan_render_html",
       "kind": "feature",
@@ -4662,7 +4602,7 @@
     },
     {
       "id": "todo-9ne6",
-      "rank": 76,
+      "rank": 75,
       "title": "`write-plan`: declared data shapes, and an opt-in repo guard against untyped structures",
       "keyword": "write-plan",
       "kind": "feature",
@@ -4727,7 +4667,7 @@
     },
     {
       "id": "todo-8thf",
-      "rank": 77,
+      "rank": 76,
       "title": "Audit pr-review and parallel2 dispatch for shared fixtures and cross-improvements",
       "keyword": "parallel_lanes",
       "kind": "skill",
@@ -4786,7 +4726,7 @@
     },
     {
       "id": "todo-dx3b",
-      "rank": 78,
+      "rank": 77,
       "title": "Consolidate a-w attach test helpers into one _-prefixed module",
       "kind": "refactor",
       "status": "OPEN",
@@ -4841,7 +4781,7 @@
     },
     {
       "id": "todo-jt35",
-      "rank": 79,
+      "rank": 78,
       "title": "Config key for a per-project browser icon on the harness HTML pages",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -4901,7 +4841,7 @@
     },
     {
       "id": "todo-c7s9",
-      "rank": 80,
+      "rank": 79,
       "title": "Plan receipts: decide how an unplanned item is declared and recorded",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -4964,7 +4904,7 @@
     },
     {
       "id": "todo-3ckt",
-      "rank": 81,
+      "rank": 80,
       "title": "local-llm: run a Claude Code session against Ollama's Anthropic-compatible endpoint",
       "keyword": "local-llm",
       "kind": "docs",
@@ -5020,7 +4960,7 @@
     },
     {
       "id": "todo-nau4",
-      "rank": 82,
+      "rank": 81,
       "title": "writing-docstrings B10: prove the docstring-writer restyles numpy Parameters blocks to 'name: (type)  Description.'",
       "kind": "skill",
       "status": "OPEN",
@@ -5071,7 +5011,7 @@
     },
     {
       "id": "todo-j6tk",
-      "rank": 83,
+      "rank": 82,
       "title": "TODO catalog: record how deeply each item was researched (no research-level field in the item schema) (#356)",
       "keyword": "TodoCatalog",
       "kind": "feature",
@@ -5133,7 +5073,7 @@
     },
     {
       "id": "todo-8rcw",
-      "rank": 84,
+      "rank": 83,
       "title": "local-llm: driver that offloads text generation (commit messages, summaries) to a local Ollama model",
       "keyword": "local-llm",
       "kind": "feature",
@@ -5197,6 +5137,15 @@
   ],
   "trackers": [],
   "close_candidates": [
+    {
+      "number": 141,
+      "title": "Skill gap: `d-w` lacks existing-worktree detection and setup/baseline (from `using-git-worktrees`)",
+      "url": "https://github.com/t968rs/operator-straps/issues/141",
+      "current_state": "LIKELY_RESOLVED",
+      "evidence": "PR #150 (\"Feat(d-w): `worktree_setup` and `worktree_baseline` steps\") is MERGED at 2026-10-30T22:05:50Z as edabf58d (commits 862451ce, b39af88d). It lands linked-worktree detection (linked_worktree_top, plugins/harness/skills/d-w/commands/new_worktree.py:107-117, with the submodule guard; the nested-worktree warning at :240), the configured setup and baseline steps, and the EnterWorktree answer in plugins/harness/skills/d-w/SKILL.md:51-54 (worktrees stay outside the project, detached). Only the sandbox-denial fallback was never built; the developer agreed to retire the item without it. `gh issue view 141` already reports CLOSED at 2026-10-30T22:05:52Z. Catalog item todo-45fq retired.",
+      "recommended_action": "None: already closed by PR #150 (merge commit edabf58d). Drop this entry once confirmed; file a new issue if the sandbox-denial fallback is still wanted.",
+      "related_todo_ids": []
+    },
     {
       "number": 331,
       "title": "v1.0 docs follow-ups: mod README layout, session-bookmark and pytest-scope Hooks tables, PROVENANCE row for harness theme colours, guard_locked rule in HARNESS_RULES.md",
@@ -5599,7 +5548,8 @@
     "todo-5v8j",
     "todo-n48z",
     "todo-mbt8",
-    "todo-9ezn"
+    "todo-9ezn",
+    "todo-45fq"
   ],
   "legacy_ids": {
     "migrated": "2026-11-09",
