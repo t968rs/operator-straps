@@ -9,6 +9,7 @@ import {
   durationRow,
   formatDuration,
   rowsForBlock,
+  stackedStamp,
   stampText,
   wrapRight,
 } from './stamp'
@@ -129,6 +130,27 @@ describe('stampText', () => {
   test('a null or absent time on the branch (a detached HEAD, an older row) draws no branch part', async () => {
     expect(stampText(row('a', { on_branch_ms: null }))).toBe('14:32:07 · lap 3m 12s')
     expect(stampText(wakeRow('a', { since_prompt_ms: null, on_branch_ms: null }))).toBe('14:41:55 · lap 38s')
+    const older = row('a')
+    expect('on_branch_ms' in older).toBe(false)
+    expect(stampText(older)).toBe('14:32:07 · lap 3m 12s')
+  })
+})
+
+describe('stackedStamp', () => {
+  const onBranch = { on_branch_ms: 2 * 3_600_000 + 14 * 60_000 + 30_000 }
+
+  test('a row with no context part is the one line', async () => {
+    expect(stackedStamp(row('a'))).toBe('14:32:07 · lap 3m 12s')
+    expect(stackedStamp(wakeRow('a', { since_prompt_ms: null }))).toBe('14:41:55 · lap 38s')
+  })
+
+  test('since prompt goes on a second line under the lap', async () => {
+    expect(stackedStamp(wakeRow('a'))).toBe('14:41:55 · lap 38s\nsince prompt 9m 48s')
+  })
+
+  test('on branch joins the second line, after since prompt', async () => {
+    expect(stackedStamp(row('a', onBranch))).toBe('14:32:07 · lap 3m 12s\non branch 2h 14m')
+    expect(stackedStamp(wakeRow('a', onBranch))).toBe('14:41:55 · lap 38s\nsince prompt 9m 48s · on branch 2h 14m')
   })
 })
 
@@ -175,6 +197,10 @@ describe('blockStamp', () => {
 
   test('one row is its own stamp', async () => {
     expect(blockStamp([row('a')])).toBe('14:32:07 · lap 3m 12s')
+  })
+
+  test('one row with a context part is its stacked stamp', async () => {
+    expect(blockStamp([wakeRow('a')])).toBe('14:41:55 · lap 38s\nsince prompt 9m 48s')
   })
 
   test('three identical replies list every candidate in file order', async () => {
@@ -277,6 +303,15 @@ describe('wrapRight', () => {
     for (const width of [38, 39, 40, 45, 60]) {
       for (const line of wrapRight(text, width)) expect(line.length).toBeLessThanOrEqual(width)
     }
+  })
+
+  test('each line of a stacked stamp is its own right-aligned row', async () => {
+    const text = '14:41:55 · lap 38s\nsince prompt 9m 48s · on branch 2h 14m'
+    expect(wrapRight(text, 50)).toEqual([
+      '14:41:55 · lap 38s'.padStart(50),
+      'since prompt 9m 48s · on branch 2h 14m'.padStart(50),
+    ])
+    expect(wrapRight(text, 0)).toEqual(['14:41:55 · lap 38s', 'since prompt 9m 48s · on branch 2h 14m'])
   })
 
   test('one candidate wider than the width stays whole', async () => {

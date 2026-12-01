@@ -6,13 +6,13 @@ const T0 = Date.UTC(2026, 10, 25, 12, 0, 0, 0)
 const STAMP = '2026-11-25T12:00:00.000+00:00'
 const stamp = (ms: number): string => new Date(ms).toISOString().replace('Z', '+00:00')
 
-describe('branchKey (what rev-parse --abbrev-ref HEAD printed)', () => {
+describe('branchKey (what git branch --show-current printed)', () => {
   test('a branch name is kept, its line ending cut', async () => {
     expect(branchKey('feature/x\n')).toBe('feature/x')
     expect(branchKey('main')).toBe('main')
   })
 
-  test('a detached HEAD, a blank answer or no answer keys nothing', async () => {
+  test('a detached HEAD (blank from --show-current, HEAD from rev-parse), a blank answer or no answer keys nothing', async () => {
     expect(branchKey('HEAD')).toBeNull()
     expect(branchKey('HEAD\n')).toBeNull()
     expect(branchKey('  ')).toBeNull()
@@ -38,6 +38,11 @@ describe('parseBranches', () => {
     expect(parseBranches('null')).toBeNull()
     expect(parseBranches(JSON.stringify({ v: 1, branches: ['main'] }))).toBeNull()
     expect(parseBranches(JSON.stringify({ v: 1, branches: 'main' }))).toBeNull()
+  })
+
+  test('a file in another version is null: never rewritten', async () => {
+    expect(parseBranches(JSON.stringify({ v: 2, branches: {} }))).toBeNull()
+    expect(parseBranches(JSON.stringify({ v: 2, branches: { main: { at: STAMP } } }))).toBeNull()
   })
 
   test('a file with no branches map yet gets an empty one, other keys kept', async () => {
@@ -86,6 +91,13 @@ describe('firstOnBranch', () => {
   test('a branch named like an object property is an ordinary key', async () => {
     const got = firstOnBranch({ v: 1, branches: {} }, 'constructor', null, stamp)
     expect(got).toEqual({ first: null, file: null })
+  })
+
+  test('a branch named __proto__ is stored as an own key and reads back after a round trip', async () => {
+    const got = firstOnBranch({ v: 1, branches: {} }, '__proto__', T0, stamp)
+    expect(got.first).toBe(T0)
+    const back = parseBranches(branchesText(got.file ?? {})) ?? {}
+    expect(firstOnBranch(back, '__proto__', null, stamp)).toEqual({ first: T0, file: null })
   })
 })
 

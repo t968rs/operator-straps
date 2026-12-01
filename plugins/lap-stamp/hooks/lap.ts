@@ -233,21 +233,22 @@ async function stateText($: Dollar, path: string): Promise<string | undefined> {
   return readRanges($, path, st.size)
 }
 
-/** Stdout of one git command in `top`, trimmed; undefined on a refused run or a non-zero exit. */
-async function gitLine($: Dollar, top: string, args: readonly string[]): Promise<string | undefined> {
-  const ran = await $.process.run(['git', '-C', top, ...args], { timeoutMs: GIT_TIMEOUT_MS }).catch(noop)
+/** Stdout of one git command in `dir`, trimmed; undefined on a refused run or a non-zero exit. */
+async function gitLine($: Dollar, dir: string, args: readonly string[]): Promise<string | undefined> {
+  const ran = await $.process.run(['git', '-C', dir, ...args], { timeoutMs: GIT_TIMEOUT_MS }).catch(noop)
   return ran === undefined || ran.exitCode !== 0 ? undefined : ran.stdout.trim()
 }
 
 /**
- * The checked-out branch, as session-bookmark reads it: `rev-parse --abbrev-ref HEAD`, else `symbolic-ref --short
- * HEAD` (a branch with no commits yet). Null outside git, on a detached HEAD or when git names none (./branch).
+ * The project's checked-out branch: `git branch --show-current` in the root that holds harness.json and the
+ * branches file, not in the cwd's top level, so a cwd inside a nested repository (a submodule) still reads the
+ * project's branch. It prints the bare name even when a tag shares it (where `rev-parse --abbrev-ref HEAD` prints
+ * `heads/<name>`), names a branch with no commits yet and prints nothing on a detached HEAD. Null when the cwd is
+ * outside git, on a detached HEAD or when git names none (./branch).
  */
-async function branchOf($: Dollar, top: string | undefined): Promise<string | null> {
-  if (top === undefined) return null
-  const name = (await gitLine($, top, ['rev-parse', '--abbrev-ref', 'HEAD'])) ??
-    (await gitLine($, top, ['symbolic-ref', '--short', 'HEAD']))
-  return branchKey(name)
+async function branchOf($: Dollar, w: Watch): Promise<string | null> {
+  if (w.top === undefined) return null
+  return branchKey(await gitLine($, w.root, ['branch', '--show-current']))
 }
 
 const NO_BRANCH: BranchFirst = { first: null, file: null }
@@ -257,7 +258,7 @@ const NO_BRANCH: BranchFirst = { first: null, file: null }
  * first. Nothing is known when the branch is not, or when the file exists but does not read or parse.
  */
 async function branchFirstOf($: Dollar, w: Watch, promptAt: number | null): Promise<BranchFirst> {
-  const branch = await branchOf($, w.top)
+  const branch = await branchOf($, w)
   if (branch === null) return NO_BRANCH
   const text = await stateText($, branchesPathOf(w.root, w.cfg))
   const file = text === undefined ? null : parseBranches(text)

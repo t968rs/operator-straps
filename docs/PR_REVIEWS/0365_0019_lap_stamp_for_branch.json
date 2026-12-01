@@ -1,0 +1,397 @@
+{
+  "schema_ref": "https://github.com/t968rs/operator-straps/plugins/harness/schemas/PR_REVIEW.schema.json",
+  "version": "2.3.0",
+  "pr": 365,
+  "pr_title": "0019 lap stamp for branch",
+  "branch": "0019-lap-stamp-for-branch",
+  "base_branch": "main",
+  "base_sha": "442171d0357f38553ccd73a9449d4787094d5faf",
+  "head_sha": "cbd200dc7572704e16e4b62a925f7a0d40f5db65",
+  "review_date": "2026-12-01",
+  "verdict": "READY TO MERGE - 11 of 11 findings resolved, 0 bubbled",
+  "stats": {
+    "additions": 670,
+    "deletions": 69,
+    "files_changed": 19,
+    "source": {
+      "additions": 670,
+      "deletions": 69,
+      "files_changed": 19
+    }
+  },
+  "reviewers": [
+    "tests (opus)",
+    "runtime (opus)",
+    "docs (opus)",
+    "overall (opus)",
+    "adv_code (opus)",
+    "developer_notes_1 (developer)"
+  ],
+  "scoped_review_files": [
+    "docs/_scratch/pr_review/0365/pr365_20261201T175608Z/findings/tests.json",
+    "docs/_scratch/pr_review/0365/pr365_20261201T175608Z/findings/runtime.json",
+    "docs/_scratch/pr_review/0365/pr365_20261201T175608Z/findings/docs.json",
+    "docs/_scratch/pr_review/0365/pr365_20261201T175608Z/findings/overall.json",
+    "docs/_scratch/pr_review/0365/pr365_20261201T175608Z/findings/adv_code.json",
+    "docs/_scratch/pr_review/0365/pr365_20261201T175608Z/findings/developer_notes_1.json"
+  ],
+  "bubbles": [],
+  "strengths": [
+    "lap.test.ts gitAnswer (67-75) models real git: a detached HEAD prints HEAD with exit 0, an unborn branch fails rev-parse but answers symbolic-ref, and a broken repo fails both. The engine tests exercise the actual fallback chain in lap.ts branchOf, not a stubbed helper.",
+    "The 'time on the branch' suite works out every expected duration from the mocked clock (5000, 70_000, 9000, 3_600_000 + 5000), so cross-session, wake-turn, and branch-switch arithmetic is pinned to exact values.",
+    "The fail-open cases cover an unreadable, malformed, or unwritable branches file and confirm that a malformed file is never rewritten and the laps row still lands, matching the branch.ts parseBranches contract.",
+    "row.test.ts keeps the existing missing-field sweep honest by excluding BRANCH_KEYS, and adds separate tests for old rows without the keys (read back as null) and for wrong-typed branch fields (skipped).",
+    "table.test.ts pins both where the On branch column sits and its dropRank position between Kind and Since prompt, at two widths. The unchanged wide-terminal test also implicitly pins that the column is hidden when no row has a value.",
+    "The existing 'outside git' test now also asserts that no branches file is written and that on_branch_ms is null, so the one-git-call guarantee stays covered with the new feature.",
+    "branch.ts is a pure codec (parse, look up, add, serialize) and lap.ts does all the git and file I/O, so the first-prompt rule is unit-testable on its own (branch.test.ts).",
+    "Rows from before 0.2.0 still read: isAbsentOr accepts a missing branch_first_prompt_at / on_branch_ms, and toRow normalizes them to null without bumping ROW_VERSION.",
+    "It fails open: branchFirstOf is caught to NO_BRANCH, the branches write is caught on its own so the laps row still lands, and a branches file that exists but does not read or parse is never rewritten.",
+    "branchOf uses the same rev-parse then symbolic-ref sequence as session-bookmark (bookmark.ts:210-211), so a branch with no commits and a detached HEAD come out the same in both mods.",
+    "The table shows the On branch column only when a visible row has a value, and the new drop ranks match the README drop order (stop reason, wake, session, #, date, kind, on branch, since prompt).",
+    "The stateText rename lets the laps file and the branches file share one read path: a missing file reads as empty, an oversized one is read in ranges, and an unreadable one reads as unknown.",
+    "The new 'Time on the branch' section matches the code point by point: rev-parse --abbrev-ref then symbolic-ref --short (the session-bookmark order), detached HEAD keyed to null, wake turns record nothing, and the record is write-once.",
+    "The /lap-times drop order in the README and the release note (after kind, before since prompt) matches the new dropRank values in table.ts, and the conditional On branch column is documented the same way the code gates it (shown.some(on_branch_ms != null)).",
+    "Versions and descriptions agree across plugin.json (0.2.0), marketplace.json, the root README row and the v1.1.0 plugin table.",
+    "Known limitations now cover the branches-file write race, branch-name reuse and the per-checkout clock, plus the git call each stop costs.",
+    "Docs, code and tests agree across the PR: the stamp part order (lap, since prompt, on branch), the table drop ranks (reason 8 through since prompt 1, On branch at 2) and the README and release-note drop order all match plugins/lap-stamp/hooks/table.ts:31-46 and the table tests.",
+    "branch.ts is a pure codec (parse, look up, add one entry, serialize) with the git and file I/O kept in lap.ts, so branch.test.ts tests it directly without host mocks.",
+    "The branch fields are added without a row-version bump but parse as optional (row.ts isAbsentOr), and row.test.ts proves a pre-0.2.0 row still reads back with nulls while a wrong-typed new field still rejects the row.",
+    "Fail-open handling is consistent with the mod's D10 rule: an unreadable or malformed branches file is never rewritten, a refused branches write still lets the row land, and lap.test.ts covers each case against a fake host with real git argv answers (unborn, detached, broken, outside git).",
+    "lap.test.ts drives the real glue through the engine's event surface with a fake git and filesystem, so the tests check behavior rather than wiring; it asserts the rev-parse argv runs in the top level once per stop.",
+    "The mirror contract test (tests/mods/test_lap_stamp_config_mirror.py) gains a pin for BRANCHES_PATH, keeping the new state file under the same state_dir mirror rule the project CLAUDE.md names.",
+    "Version bookkeeping is in lockstep: plugin.json 0.2.0, the v1.1.0 release table row, and identical description text in plugin.json, marketplace.json and the root README feature row.",
+    "Ran `claude plugin test plugins/lap-stamp`: 240 pass, 0 fail across 10 files. `tests/mods/test_lap_stamp_config_mirror.py`: 3 passed.",
+    "parseBranches refuses to rewrite a malformed or non-object `branches` file, and stateText's undefined result keeps an unreadable file from being overwritten. lap.test.ts covers both.",
+    "recordedAt uses hasOwnProperty plus isStamp, so a branch named `constructor` or `toString` cannot pick up an inherited value, and an entry that is not a time is replaced instead of crashing.",
+    "The new row fields are optional on read (isAbsentOr), so rows from before 0.2.0 still parse. row.test.ts pins this, and the On branch column hides when no shown row has a value.",
+    "A failure on the branch path (git refused, read failed, write refused) is caught and falls back to NO_BRANCH or a no-op, so the laps row still lands. A test checks this for a refused branches write.",
+    "Detached HEAD (`HEAD`) and an unborn branch (symbolic-ref fallback) are handled and tested against a git fake that checks the exact argv."
+  ],
+  "issues": {
+    "critical": [],
+    "important": [],
+    "minor": [
+      {
+        "id": "M1",
+        "name": "Release note for the branch-time change lacks its PR tag",
+        "file": "docs/RELEASES/v1.1.0.md",
+        "lines": "135",
+        "reviewer": "docs, overall",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "docs/RELEASES/v1.1.0.md line 5 requires one line per change 'tagged with its PR number', and every other entry starts with '#NNN'. The new entry at line 135 starts 'Feat(lap-stamp): time on the branch (issue #363)' with no PR number, so the release body cannot link the change to PR #365.\n\nAlso (overall): docs/RELEASES/v1.1.0.md:5 says every change line below the table is tagged with its PR number, and every other entry starts with one (`- #351 Feat(lap-stamp): ...`, `- #353 Feat(harness): ...`). The new entry at line 135 starts `- Feat(lap-stamp): time on the branch (issue #363)` with no PR tag, so the release body breaks its own stated format and does not link the change to PR 365.",
+        "fix": [
+          "Prefix the entry with the PR number: '- #365 Feat(lap-stamp): time on the branch (issue #363). ...'",
+          "Change docs/RELEASES/v1.1.0.md:135 to start `- #365 Feat(lap-stamp): time on the branch (issue #363). ...`, leaving the rest of the entry as written."
+        ]
+      },
+      {
+        "id": "M2",
+        "name": "Branches-file rewrite rule in the README is stricter than parseBranches",
+        "file": "plugins/lap-stamp/README.md",
+        "files": [
+          "plugins/lap-stamp/README.md",
+          "plugins/lap-stamp/hooks/branch.ts"
+        ],
+        "lines": "78-80",
+        "reviewer": "docs",
+        "fix_kind": "mechanical",
+        "summary": "plugins/lap-stamp/README.md:78-80 says a file that 'is not a JSON object with an object `branches`, is never rewritten' and shows no on-branch part. parseBranches (plugins/lap-stamp/hooks/branch.ts:37-49) accepts two such files and rewrites them: an existing file that is empty or whitespace only is treated as fresh ({v:1, branches:{}}), and a JSON object with no `branches` key gets `branches: {}` added and is written at the next first prompt. Only a non-object JSON, unparsable text, or a non-object `branches` value is left untouched.",
+        "fix": [
+          "Reword README lines 78-80: 'A file that exists but does not read, is not a JSON object, or holds a `branches` value that is not an object is never rewritten ...; an empty file or an object without `branches` counts as no records and gains the key at the next first prompt.'"
+        ]
+      },
+      {
+        "id": "M3",
+        "name": "Two edited README lines break the file's line wrap",
+        "file": "plugins/lap-stamp/README.md",
+        "lines": "95,197",
+        "reviewer": "docs, overall",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "The lap-stamp README wraps prose near 110-115 columns. The edits left plugins/lap-stamp/README.md:95 (about 170 columns, the identical-replies parenthetical) and :197 (about 128 columns, the drop-order sentence) unwrapped, so the raw text no longer lines up with its neighbours.\n\nAlso (overall): The lap-stamp README wraps prose at about 110 columns, but two lines edited by this PR were extended in place without rewrapping: line 95 (`since prompt`, and a candidate with a known time on the branch its `on branch`). Each copy's own entry ...`, about 170 columns) and line 197 (`branch, since prompt) until the table fits or only the stop time and the lap remain, and those two are never dropped, even`, about 125 columns). The rendered markdown is unaffected; the source reads unevenly next to the rewrapped paragraphs around it.",
+        "fix": [
+          "Rewrap lines 94-96 and 195-199 at the file's width without changing the words.",
+          "Rewrap the paragraphs holding plugins/lap-stamp/README.md:94-96 and :195-199 to the file's 110-column width, with no wording change."
+        ]
+      },
+      {
+        "id": "M4",
+        "name": "on_branch_ms clamp to 0 is undocumented",
+        "file": "plugins/lap-stamp/README.md",
+        "files": [
+          "plugins/lap-stamp/README.md",
+          "plugins/lap-stamp/types/index.d.ts",
+          "plugins/lap-stamp/hooks/row.ts"
+        ],
+        "lines": "132",
+        "reviewer": "docs",
+        "fix_kind": "mechanical",
+        "summary": "The laps-file table (plugins/lap-stamp/README.md:132) and the LapRow docstring (plugins/lap-stamp/types/index.d.ts, on_branch_ms) define on_branch_ms as `stop_at - branch_first_prompt_at`. row.ts onBranchMs returns Math.max(0, stopAt - first), so a branches entry later than the stop (clock change, an entry copied from another machine, a hand edit) stores 0, and the README's claim that the file alone recomputes every stamped value then gives a negative number instead.",
+        "fix": [
+          "Append to the README row and the d.ts docstring: 'clamped to 0 when the recorded first prompt lies after the stop'."
+        ]
+      },
+      {
+        "id": "M5",
+        "name": "Prototype-key test passes with the hasOwnProperty guard removed",
+        "file": "plugins/lap-stamp/hooks/branch.test.ts",
+        "files": [
+          "plugins/lap-stamp/hooks/branch.test.ts",
+          "plugins/lap-stamp/hooks/branch.ts"
+        ],
+        "lines": "86-89",
+        "reviewer": "tests",
+        "fix_kind": "mechanical",
+        "summary": "branch.test.ts:86-89 ('a branch named like an object property is an ordinary key') calls firstOnBranch with 'constructor' and promptAt null and expects {first: null, file: null}. Without the guard at branch.ts:57, map['constructor'] is Object, which isStamp rejects, so recordedAt still returns null and the test still passes. It never exercises the press path or the round trip through the file. The key that is actually risky is '__proto__': branch.ts:75 relies on a computed key in an object literal, which creates an own property. A switch to Object.assign or plain assignment would set the prototype instead and silently drop the entry, and no test would catch it.",
+        "fix": [
+          "Replace the body with a press-and-reread check on '__proto__': `const got = firstOnBranch({ v: 1, branches: {} }, '__proto__', T0, stamp); expect(got.first).toBe(T0); const back = parseBranches(branchesText(got.file ?? {})) ?? {}; expect(firstOnBranch(back, '__proto__', null, stamp)).toEqual({ first: T0, file: null })`, and keep the existing 'constructor' wake assertion beside it."
+        ]
+      },
+      {
+        "id": "M6",
+        "name": "parseBranches accepts any `v` and rewrites a foreign-version file",
+        "file": "plugins/lap-stamp/hooks/branch.ts",
+        "files": [
+          "plugins/lap-stamp/hooks/branch.ts",
+          "plugins/lap-stamp/hooks/branch.test.ts"
+        ],
+        "lines": "37-49,76",
+        "reviewer": "runtime",
+        "fix_kind": "mechanical",
+        "summary": "parseBranches never checks the file's `v`. A branches file written by a later lap-stamp with `v: 2` (for example with object values per branch) parses as a v1 record: recordedAt treats each non-stamp value as no record, and firstOnBranch then overwrites that entry with a v1 stamp while `...file` keeps `v: 2`. The result is a file that claims v2 but holds a v1 entry. The laps codec does the opposite and skips rows whose `v` is not ROW_VERSION (row.ts:127). The module docstring also says a malformed file is never rewritten, but a file in a different version is rewritten.",
+        "fix": [
+          "In parseBranches, return null when `data.v !== undefined && data.v !== BRANCHES_VERSION`, so a file in another version reads as unknown and is never rewritten, the same way a malformed one is handled; add a branch.test.ts case for `{\"v\": 2, \"branches\": {}}`."
+        ]
+      },
+      {
+        "id": "M7",
+        "name": "Branches file is keyed by branch name only, so an absolute state_dir shares it across repositories",
+        "file": "plugins/lap-stamp/hooks/config.ts",
+        "files": [
+          "plugins/lap-stamp/hooks/config.ts",
+          "plugins/lap-stamp/README.md",
+          "plugins/lap-stamp/hooks/branch.ts"
+        ],
+        "lines": "12-13,51-58",
+        "reviewer": "runtime",
+        "fix_kind": "judgment",
+        "summary": "branchesPathOf keeps an absolute `state_dir` as is, so every project and checkout configured with the same absolute folder shares one branches.json. Entries are keyed only by branch name, which means `main` or `dev` in project B picks up project A's first prompt and reports the wrong `on branch` time. The laps file avoids this problem because its rows are keyed by session. The BRANCHES_PATH doc ('one JSON object per checkout') and README 'The branches file' ('one per checkout') are wrong in that configuration.",
+        "fix": [
+          "Document it: state in the BRANCHES_PATH docstring and in README 'The branches file' / Known limitations that an absolute `state_dir` shares one branches file (and its branch names) across every checkout and project that points there.",
+          "Key entries by repository as well as branch (for example a short hash of `git rev-parse --git-common-dir`, which keeps paths out of the file), so a shared state folder no longer mixes branches from different projects."
+        ]
+      },
+      {
+        "id": "M8",
+        "name": "No engine test pins that the branch record lands when the laps write is refused",
+        "file": "plugins/lap-stamp/hooks/lap.test.ts",
+        "files": [
+          "plugins/lap-stamp/hooks/lap.test.ts",
+          "plugins/lap-stamp/hooks/lap.ts"
+        ],
+        "lines": "554-561",
+        "reviewer": "tests",
+        "fix_kind": "mechanical",
+        "summary": "The completed() contract (lap.ts:323-324) says a first prompt is written to the branches file before the row, and lap.ts:344-345 writes branches.json first, while the laps write on line 345 is not caught locally. The 'time on the branch' suite covers a refused branches write (lap.test.ts:554-561) but not the reverse. No test seeds an unwritable LAPS in a repository and checks that the branch's first prompt is still recorded, so swapping the two writes would go unnoticed.",
+        "fix": [
+          "Add to the 'time on the branch' describe: `test('a refused laps write still records the branch first prompt', async ($, on) => { const seen = world(on); seen.repo = { branch: 'feat' }; seen.unwritable.add(LAPS); await start($); expectUntouched(await promptedTurn($, seen)); expect(firstOn(seen, 'feat')).toBe(T0); expect(atomRows(seen)[0]?.on_branch_ms).toBe(5000) })`."
+        ]
+      },
+      {
+        "id": "M9",
+        "name": "A tag sharing the branch's name re-keys the branch and restarts its clock",
+        "file": "plugins/lap-stamp/hooks/lap.ts",
+        "files": [
+          "plugins/lap-stamp/hooks/lap.ts",
+          "plugins/lap-stamp/hooks/branch.ts",
+          "plugins/lap-stamp/hooks/lap.test.ts",
+          "plugins/lap-stamp/README.md"
+        ],
+        "lines": "191,246-251,259-263",
+        "reviewer": "adv_code",
+        "fix_kind": "judgment",
+        "summary": "branchOf keys the branch by `git rev-parse --abbrev-ref HEAD`, falling back to `git symbolic-ref --short HEAD`. When a tag has the same name as the checked-out branch, git disambiguates and both commands print `heads/<branch>` with exit 0. branchKey takes that as a new key, so firstOnBranch finds no record under `heads/feat` and the next prompt writes a fresh first prompt. The `on branch` time drops to one lap partway through the work, and the old `feat` entry is orphaned. If the tag is later deleted, the key flips back to `feat`.\n\nAlso (adv_code): resolveWatch stores `top` (git's top level of the session cwd) in the Watch, and branchOf asks git there. The branches file lives under `root`, the first candidate holding `.claude/harness.json`. When the cwd sits in a nested repository that has no harness.json (a submodule or vendored checkout), root falls through to CLAUDE_PROJECT_DIR, but the branch comes from the nested repo. The project's branches file then records the nested repo's branch name, or nothing if the nested repo is on a detached HEAD, as submodules usually are.\n\nAttack: Reproduced with git in a scratch repo: `git init; git commit --allow-empty -m init; git checkout -b feat; git tag feat; git rev-parse --abbrev-ref HEAD` prints `heads/feat`, and `git symbolic-ref --short HEAD` also prints `heads/feat`; only `git branch --show-current` prints `feat`. In lap-stamp: prompt on `feat` at T0 (branches.json records feat=T0), then run `git tag feat`, then prompt again an hour later. branchOf returns `heads/feat`, recordedAt finds nothing under that key, firstOnBranch writes `heads/feat`=T0+1h, and the row's on_branch_ms equals the lap (a few seconds) instead of about 1h. As a mod test: in lap.test.ts gitAnswer, make `rev-parse --abbrev-ref HEAD` answer `heads/feat\\n` after the first turn; the second row's on_branch_ms is the lap, not 60s plus the lap.\n\nAttack: Project /repo (holds .claude/harness.json, on branch `feat`) with a submodule /repo/vendor/lib (its own repository, no harness.json, on branch `main`). Start the session with CLAUDE_PROJECT_DIR=/repo and cwd /repo/vendor/lib. toplevelOf returns /repo/vendor/lib; rootCandidates gives [/repo/vendor/lib, /repo, ...]; root resolves to /repo, while branchOf runs `git -C /repo/vendor/lib rev-parse --abbrev-ref HEAD` and gets `main`. The prompt turn writes `main` into /repo/.claude/state/harness/lap-stamp/branches.json, and every row reports time on `main`, not `feat`. With the submodule on a detached HEAD, every row gets on_branch_ms null even though /repo is on `feat`. As a mod test: in lap.test.ts return `/repo/vendor/lib` for `session.cwd` and for `rev-parse --show-toplevel`, and answer `main` only for `-C /repo/vendor/lib`; branches.json records `main`.",
+        "fix": [
+          "Read the branch with `git branch --show-current`: it prints the bare name even when the name is ambiguous, prints nothing on a detached HEAD (branchKey already maps '' to null) and names an unborn branch, so the symbolic-ref fallback can go and each stop costs one git call.",
+          "Or run `git symbolic-ref --quiet HEAD` and strip a leading `refs/heads/` in branchKey; a non-zero exit means a detached HEAD.",
+          "Ask git for the branch in `w.root` (the folder that holds harness.json and the branches file) instead of `w.top`, keeping the outside-git check by treating a failed run as no branch.",
+          "Or keep `top` only when it equals `root` (case-insensitive, slashes normalized) and otherwise ask in `root`."
+        ]
+      },
+      {
+        "id": "M10",
+        "name": "Stamp test named 'null or absent' asserts only null",
+        "file": "plugins/lap-stamp/hooks/stamp.test.ts",
+        "lines": "129-132",
+        "reviewer": "tests",
+        "fix_kind": "mechanical",
+        "summary": "stamp.test.ts:129 names the case 'a null or absent time on the branch (a detached HEAD, an older row)', but both assertions on lines 130-131 pass on_branch_ms: null explicitly. The absent case, an older row without the key, which stamp.ts:47 handles with `?? null`, is covered only implicitly by the earlier test on line 108. Nothing in this test pins it.",
+        "fix": [
+          "Add an absent-key assertion to the test: `const older = row('a'); expect('on_branch_ms' in older).toBe(false); expect(stampText(older)).toBe('14:32:07 · lap 3m 12s')`.",
+          "Or rename the test to 'a null time on the branch (a detached HEAD) draws no branch part'."
+        ]
+      },
+      {
+        "id": "M11",
+        "name": "Stamp packs clock, lap, since prompt and on branch on one line; break it for readability",
+        "file": "plugins/lap-stamp/hooks/stamp.ts",
+        "files": [
+          "plugins/lap-stamp/hooks/stamp.ts",
+          "plugins/lap-stamp/hooks/stamp.test.ts",
+          "plugins/lap-stamp/hooks/register.test.tsx",
+          "plugins/lap-stamp/README.md"
+        ],
+        "lines": "38-60",
+        "reviewer": "developer_notes_1",
+        "fix_kind": "judgment",
+        "summary": "Developer note: the stamp would read better with a newline between 'lap' and 'since prompt', or between the timestamp and 'lap'. Confirmed: stampText (plugins/lap-stamp/hooks/stamp.ts:53-55) joins the clock and lapPart (stamp.ts:42-50) with SEP into one line, so a wake row with on_branch_ms renders '14:41:55 · lap 38s · since prompt 9m 48s · on branch 2h 23m' as a single row (README.md:19, stamp.test.ts:126). The PR's added 'on branch' part lengthens it. wrapRight / packRows (stamp.ts:118-140) split only at the identical-replies BAR, so a newline inside a piece needs handling there too.",
+        "fix": [
+          "Break the stamp after 'lap <dur>': the line 'HH:MM:SS · lap <dur>', then the 'since prompt <dur>' and 'on branch <dur>' parts on the next line; teach wrapRight to right-align each line; update stamp.test.ts, register.test.tsx and the README stamp examples",
+          "Break the stamp after the clock: 'HH:MM:SS' on one line, 'lap <dur>[ · since prompt <dur>][ · on branch <dur>]' on the next; teach wrapRight to right-align each line; update stamp.test.ts, register.test.tsx and the README stamp examples"
+        ]
+      }
+    ]
+  },
+  "bubble_up": [],
+  "verification_log": {
+    "dispatch_time": {
+      "pr_metadata_check": {
+        "command": "gh pr view 365 --json number,title,headRefName,baseRefName,state,url,commits,headRefOid,mergeCommit --jq '{number, title, headRefName, baseRefName, state, url, headRefOid, mergeCommit: .mergeCommit.oid, commits_count: (.commits|length), first_sha: .commits[0].oid, last_sha: .commits[-1].oid}'",
+        "stdout": "{\"baseRefName\":\"main\",\"commits_count\":5,\"first_sha\":\"3d6c23f432810fb9321fde03e09e5319cbd843aa\",\"headRefName\":\"0019-lap-stamp-for-branch\",\"headRefOid\":\"cbd200dc7572704e16e4b62a925f7a0d40f5db65\",\"last_sha\":\"cbd200dc7572704e16e4b62a925f7a0d40f5db65\",\"mergeCommit\":null,\"number\":365,\"state\":\"OPEN\",\"title\":\"0019 lap stamp for branch\",\"url\":\"https://github.com/t968rs/operator-straps/pull/365\"}\n",
+        "result": "OK (state=OPEN)"
+      },
+      "structural_guards_check": {
+        "applies": false,
+        "command": "",
+        "stdout_tail": "",
+        "result": "SKIPPED (no CICD/test-infra paths in PR)"
+      },
+      "adversarial_check": {
+        "applies": true,
+        "workflow": "workflows/adversarial-review.js",
+        "code_slots": [
+          "adv_code"
+        ],
+        "refute_slots": [
+          "adv_refute_tests",
+          "adv_refute_runtime",
+          "adv_refute_docs",
+          "adv_refute_overall",
+          "adv_refute_adv_code"
+        ],
+        "result": "OK (13 checked, 0 refuted, 2 code findings)",
+        "counts": {
+          "findings_checked": 13,
+          "findings_refuted": 0,
+          "findings_upheld": 13,
+          "code_findings": 2
+        },
+        "refuted_ids": [],
+        "unrefuted_ids": []
+      }
+    },
+    "pre_fix_time": {
+      "current_branch_check": {
+        "command": "git rev-parse --abbrev-ref HEAD",
+        "stdout": "0019-lap-stamp-for-branch",
+        "result": "OK"
+      },
+      "branch_match_check": {
+        "assertion": "CURRENT_BRANCH == headRefName",
+        "current_branch": "0019-lap-stamp-for-branch",
+        "head_ref_name": "0019-lap-stamp-for-branch",
+        "result": "OK (match)"
+      },
+      "clean_tree_check": {
+        "command": "git status --porcelain --untracked-files=all",
+        "stdout": "",
+        "filtered_stdout": "",
+        "exclusions_fixture": ".claude/pr_review_exclusions.json",
+        "result": "OK (empty after exclusions)"
+      },
+      "sha_ancestry_check": {
+        "base_sha": "3d6c23f432810fb9321fde03e09e5319cbd843aa",
+        "head_sha": "cbd200dc7572704e16e4b62a925f7a0d40f5db65",
+        "base_ancestor_command": "git merge-base --is-ancestor 3d6c23f432810fb9321fde03e09e5319cbd843aa HEAD",
+        "base_ancestor_exit": 0,
+        "head_ancestor_command": "git merge-base --is-ancestor cbd200dc7572704e16e4b62a925f7a0d40f5db65 HEAD",
+        "head_ancestor_exit": 0,
+        "result": "OK (both ancestors)"
+      },
+      "base_branch_recorded": {
+        "source": "gh pr view <PR> --json baseRefName --jq .baseRefName",
+        "value": "main",
+        "result": "OK (recorded; configured base)"
+      }
+    }
+  },
+  "post_review_resolutions": [
+    {
+      "id": "M2",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "cbd200dc (working-tree snapshot; developer commits) - README branches-file paragraph reworded to match parseBranches: unreadable text, a non-object, a v other than 1 or a non-object branches value is never rewritten; an empty file or an object without branches counts as no records and gains the key at the next first prompt; branch.ts parseBranches already reads an empty file as fresh and adds a missing branches key; the README wording at lines 78-80 is edited by the other part of this issue, so no edit here"
+    },
+    {
+      "id": "M3",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "cbd200dc (working-tree snapshot; developer commits) - Rewrapped the identical-replies bullet and the /lap-times drop-order paragraph to the file's ~110-column width, words unchanged"
+    },
+    {
+      "id": "M4",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "cbd200dc (working-tree snapshot; developer commits) - README laps-file row and LapRow.on_branch_ms docstring now say the value is clamped to 0 when the recorded first prompt lies after the stop; already present: plugins/lap-stamp/hooks/row.ts:75 docstring of onBranchMs states the clamp to 0; no edit in this part. README and d.ts clamp wording belongs to the other part"
+    },
+    {
+      "id": "M10",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "cbd200dc (working-tree snapshot; developer commits) - The null-or-absent stampText test now also pins the absent case: a row without the on_branch_ms key draws no branch part"
+    },
+    {
+      "id": "M11",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "cbd200dc (working-tree snapshot; developer commits) - Reply-block stamps break after 'lap <dur>': new stackedStamp puts since prompt / on branch on a second line, blockStamp uses it for one row, wrapRight splits on the newline and right-aligns each line; stampText stays one line for the TurnDuration row (render.tsx unchanged); stamp.test.ts, register.test.tsx wake expectation and README stamp table updated"
+    },
+    {
+      "id": "M6",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "cbd200dc (working-tree snapshot; developer commits) - branch.ts parseBranches returns null when data.v is defined and not BRANCHES_VERSION, so a foreign-version file is never rewritten; branch.test.ts adds a v:2 case"
+    },
+    {
+      "id": "M1",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "cbd200dc (working-tree snapshot; developer commits) - docs/RELEASES/v1.1.0.md:135 entry now starts '- #365 Feat(lap-stamp): time on the branch (issue #363).' with the rest unchanged"
+    },
+    {
+      "id": "M8",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "cbd200dc (working-tree snapshot; developer commits) - added test 'a refused laps write still records the branch first prompt' to the 'time on the branch' describe in lap.test.ts, after the refused-branches-write test; lap.ts already writes branches.json before the laps row (lap.ts:344-345), so no source edit"
+    },
+    {
+      "id": "M7",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "cbd200dc (working-tree snapshot; developer commits) - Documented that an absolute state_dir shares one branches file keyed by branch name across every checkout and project pointing there: BRANCHES_PATH docstring, README 'The branches file' (one per checkout only for a relative state_dir) and a new Known limitations entry; branch.ts: no edit needed for this issue (it was edited for M9 only)"
+    },
+    {
+      "id": "M9",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "cbd200dc (working-tree snapshot; developer commits) - branchOf now runs `git branch --show-current` in w.root (the folder holding harness.json and the branches file) instead of rev-parse --abbrev-ref/symbolic-ref in w.top, so a same-named tag no longer re-keys the branch as heads/<name> and a cwd in a nested repo reads the project's branch; outside-git skip kept; branch.ts DETACHED_HEAD comment updated; README Time on the branch and Known limitations updated; lap.test.ts mock answers branch --show-current, models tags and nested repos, and adds tag and nested-repo tests"
+    },
+    {
+      "id": "M5",
+      "status": "RESOLVED",
+      "date": "2026-12-01",
+      "evidence": "cbd200dc (working-tree snapshot; developer commits) - branch.test.ts: added a __proto__ test that presses the key, round-trips the file through branchesText and parseBranches, and rereads the first prompt; the constructor wake assertion is kept; No edit in this part: branch.ts:79 writes the entry with a computed key, which creates an own property, so the '__proto__' round trip holds. The prototype-key test fix lives in branch.test.ts:86-89, owned by the other part."
+    }
+  ]
+}

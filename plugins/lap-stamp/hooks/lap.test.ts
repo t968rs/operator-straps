@@ -46,6 +46,8 @@ type Seen = {
   gitArgv: string[][]
   /** git's view: null outside a repository (every call exits 128). */
   repo: Repo | null
+  /** What `session.cwd` answers. */
+  cwd: string
   clock: MockClock
   /** The slash commands registered, in order. */
   commands: string[]
@@ -53,29 +55,47 @@ type Seen = {
   isRegisterRefused: boolean
 }
 
+/** A host path as the test keys it: Windows hosts hand the hooks `C:\repo\...` for `/repo/...`. */
+const slash = (p: string): string => p.replace(/\\/g, '/').replace(/^[A-Za-z]:/, '')
+
 /**
- * A repository at ROOT: `branch` is what `rev-parse --abbrev-ref HEAD` prints (`HEAD` when detached); an unborn
- * branch fails that call and only `symbolic-ref --short HEAD` names it; `isBroken` fails every branch call.
+ * A repository at ROOT: `branch` is the checked-out branch (`HEAD` when detached, so `branch --show-current`
+ * prints nothing); an unborn branch fails `rev-parse --abbrev-ref HEAD`; `isTagged` adds a tag of the branch's
+ * name, so `rev-parse --abbrev-ref HEAD` and `symbolic-ref --short HEAD` print `heads/<branch>`; `isBroken` fails
+ * every branch call. `nested` is a repository inside ROOT (a submodule) with its own top level and branch.
  */
-type Repo = { branch: string; isUnborn?: boolean; isBroken?: boolean }
+type Repo = {
+  branch: string
+  isUnborn?: boolean
+  isBroken?: boolean
+  isTagged?: boolean
+  nested?: { top: string; branch: string }
+}
 
 const ran = (stdout: string, exitCode = 0): ProcessRunResult => ({
   exitCode, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false,
 })
 
+/** The repository `dir` (git's `-C`) sits in: the nested one under its top, else the one at ROOT. */
+const repoAt = (repo: Repo, dir: string): { top: string; branch: string } => {
+  const n = repo.nested
+  return n !== undefined && (dir === n.top || dir.startsWith(`${n.top}/`)) ? n : { top: ROOT, branch: repo.branch }
+}
+
 /** git's answer to one argv in `repo`; outside a repository every call exits 128. */
 const gitAnswer = (argv: readonly string[], repo: Repo | null): ProcessRunResult => {
   if (repo === null) return ran('', 128)
+  const at = repoAt(repo, slash(argv[2] ?? ''))
   const args = argv.slice(3).join(' ')
-  if (args === 'rev-parse --show-toplevel') return ran(`${ROOT}\n`)
+  if (args === 'rev-parse --show-toplevel') return ran(`${at.top}\n`)
   if (repo.isBroken === true) return ran('', 128)
-  if (args === 'rev-parse --abbrev-ref HEAD') return repo.isUnborn === true ? ran('', 128) : ran(`${repo.branch}\n`)
-  if (args === 'symbolic-ref --short HEAD') return repo.branch === 'HEAD' ? ran('', 128) : ran(`${repo.branch}\n`)
+  const isDetached = at.branch === 'HEAD'
+  const shown = repo.isTagged === true && !isDetached ? `heads/${at.branch}` : at.branch
+  if (args === 'branch --show-current') return ran(isDetached ? '\n' : `${at.branch}\n`)
+  if (args === 'rev-parse --abbrev-ref HEAD') return repo.isUnborn === true ? ran('', 128) : ran(`${shown}\n`)
+  if (args === 'symbolic-ref --short HEAD') return isDetached ? ran('', 128) : ran(`${shown}\n`)
   return ran('', 128)
 }
-
-/** A host path as the test keys it: Windows hosts hand the hooks `C:\repo\...` for `/repo/...`. */
-const slash = (p: string): string => p.replace(/\\/g, '/').replace(/^[A-Za-z]:/, '')
 
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text)
 
@@ -143,7 +163,7 @@ const world = (on: On, config: string | null = '{}', refused: Refused = {}): See
   const seen: Seen = {
     files: new Map(), unreadable: new Set(), capped: new Set(), unwritable: new Set(), writes: [], reads: [],
     ranges: [], state: new Map(), session: SESSION, isDropping: false, gitRuns: 0, gitArgv: [], repo: null,
-    clock: clockOf(on, refused.clock === true), commands: [], isRegisterRefused: false,
+    cwd: ROOT, clock: clockOf(on, refused.clock === true), commands: [], isRegisterRefused: false,
   }
   on('command.register', (_$, e) => {
     if (seen.isRegisterRefused) return { deny: 'no' }
@@ -154,7 +174,7 @@ const world = (on: On, config: string | null = '{}', refused: Refused = {}): See
   answerReads(on, seen)
   if (config !== null) seen.files.set(HARNESS, config)
   mock.env(on, { CLAUDE_PROJECT_DIR: ROOT })
-  on('session.cwd', () => ({ value: ROOT }))
+  on('session.cwd', () => ({ value: seen.cwd }))
   on('session.id', () => (refused.sessionId ? { deny: 'no session' } : { value: seen.session }))
   on('process.run', (_$, e) => {
     seen.gitRuns += 1
@@ -452,14 +472,40 @@ describe('time on the branch', () => {
     expect(atomRows(seen).map(r => r.on_branch_ms)).toEqual([5000, 70_000])
   })
 
-  test('the branch is asked in the repository top level at each stop', async ($, on) => {
+  test('the branch is asked in the project root at each stop, one git call each', async ($, on) => {
     const seen = world(on)
     seen.repo = { branch: 'feat' }
     await start($)
     await promptedTurn($, seen, 't1')
     await promptedTurn($, seen, 't2')
-    const asked = seen.gitArgv.filter(a => a.join(' ') === `git -C ${ROOT} rev-parse --abbrev-ref HEAD`)
+    const asked = seen.gitArgv.filter(a => a.join(' ') === `git -C ${ROOT} branch --show-current`)
     expect(asked).toHaveLength(2)
+    expect(seen.gitRuns).toBe(3)
+  })
+
+  test('a tag that shares the branch name keeps the branch key and its clock', async ($, on) => {
+    const seen = world(on)
+    seen.repo = { branch: 'feat' }
+    await start($)
+    await promptedTurn($, seen, 't1')
+    seen.repo = { branch: 'feat', isTagged: true }
+    await seen.clock.advance(60_000)
+    await promptedTurn($, seen, 't2')
+    expect(firstOn(seen, 'feat')).toBe(T0)
+    expect(firstOn(seen, 'heads/feat')).toBeUndefined()
+    expect(fileRows(seen)[1]?.on_branch_ms).toBe(70_000)
+  })
+
+  test('a cwd in a nested repository reads the branch of the project root', async ($, on) => {
+    const seen = world(on)
+    const lib = `${ROOT}/vendor/lib`
+    seen.cwd = lib
+    seen.repo = { branch: 'feat', nested: { top: lib, branch: 'main' } }
+    await start($)
+    await promptedTurn($, seen)
+    expect(firstOn(seen, 'feat')).toBe(T0)
+    expect(firstOn(seen, 'main')).toBeUndefined()
+    expect(fileRows(seen)[0]?.on_branch_ms).toBe(5000)
   })
 
   test('a record from an earlier session counts: the branch time spans sessions', async ($, on) => {
@@ -513,7 +559,7 @@ describe('time on the branch', () => {
     expect(row?.branch_first_prompt_at).toBeNull()
   })
 
-  test('an unborn branch is named by symbolic-ref', async ($, on) => {
+  test('an unborn branch is named too', async ($, on) => {
     const seen = world(on)
     seen.repo = { branch: 'fresh', isUnborn: true }
     await start($)
@@ -558,6 +604,16 @@ describe('time on the branch', () => {
     await start($)
     expectUntouched(await promptedTurn($, seen))
     expect(fileRows(seen)[0]?.on_branch_ms).toBe(5000)
+  })
+
+  test('a refused laps write still records the branch first prompt', async ($, on) => {
+    const seen = world(on)
+    seen.repo = { branch: 'feat' }
+    seen.unwritable.add(LAPS)
+    await start($)
+    expectUntouched(await promptedTurn($, seen))
+    expect(firstOn(seen, 'feat')).toBe(T0)
+    expect(atomRows(seen)[0]?.on_branch_ms).toBe(5000)
   })
 
   test('the branches file follows state_dir', async ($, on) => {

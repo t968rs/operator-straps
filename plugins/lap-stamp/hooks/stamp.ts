@@ -12,6 +12,8 @@ export const DURATION_TOLERANCE_MS = 2000
 
 const SEP = ' · '
 const BAR = ' | '
+/** What separates the lines of a stacked stamp. */
+const LINE = '\n'
 /** What ends every wrapped row but the last. */
 const TRAIL = ' |'
 const NO_CLOCK = '--:--:--'
@@ -35,23 +37,35 @@ export function clockOf(iso: string): string {
   return m?.[1] ?? NO_CLOCK
 }
 
-/**
- * The lap part of a stamp: `<dur>` after `lap`, plus `since prompt <dur>` on a wake row that has one, plus
- * `on branch <dur>` on a row that knows its time on the branch.
- */
-function lapPart(row: LapRow): string {
-  const parts = [`lap ${formatDuration(row.lap_ms)}`]
+/** The context parts of a stamp: `since prompt <dur>` on a wake row that has one, `on branch <dur>` when known. */
+function contextParts(row: LapRow): string[] {
+  const parts: string[] = []
   if (row.kind === 'wake' && row.since_prompt_ms !== null) {
     parts.push(`since prompt ${formatDuration(row.since_prompt_ms)}`)
   }
   const onBranch = row.on_branch_ms ?? null
   if (onBranch !== null) parts.push(`on branch ${formatDuration(onBranch)}`)
-  return parts.join(SEP)
+  return parts
 }
 
-/** One row's stamp: `HH:MM:SS · lap <dur>[ · since prompt <dur>][ · on branch <dur>]`. */
+/** The lap part of a stamp: `lap <dur>`, then the context parts, on one line. */
+function lapPart(row: LapRow): string {
+  return [`lap ${formatDuration(row.lap_ms)}`, ...contextParts(row)].join(SEP)
+}
+
+/** One row's stamp on one line, as a `TurnDuration` line draws it: `HH:MM:SS · lap <dur>[ · <context>]`. */
 export function stampText(row: LapRow): string {
   return `${clockOf(row.stop_at)}${SEP}${lapPart(row)}`
+}
+
+/**
+ * One row's stamp under a reply block: `HH:MM:SS · lap <dur>`, then on a second line the context parts
+ * (`since prompt <dur>[ · on branch <dur>]`); a row with no context part is the one line.
+ */
+export function stackedStamp(row: LapRow): string {
+  const head = `${clockOf(row.stop_at)}${SEP}lap ${formatDuration(row.lap_ms)}`
+  const context = contextParts(row)
+  return context.length === 0 ? head : `${head}${LINE}${context.join(SEP)}`
 }
 
 /** One candidate of an identical-replies list: `<HH:MM:SS> lap <dur>[ · since prompt <dur>][ · on branch <dur>]`. */
@@ -70,13 +84,13 @@ export function rowsForBlock(rows: readonly LapRow[], text: string): LapRow[] {
 }
 
 /**
- * The stamp for the rows matching one block: null for none, the row's own stamp for one, and for several
- * identical replies one list of every candidate in file order.
+ * The stamp for the rows matching one block: null for none, the row's own stacked stamp for one, and for
+ * several identical replies one list of every candidate in file order.
  */
 export function blockStamp(rows: readonly LapRow[]): string | null {
   const [first] = rows
   if (first === undefined) return null
-  if (rows.length === 1) return stampText(first)
+  if (rows.length === 1) return stackedStamp(first)
   return `${LIST_PREFIX}${rows.map(candidateText).join(BAR)}`
 }
 
@@ -137,13 +151,14 @@ function packRows(pieces: readonly Piece[], width: number): string[] {
 }
 
 /**
- * Right-aligns a stamp to `width`. A stamp wider than the width splits into further right-aligned rows: the list
- * prefix and the candidates are separate pieces, and every row a candidate follows ends in a bar and fits with
- * it. No candidate is dropped; a piece wider than the width less its bar stays whole and overflows. A width that
- * is not a positive finite number returns the text as is.
+ * Right-aligns a stamp to `width`, each line of a stacked stamp on its own row. A line wider than the width
+ * splits into further right-aligned rows: the list prefix and the candidates are separate pieces, and every row
+ * a candidate follows ends in a bar and fits with it. No candidate is dropped; a piece wider than the width less
+ * its bar stays whole and overflows. A width that is not a positive finite number returns the lines as they are.
  */
 export function wrapRight(text: string, width: number): string[] {
-  if (!Number.isFinite(width) || width <= 0) return [text]
-  const rows = text.length <= width ? [text] : packRows(piecesOf(text), width)
+  const lines = text.split(LINE)
+  if (!Number.isFinite(width) || width <= 0) return lines
+  const rows = lines.flatMap(line => (line.length <= width ? [line] : packRows(piecesOf(line), width)))
   return rows.map(r => r.padStart(width))
 }
