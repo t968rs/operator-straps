@@ -13,7 +13,7 @@
 ```markdown
 # Plan {PLAN_ID}: {Title}
 
-> **For agentic workers:** Use [superpowers-lt:subagent-driven-development](link) to execute task-by-task with two-stage review (spec compliance, then code quality).
+> **For agentic workers:** parallel or staged (see **Execution model**): run each wave with `harness:parallel2`, whose Step 5 is the two-stage review (spec compliance, then code quality). Serial: work the items in order in the session and record each with `plan.py record <id> <ITEM>` (`--start`, then `--staged` or `--sha`) per `harness:write-plan`.
 
 **Plan ID:** {PLAN_ID}
 **Plan created:** YYYY-MM-DD

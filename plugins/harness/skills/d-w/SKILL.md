@@ -64,10 +64,14 @@ its missing step lines then mean the setup and baseline state is unknown, not pa
 - Commits in the worktree are allowed. They sit on a detached HEAD until the work moves.
 - Finishing: `harness:a-w` moves the work onto the branch the developer names (staged, or the commits with
   `--committed`) and removes the worktree. Use it rather than a hand-run `git worktree remove` for work that
-  moves. Two cases take the hand-run `git worktree remove --force "<path>"`: a worktree whose work is
-  discarded or that holds nothing to move (a-w refuses both), and a move that landed but whose removal
-  failed (below). When a conflict no rule settles stops a-w with
+  moves. A worktree that holds nothing to move (a-w refuses it) takes a plain `git worktree remove "<path>"`;
+  when that removal is refused, or the developer asks to discard the work, the agent first lists what
+  `--force` destroys (`git -C "<path>" status --porcelain -uall` and `git -C "<path>" log <target>..HEAD`) and
+  runs `--force` only after the developer confirms. A move that landed but whose removal failed (below)
+  keeps the hand-run `git worktree remove --force "<path>"`, since the work is already on the target. When a
+  conflict no rule settles stops a-w with
   exit 2, the resolution happens in the worktree: a-w runs the rebase there, the agent edits and `git add`s the
   conflicted files, then reruns a-w with `--continue` (or `--abort` to drop the attach). The worktree is
   removed once the move lands; if the move succeeded but the removal failed, a-w exits 1 and names the
-  hand-run `git worktree remove --force "<path>"`.
+  hand-run `git worktree remove --force "<path>"`. After the move, the developer's suite run on the target's
+  tree is the one that counts; tests that passed in the worktree do not stand in for it.
