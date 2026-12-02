@@ -23,6 +23,7 @@ from harness_lib import pr_title
 WALK_ROOTS = ()  # walks only the commit-message folder of a make_project repo
 TITLE = "Fix(workers): pool crash on spawn"
 LEGACY_TITLE = "[BUG] Worker pool crash on spawn"
+REFUSED_TITLE = "worker pool crash on spawn"
 HEAD = "7-fix-workers"
 
 
@@ -65,7 +66,7 @@ def root(make_project) -> Path:
 def edits(module, monkeypatch) -> List[Tuple[int, str, Path, str]]:
     """Calls ``retitle`` makes to ``change_pr_title``, recorded instead of run."""
     calls: List[Tuple[int, str, Path, str]] = []
-    monkeypatch.setattr(module, "change_pr_title", lambda *args: calls.append(args))
+    monkeypatch.setattr(module, "change_pr_title", lambda *args, **_rule: calls.append(args))
     return calls
 
 
@@ -94,10 +95,10 @@ class TestCaptureAutoTitle:
 
     def test_refused_title_prints_facts_with_a_subject_placeholder(self, module, root, monkeypatch,
                                                                    capsys) -> None:
-        code, captured = _run(module, root, monkeypatch, capsys, LEGACY_TITLE,
+        code, captured = _run(module, root, monkeypatch, capsys, REFUSED_TITLE,
                               "capture", "7", "--squash", "--auto-title")
         assert code == 0, captured.err
-        assert "- Title problem: is not a Word(scope): summary subject" in captured.out
+        assert "- Title problem: is not capitalized" in captured.out
         assert 'retitle 7 --squash --title "<title>"' in captured.out
         fence = _fence(captured.out)
         assert fence[0] == module.RETITLE_HINT and module.PLACEHOLDER.match(fence[0])
@@ -120,7 +121,7 @@ class TestCaptureAutoTitle:
         assert _fence(captured.out)[0] == f"Merge PR #7 -- {LEGACY_TITLE}"
 
     def test_without_the_flag_the_refusal_names_it(self, module, root, monkeypatch, capsys) -> None:
-        code, captured = _run(module, root, monkeypatch, capsys, LEGACY_TITLE, "capture", "7", "--squash")
+        code, captured = _run(module, root, monkeypatch, capsys, REFUSED_TITLE, "capture", "7", "--squash")
         assert code == 1 and not captured.out
         assert "--auto-title" in captured.err and "gh pr edit 7 --title" in captured.err
 
@@ -128,12 +129,12 @@ class TestCaptureAutoTitle:
 class TestRetitle:
     def test_retitle_sets_the_title_and_prints_the_squash_subject(self, module, root, monkeypatch, capsys,
                                                                    edits) -> None:
-        code, captured = _run(module, root, monkeypatch, capsys, LEGACY_TITLE,
+        code, captured = _run(module, root, monkeypatch, capsys, REFUSED_TITLE,
                               "retitle", "7", "--squash", "--title", TITLE)
         assert code == 0, captured.err
         assert edits == [(7, TITLE, root.resolve(), HEAD)]
         assert captured.out.splitlines() == [
-            f"Retitled PR #7: {LEGACY_TITLE!r} -> {TITLE!r}", f"Subject: {TITLE} (#7)",
+            f"Retitled PR #7: {REFUSED_TITLE!r} -> {TITLE!r}", f"Subject: {TITLE} (#7)",
         ]
 
     def test_retitle_in_merge_mode_prints_the_merge_subject(self, module, root, monkeypatch, capsys,
@@ -158,10 +159,10 @@ class TestRetitle:
             return real(argv, *args, **kwargs)
 
         monkeypatch.setattr(pr_title.subprocess, "run", guard)
-        code, captured = _run(module, root, monkeypatch, capsys, LEGACY_TITLE,
-                              "retitle", "7", "--squash", "--title", "Worker pool fix")
+        code, captured = _run(module, root, monkeypatch, capsys, REFUSED_TITLE,
+                              "retitle", "7", "--squash", "--title", "worker pool fix")
         assert code == 1
-        assert captured.err.startswith("problem: new title 'Worker pool fix' is not a Word(scope)")
+        assert captured.err.startswith("problem: new title 'worker pool fix' is not capitalized")
 
     def test_retitle_needs_a_title(self, module, root, monkeypatch, capsys, edits) -> None:
         code, _ = _run(module, root, monkeypatch, capsys, LEGACY_TITLE, "retitle", "7", "--squash")

@@ -41,9 +41,11 @@ Run every command below with the Bash tool from the project root, exactly as wri
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/hpy" "${CLAUDE_SKILL_DIR}/commands/merge_commit_msg.py" capture <PR number> [--auto-title | --no-auto-title]
 ```
 
-Exit 1 prints a `problem:` line (PR not open, unusable PR title (in squash mode, also one that is not a
-`Word(scope): summary` subject: a word, an optional scope, a colon and a non-empty summary; the developer
-retitles with `gh pr edit <N> --title`, reruns with `--auto-title` or sets the `auto_title` key), `gh` failure, invalid config): report it and stop. Exit 0 prints the PR's Facts, Changed files, Diff, Commits
+Exit 1 prints a `problem:` line (PR not open, unusable PR title, `gh` failure, invalid config): report it and
+stop. In both modes a usable title is one ASCII line, not the branch name, capitalized (its first letter is
+upper-case), with no leading digit and no trailing separator (`-`, `_`, `:`, `/`, `.`, `,`, `;`); the problem
+line names the rule it failed. A Conventional-Commit title passes but is not required. The developer retitles
+with `gh pr edit <N> --title`, reruns with `--auto-title` or sets the `auto_title` key. Exit 0 prints the PR's Facts, Changed files, Diff, Commits
 and Branch commit subjects, then the message skeleton in a `text` fence under `## Message`. Nothing is written
 to disk. The printed output, diffs included, is the whole input: capture pulls the diffs itself (one section
 per file, size-capped, a file past the cap keeps its header), so the agent runs no `git diff` or `gh pr diff`
@@ -73,7 +75,7 @@ sh "${CLAUDE_PLUGIN_ROOT}/scripts/hpy" "${CLAUDE_SKILL_DIR}/commands/merge_commi
 
 `retitle` sets the PR title with `gh pr edit` and prints `Retitled PR #N: '<old>' -> '<new>'`, then a
 `Subject:` line. Put that subject, without `Subject: `, on line 1 of the message. It exits 1 and changes
-nothing when the new title is not a `Word(scope): summary` subject (pick another and rerun), when the PR title
+nothing when the new title fails the same title rule (pick another and rerun), when the PR title
 already heads the subject (rerun capture; with a usable title it asks for no rename), or when the PR is not
 open or `gh` fails (report it and stop). A title the mode accepts is never replaced: with such a title,
 `--auto-title` and the key change nothing. Report the `Retitled` line with the receipt.
@@ -99,8 +101,7 @@ MSG
 ```
 
 Exit 1 prints `problem:` lines. A line about the PR state, title, `gh` or the config (PR not open, a PR title
-with non-ASCII characters or one that reads as the branch name, a squash-mode title that is not
-a `Word(scope): summary` subject, `gh pr view failed`, invalid config): report it and stop; editing the text cannot fix it,
+that fails the Step 1 title rule, `gh pr view failed`, invalid config): report it and stop; editing the text cannot fix it,
 and the developer retitles the PR or reruns the skill with `--auto-title`, which starts over at capture
 (`build` does not take the flag). An unknown mode token is an argument error: report it and stop. Any other
 `problem:` line names a defect in the message (placeholder left, indented line, filler word, commit SHA,

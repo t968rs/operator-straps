@@ -130,3 +130,15 @@ def test_format_card_states_both_subjects_and_a_squash_example() -> None:
 def test_readme_and_rules_name_the_squash_mode() -> None:
     assert "/harness:merge-commit-msg 123 --squash" in _text(REPO_ROOT / "README.md")
     assert "squash mode" in _text(PLUGIN_ROOT / "rules" / "HARNESS_RULES.md")
+
+
+def test_skill_states_the_headline_title_rule() -> None:
+    text = _text(SKILL_DIR / "SKILL.md")
+    assert "Word(scope): summary" not in text
+    assert all(rule in text for rule in ("capitalized", "leading digit", "trailing separator"))
+
+
+def test_format_card_states_the_headline_title_rule() -> None:
+    rules = _section(_text(SKILL_DIR / "message_format.md"), "## Rules")
+    assert "Word(scope)" not in rules
+    assert all(rule in rules for rule in ("capitalized", "leading digit", "trailing separator"))
