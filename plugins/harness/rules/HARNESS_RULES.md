@@ -65,7 +65,7 @@ branch's commit history, with a one-sentence rationale:
 - **Worktrees** live outside the project directory (an IDE indexing it holds file locks on Windows).
   `harness:d-w` creates a detached one; work there with absolute paths and commit coherent slices. Once
   validated and reviewed, `harness:a-w <target>` moves the work onto the checked-out target (see the worktree
-  exception above) and drops the worktree.
+  exception above) and drops the worktree. Discard unmerged work only when the developer asks for it in words.
 
 ## Agent accountability
 

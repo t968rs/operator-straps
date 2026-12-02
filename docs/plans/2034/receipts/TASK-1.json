@@ -1,0 +1,27 @@
+{
+  "plan_id": "2034",
+  "item": "TASK-1",
+  "outcome": {
+    "kind": "complete",
+    "provenance": {
+      "source": "staged",
+      "tree": "c4a527c14ad5cc82c14d07745f030cdc2167016d"
+    },
+    "tests": {
+      "nodes": [
+        "tests/skills/test_pr_review_upstream_contract.py::test_upstream_names_parallel2_for_parallel_plans_and_write_plan_for_serial_ones",
+        "tests/skills/test_pr_review_upstream_contract.py::test_upstream_names_no_superpowers_skill",
+        "tests/skills/test_pr_review_upstream_contract.py::test_upstream_drops_the_merge_safety_gate_line"
+      ],
+      "command": "python -m pytest -q -p no:cacheprovider --tb=auto tests/skills/test_pr_review_upstream_contract.py::test_upstream_names_parallel2_for_parallel_plans_and_write_plan_for_serial_ones tests/skills/test_pr_review_upstream_contract.py::test_upstream_names_no_superpowers_skill tests/skills/test_pr_review_upstream_contract.py::test_upstream_drops_the_merge_safety_gate_line"
+    }
+  },
+  "evidence": "staged tree c4a527c: 3 test node(s) passed",
+  "deviations": {
+    "extra_files": [],
+    "substitutions": [],
+    "change_digests": {}
+  },
+  "date": "2026-12-01",
+  "seal": "afc67c9e6662a254b9e0e19d7ef2a028bfb857b5b7ad9606f3fe352f3b755fd4"
+}

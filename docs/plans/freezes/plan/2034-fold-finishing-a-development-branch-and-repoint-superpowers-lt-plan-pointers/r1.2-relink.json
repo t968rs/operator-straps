@@ -1,0 +1,28 @@
+{
+  "kind": "relink",
+  "round": 1,
+  "seq": 2,
+  "tree": null,
+  "files": {
+    "docs/plans/2034_Fold_finishing_a_development_branch_and_repoint_superpowers_lt_plan_pointers_ActionPlan.json": "de02aa42abc944217e474d6c19a2c4a397342876"
+  },
+  "ignored": {
+    "docs/plans/2034/tests/tests/contract/test_rules_discard_rule.py": "3092bdff20a2971d9abe6e4c7ae15294475fda8a73c3562d21fdbf2fc36e7233",
+    "docs/plans/2034/tests/tests/contract/test_superpowers_lt_pointers.py": "17f34f128865f9207794af85e6656ab4e865791d2bc12e28fdc495c0bcda0a67",
+    "docs/plans/2034/tests/tests/schemas/test_pip_template_workers_line.py": "8f8e42e4de8ffe76403c259ad463ccd05018fa1cee52090f5a89afb18b71b6b5",
+    "docs/plans/2034/tests/tests/skills/test_d_w_finishing_contract.py": "0d9be382b43d1fcf68cebde41372ed8f65d9af57a941d269b486301e5f27803a",
+    "docs/plans/2034/tests/tests/skills/test_pr_review_upstream_contract.py": "b967624b648fa14329f81630778641e4655433bfbeb0dc6494dc00c1649c34ae"
+  },
+  "at": "2026-12-01T22:54:28+00:00",
+  "base": "fd9d32d646cb613925ac206068bed7d3128f8a91",
+  "history": false,
+  "digest": null,
+  "records": null,
+  "skill_hash": null,
+  "grader": null,
+  "reason": null,
+  "old_base": "debfa0819753eb0c715389c1d09ebb87194c6053",
+  "new_base": "fd9d32d646cb613925ac206068bed7d3128f8a91",
+  "match": "ref",
+  "from_name": null
+}

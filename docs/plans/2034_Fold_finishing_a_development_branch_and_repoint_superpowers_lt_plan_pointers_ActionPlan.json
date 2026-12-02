@@ -1,0 +1,349 @@
+{
+  "plan_id": "2034",
+  "plan_created": "2026-12-01",
+  "source_document": "docs/RESEARCH/superpowers-refs/0357_finishing_fold_decisions.md",
+  "documentation": "docs/plans/2034_Fold_finishing_a_development_branch_and_repoint_superpowers_lt_plan_pointers_PIP.html",
+  "branch": "9025-folding-to-standalone",
+  "base_branch": "main",
+  "refs": {
+    "todo_ids": [
+      "todo-d7ba"
+    ],
+    "issues": [
+      357
+    ]
+  },
+  "execution_model": "serial",
+  "items": [
+    {
+      "id": "TASK-1",
+      "title": "pr-review: name harness:parallel2 and harness:write-plan as the upstream plan runners and drop the merge safety-gate line",
+      "action": "In plugins/harness/skills/pr-review/SKILL.md, under '## Integration with Other Skills', replace the three 'Upstream' bullets (superpowers-lt:executing-plans, superpowers-lt:subagent-driven-development, superpowers-lt:finishing-a-development-branch) with two bullets, matching the PIP workers line of TASK-2: '`harness:parallel2` — run a parallel or staged plan's waves in `harness:d-w` lanes, staged with `P2 stage` (or `harness:a-w` for a single worktree), then invoke this skill on the branch' and '`harness:write-plan` — work a serial plan's items in the session, recording each with `plan.py record`, then invoke this skill on the branch'. The finishing line is dropped, not repointed: its gate is the HARNESS_RULES 'Pre-merge recommendation', a rule rather than an upstream skill. Copy the planned test file. The SKILL.md is a part of the pr-review strap spec, so the edit leaves it stale: run the green arm of each of its eight judgment behaviors on the new hash per harness:strap-skills step 10 (one runner at a time, grade each), then freeze --refreeze with the developer's OK.",
+      "files": [
+        "plugins/harness/skills/pr-review/SKILL.md",
+        "tests/skills/test_pr_review_upstream_contract.py",
+        "docs/plans/strap/pr-review/SkillSpec.json",
+        "docs/plans/freezes/skill/pr-review/r1.3-freeze.json"
+      ],
+      "status": "PENDING",
+      "evidence": "not started",
+      "model": "opus",
+      "anchors": [
+        {
+          "at": "plugins/harness/skills/pr-review/SKILL.md:1215",
+          "expect": "## Integration with Other Skills"
+        },
+        {
+          "at": "plugins/harness/skills/pr-review/SKILL.md:1219-1221",
+          "expect": "superpowers-lt:finishing-a-development-branch"
+        },
+        {
+          "at": "plugins/harness/rules/HARNESS_RULES.md:44-46",
+          "expect": "### Pre-merge recommendation"
+        }
+      ],
+      "commands": [
+        {
+          "run": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hpy\" \"${CLAUDE_PLUGIN_ROOT}/scripts/strap.py\" check pr-review",
+          "expect": "stale: frozen at a8725dbc38a0"
+        },
+        {
+          "run": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hpy\" \"${CLAUDE_PLUGIN_ROOT}/scripts/strap.py\" freeze pr-review --refreeze",
+          "expect": "freeze [done] | pr-review",
+          "writes": [
+            "docs/plans/strap/pr-review/SkillSpec.json",
+            "docs/plans/freezes/skill/pr-review/r1.3-freeze.json"
+          ]
+        },
+        {
+          "run": "python -m pytest tests/skills/test_pr_review_skill_contract.py -q",
+          "expect": "passed"
+        }
+      ],
+      "tests": [
+        {
+          "node": "tests/skills/test_pr_review_upstream_contract.py::test_upstream_names_parallel2_for_parallel_plans_and_write_plan_for_serial_ones",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/skills/test_pr_review_upstream_contract.py::test_upstream_names_no_superpowers_skill",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/skills/test_pr_review_upstream_contract.py::test_upstream_drops_the_merge_safety_gate_line",
+          "red": "AssertionError"
+        }
+      ]
+    },
+    {
+      "id": "TASK-2",
+      "title": "PIP template: route the agentic-workers line by Execution model",
+      "action": "Replace plugins/harness/schemas/PLANS_PIP_Template.md:16 (the '> **For agentic workers:**' line naming superpowers-lt:subagent-driven-development) with one line: '> **For agentic workers:** parallel or staged (see **Execution model**): run each wave with `harness:parallel2`, whose Step 5 is the two-stage review (spec compliance, then code quality). Serial: work the items in order in the session and record each with `plan.py record <id> <ITEM>` (`--start`, then `--staged` or `--sha`) per `harness:write-plan`.' Keep it one line. Copy the planned test file.",
+      "files": [
+        "plugins/harness/schemas/PLANS_PIP_Template.md",
+        "tests/schemas/test_pip_template_workers_line.py"
+      ],
+      "status": "PENDING",
+      "evidence": "not started",
+      "model": "sonnet",
+      "anchors": [
+        {
+          "at": "plugins/harness/schemas/PLANS_PIP_Template.md:16",
+          "expect": "> **For agentic workers:** Use [superpowers-lt:subagent-driven-development](link)"
+        },
+        {
+          "at": "plugins/harness/schemas/PLANS_PIP_Template.md:20",
+          "expect": "**Execution model:** [serial | parallel"
+        },
+        {
+          "at": "plugins/harness/skills/parallel2/SKILL.md:82-83",
+          "expect": "a spec-compliance reviewer and a code-quality"
+        },
+        {
+          "at": "plugins/harness/skills/write-plan/SKILL.md:332-333",
+          "expect": "`--start`,"
+        }
+      ],
+      "commands": [
+        {
+          "run": "python -m pytest tests/schemas/test_agent_schemas.py tests/skills/test_write_plan_archive_contract.py -q",
+          "expect": "passed"
+        }
+      ],
+      "tests": [
+        {
+          "node": "tests/schemas/test_pip_template_workers_line.py::test_parallel_and_staged_plans_run_through_parallel2",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/schemas/test_pip_template_workers_line.py::test_serial_plans_record_each_item_through_write_plan",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/schemas/test_pip_template_workers_line.py::test_workers_line_names_no_superpowers_skill",
+          "red": "AssertionError"
+        }
+      ]
+    },
+    {
+      "id": "TASK-3",
+      "title": "HARNESS_RULES: discard unmerged work only on the developer's ask",
+      "action": "Per D1 (option split): append ' Discard unmerged work only when the developer asks for it in words.' (68 characters, leading space) to the last line of the '- **Worktrees**' bullet of '## Branch and worktree flow' in plugins/harness/rules/HARNESS_RULES.md, after 'and drops the worktree.', on the same line. The file must stay under 10000 characters (9995 after the edit); add nothing else. Copy the planned test file.",
+      "files": [
+        "plugins/harness/rules/HARNESS_RULES.md",
+        "tests/contract/test_rules_discard_rule.py"
+      ],
+      "status": "PENDING",
+      "evidence": "not started",
+      "model": "sonnet",
+      "anchors": [
+        {
+          "at": "plugins/harness/rules/HARNESS_RULES.md:54",
+          "expect": "## Branch and worktree flow"
+        },
+        {
+          "at": "plugins/harness/rules/HARNESS_RULES.md:65-68",
+          "expect": "exception above) and drops the worktree."
+        },
+        {
+          "at": "tests/hooks/test_session_rules.py:19",
+          "expect": "RULES_LIMIT = 10000"
+        }
+      ],
+      "commands": [
+        {
+          "run": "python -m pytest tests/hooks/test_session_rules.py tests/skills/test_attach_worktree_docs.py -q",
+          "expect": "passed"
+        }
+      ],
+      "tests": [
+        {
+          "node": "tests/contract/test_rules_discard_rule.py::test_worktree_flow_discards_unmerged_work_only_on_the_developers_ask",
+          "red": "AssertionError"
+        }
+      ]
+    },
+    {
+      "id": "TASK-4",
+      "title": "d-w Afterward: no forced removal before the loss is listed and confirmed; the target's suite counts",
+      "action": "In plugins/harness/skills/d-w/SKILL.md '## Afterward', rewrite the 'Finishing' bullet's sentence 'Two cases take the hand-run `git worktree remove --force \"<path>\"`: a worktree whose work is discarded or that holds nothing to move (a-w refuses both), and a move that landed but whose removal failed (below).' as: a worktree that holds nothing to move (a-w refuses it) takes a plain `git worktree remove \"<path>\"`; when that removal is refused, or the developer asks to discard the work, the agent first lists what `--force` destroys (`git -C \"<path>\" status --porcelain -uall` and `git -C \"<path>\" log <target>..HEAD`) and runs `--force` only after the developer confirms; a move that landed but whose removal failed (below) keeps the hand-run `git worktree remove --force \"<path>\"`, since the work is already on the target. Then add one sentence after the removal text: after the move, the developer's suite run on the target's tree is the one that counts; tests that passed in the worktree do not stand in for it. Keep the a-w resolution-loop text (--continue, --abort, rebase) as it is. Copy the planned test file.",
+      "files": [
+        "plugins/harness/skills/d-w/SKILL.md",
+        "tests/skills/test_d_w_finishing_contract.py"
+      ],
+      "status": "PENDING",
+      "evidence": "not started",
+      "model": "sonnet",
+      "anchors": [
+        {
+          "at": "plugins/harness/skills/d-w/SKILL.md:57",
+          "expect": "## Afterward"
+        },
+        {
+          "at": "plugins/harness/skills/d-w/SKILL.md:67-69",
+          "expect": "Two cases take the hand-run `git worktree remove --force \"<path>\"`"
+        },
+        {
+          "at": "plugins/harness/skills/a-w/commands/attach_worktree.py:299",
+          "expect": "git worktree remove --force"
+        },
+        {
+          "at": "plugins/harness/rules/HARNESS_RULES.md:97",
+          "expect": "Full-suite runs belong to the developer"
+        }
+      ],
+      "commands": [
+        {
+          "run": "python -m pytest tests/skills/test_attach_worktree_docs.py tests/skills/test_skill_guidance_tail_contract.py -q",
+          "expect": "passed"
+        }
+      ],
+      "tests": [
+        {
+          "node": "tests/skills/test_d_w_finishing_contract.py::test_a_forced_removal_lists_what_it_destroys_first",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/skills/test_d_w_finishing_contract.py::test_a_forced_removal_waits_for_the_developer_to_confirm",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/skills/test_d_w_finishing_contract.py::test_discarded_work_is_no_longer_a_bare_force_case",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/skills/test_d_w_finishing_contract.py::test_the_developers_suite_run_on_the_target_is_the_one_that_counts",
+          "red": "AssertionError"
+        }
+      ]
+    },
+    {
+      "id": "TASK-5",
+      "title": "PROVENANCE row, harness 0.91.1 and release notes; guard that no plugin file names the folded skills",
+      "action": "Add one docs/PROVENANCE.md table row after the baseless row: first column '`plugins/harness/rules/HARNESS_RULES.md` (Branch and worktree flow), `plugins/harness/skills/d-w/SKILL.md` (Afterward)'; origin '`t968rs/superpowers-lt` `main` at `1beeef21e` (the copy installed as 7.0.1), `skills/finishing-a-development-branch/` (MIT, Jesse Vincent)', then: facts paraphrased, no verbatim import commit; carried: discard only on the developer's words (in place of the typed discard confirmation), no --force on a refused removal without the listed loss and the developer's word, the integrated-tree suite run; not carried: keep the worktree while PR feedback is open (a d-w worktree is gone before the PR, and pr-review fixes on the PR branch), no force-push on a rejected push (HARNESS_RULES bans every agent push), the merge/PR/keep menu (the developer merges). Bump plugins/harness/.claude-plugin/plugin.json version 0.91.0 -> 0.91.1; in docs/RELEASES/v1.1.0.md set the harness row's Now column to 0.91.1 and add one line: '(PR pending) Docs(harness): finishing-a-development-branch folded in (todo-d7ba, issue #357): pr-review names harness:parallel2 (parallel or staged plans) and harness:write-plan (serial plans) as its upstream, the PIP template routes serial plans to plan.py record and parallel or staged ones to parallel2, HARNESS_RULES keeps discards to the developer's words, d-w lists what a forced removal destroys before the developer confirms; a contract test keeps the three superpowers-lt names out of plugins/.' Copy the planned test file.",
+      "files": [
+        "docs/PROVENANCE.md",
+        "plugins/harness/.claude-plugin/plugin.json",
+        "docs/RELEASES/v1.1.0.md",
+        "tests/contract/test_superpowers_lt_pointers.py"
+      ],
+      "dependencies": [
+        "TASK-1",
+        "TASK-2",
+        "TASK-3",
+        "TASK-4"
+      ],
+      "status": "PENDING",
+      "evidence": "not started",
+      "model": "sonnet",
+      "anchors": [
+        {
+          "at": "plugins/harness/.claude-plugin/plugin.json:3",
+          "expect": "\"version\": \"0.91.0\""
+        },
+        {
+          "at": "docs/RELEASES/v1.1.0.md:18",
+          "expect": "| harness | 0.82.1 | 0.91.0 |"
+        },
+        {
+          "at": "docs/PROVENANCE.md:8",
+          "expect": "| Imported path | Origin |"
+        }
+      ],
+      "commands": [
+        {
+          "run": "python tools/select_tests.py --base main",
+          "expect": "tests/contract/test_superpowers_lt_pointers.py"
+        }
+      ],
+      "tests": [
+        {
+          "node": "tests/contract/test_superpowers_lt_pointers.py::test_no_plugin_file_names_a_folded_superpowers_skill",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/contract/test_superpowers_lt_pointers.py::test_provenance_records_the_finishing_fold_and_its_destinations",
+          "red": "AssertionError"
+        }
+      ]
+    },
+    {
+      "id": "TASK-6",
+      "title": "TODO catalog: drop the repoint steps from todo-4n8b and todo-2jca",
+      "action": "Run harness:todo-edit --update todo-4n8b, todo-2jca -- drop the repoint of pr-review/SKILL.md and PLANS_PIP_Template.md from the proposed change (plan 2034 owns them); todo-4n8b keeps the inline serial execution path, which may later replace the serial clause of the PIP workers line; todo-2jca keeps the per-lane review-fix loop. Drain the inbox per the skill. todo-x842 and todo-d7ba retire after the PR merges, through harness:todo-edit --retire, with the merge commit as evidence; not part of this item.",
+      "files": [
+        "docs/TODO/RepoToDo.json",
+        "docs/TODO/Snapshots/TODO_Snapshot.html"
+      ],
+      "status": "PENDING",
+      "evidence": "not started",
+      "model": "opus",
+      "commands": [
+        {
+          "run": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hpy\" \"${CLAUDE_PLUGIN_ROOT}/scripts/todo_sync.py\" check",
+          "expect": "drift=0"
+        }
+      ]
+    }
+  ],
+  "base_commit": "fd9d32d646cb613925ac206068bed7d3128f8a91",
+  "decisions": [
+    {
+      "id": "D1",
+      "question": "HARNESS_RULES.md holds 9927 characters against the 10000-character session-injection cap (tests/hooks/test_session_rules.py RULES_LIMIT), so the memo's two rule additions do not both fit. Where do the typed-discard rule and the integrated-tree suite clause go?",
+      "options": [
+        {
+          "id": "split",
+          "summary": "One 68-character sentence in the HARNESS_RULES Worktrees bullet (discard unmerged work only when the developer asks for it in words; file ends at 9995); the listing of what a forced removal destroys and the suite clause go to d-w Afterward, which has no strap spec."
+        },
+        {
+          "id": "trim",
+          "summary": "Both additions in HARNESS_RULES, made room for by trimming other rule text, with every contract test that pins rule wording rechecked."
+        },
+        {
+          "id": "dw-only",
+          "summary": "Nothing in HARNESS_RULES; both facts go to d-w Afterward only."
+        }
+      ],
+      "chosen": "split",
+      "rationale": "Developer chose split on 2026-12-01: the discard sentence fits the rules cap (9995); the listing and suite clause live in d-w Afterward, which has no strap spec."
+    }
+  ],
+  "values": [
+    {
+      "name": "rules size today",
+      "value": "9927 characters",
+      "source": "plugins/harness/rules/HARNESS_RULES.md (len of the UTF-8 text at base)"
+    },
+    {
+      "name": "rules cap",
+      "value": "10000 characters",
+      "source": "tests/hooks/test_session_rules.py:19",
+      "assumes": []
+    },
+    {
+      "name": "harness plugin version",
+      "value": "0.91.0 -> 0.91.1",
+      "source": "plugins/harness/.claude-plugin/plugin.json:3"
+    },
+    {
+      "name": "finishing source commit",
+      "value": "t968rs/superpowers-lt main at 1beeef21e (installed as 7.0.1)",
+      "source": "docs/PROVENANCE.md baseless row"
+    }
+  ],
+  "formats": [],
+  "sweeps": [
+    {
+      "id": "S1",
+      "pattern": "superpowers-lt:(executing-plans|subagent-driven-development|finishing-a-development-branch)",
+      "hits": {
+        "plugins/harness/skills/pr-review/SKILL.md": "change: TASK-1 replaces the upstream lines",
+        "plugins/harness/schemas/PLANS_PIP_Template.md": "change: TASK-2 rewrites the agentic-workers line",
+        "docs/TODO/RepoToDo.json": "keep: catalog prose of todo-4n8b, todo-2jca, todo-x842 and todo-d7ba",
+        "docs/TODO/Snapshots/TODO_Snapshot.html": "keep: rendered from the catalog"
+      }
+    }
+  ],
+  "ledger": "plan/2034-fold-finishing-a-development-branch-and-repoint-superpowers-lt-plan-pointers"
+}

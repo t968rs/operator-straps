@@ -1216,9 +1216,10 @@ Example report format:
 
 **Upstream (these skills lead into this one):**
 
-- `superpowers-lt:executing-plans` — invoke this skill when a plan phase completes
-- `superpowers-lt:subagent-driven-development` — dispatch tasks, then invoke this skill on completion
-- `superpowers-lt:finishing-a-development-branch` — safety gate before merging
+- `harness:parallel2` — run a parallel or staged plan's waves in the lane worktrees `P2 setup` cuts, staged with
+  `P2 stage` (or `harness:d-w` plus `harness:a-w` for a single worktree), then invoke this skill on the branch
+- `harness:write-plan` — work a serial plan's items in the session, recording each with `plan.py record`, then
+  invoke this skill on the branch
 
 **Downstream (this skill dispatches these):**
 
