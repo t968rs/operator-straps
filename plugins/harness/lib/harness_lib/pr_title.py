@@ -6,8 +6,11 @@ dots). The conventional rule (pr-sum) adds the ``Word(scope): summary`` shape: a
 optional scope, a colon and a non-empty summary (the type is not checked against a type list). The headline
 rule (merge-commit-msg, both modes) adds three checks instead: the first letter is upper-case, the title
 does not start with a digit, and it does not end in one of ``HEADLINE_SEPARATORS``, which marks an
-unfinished title; a ``Word(scope): summary`` title passes it but is not required. ``change_pr_title``
-applies the conventional rule unless its caller picks the headline rule.
+unfinished title; a capitalized ``Word(scope): summary`` title with no trailing separator passes it but is
+not required, and a lower-case type (``feat:``, ``fix(x):``) is refused as not capitalized. pr-sum keeps the
+conventional rule alone, so a title pr-sum accepts can still fail the headline rule. ``change_pr_title``
+applies the conventional rule unless its caller passes ``conventional=False``; ``headline=True`` adds the
+headline rule on top of whichever of the two is on.
 """
 from __future__ import annotations
 
@@ -20,7 +23,7 @@ from harness_lib.commit_txt import subject_parts
 
 _SLUG_SPLIT = re.compile(r"[-_/\s]+")
 CONVENTIONAL = ("is not a Word(scope): summary subject (Conventional-Commit shape: a word, an optional "
-                "scope, a colon and a non-empty summary), which a squash commit needs")
+                "scope, a colon and a non-empty summary)")
 HEADLINE_SEPARATORS = "-_:/.,;"
 
 
@@ -39,6 +42,8 @@ def headline_defect(title: str) -> Optional[str]:
     if text[:1].isdigit():
         return "starts with a digit"
     first = next((c for c in text if c.isalpha()), "")
+    if not first:
+        return "holds no letter"
     if not first.isupper():
         return "is not capitalized (its first letter is not upper-case)"
     if text[-1] in HEADLINE_SEPARATORS:
@@ -74,7 +79,7 @@ def title_defect(title: str, head: str, conventional: bool = False,
 
 def title_problem(pr: int, title: str, head: str, conventional: bool = False,
                   offer_auto_title: bool = True, headline: bool = False) -> Optional[str]:
-    """``title_defect`` as a problem line naming PR ``pr``, the failed rule and the ways out; None when
+    """``title_defect`` as a problem line naming PR ``pr``, the defect and the ways out; None when
     there is none.
 
     ``offer_auto_title`` False drops the ``--auto-title`` way out, for a command that does not take the flag.
@@ -92,9 +97,9 @@ def change_pr_title(pr_no: int, new_title: str, repo: Path, head: str, conventio
                     headline: bool = False) -> None:
     """Set PR ``pr_no``'s title to ``new_title`` with ``gh pr edit``, run in ``repo``.
 
-    Raises ``TitleError`` before any call when ``new_title`` fails the chosen rule (the conventional one
-    by default; ``head`` is the PR's branch name, for the branch-name rule), and when ``gh`` is missing or
-    fails.
+    Raises ``TitleError`` before any call when ``new_title`` fails a rule that is on (the conventional
+    one unless ``conventional=False``, plus the headline one when ``headline``; ``head`` is the PR's
+    branch name, for the branch-name rule), and when ``gh`` is missing or fails.
     """
     defect = title_defect(new_title, head, conventional, headline)
     if defect is not None:

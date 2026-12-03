@@ -297,6 +297,21 @@ class TestHeadlineTitle:
         assert code == 0, captured.err
         assert (_txt(root) or "").startswith(f"{LEGACY_TITLE} (#7)\n")
 
+    @pytest.mark.parametrize("title,rule", [
+        (LOWER_TITLE, "is not capitalized"),
+        ("1758 Fixes", "starts with a digit"),
+        ("Worker pool crash -", "ends in the separator '-'"),
+    ])
+    @pytest.mark.parametrize("mode", [(), ("--squash",)], ids=["merge", "squash"])
+    def test_build_refuses_a_headline_defect_without_the_flag(self, module, make_project, monkeypatch, capsys,
+                                                              mode, title, rule) -> None:
+        root = _project(make_project)
+        subject = f"{title} (#7)" if mode else f"Merge PR #7 -- {title}"
+        code, captured = _build(module, root, monkeypatch, capsys, subject, *mode, title=title)
+        assert code == 1 and _txt(root) is None
+        assert "problem:" in captured.err and rule in captured.err, captured.err
+        assert "--auto-title" not in captured.err
+
     def test_retitle_sets_a_plain_title(self, module, make_project, monkeypatch, capsys) -> None:
         root = _project(make_project)
         monkeypatch.setattr(module, "gh", _gh(LOWER_TITLE))
@@ -323,4 +338,7 @@ class TestHeadlineTitle:
         code, captured = _capture(module, root, monkeypatch, capsys, "--auto-title", title=LOWER_TITLE)
         assert code == 0, captured.err
         assert "- Title problem:" in captured.out and "Word(scope)" not in captured.out
-        assert "capitalized" in captured.out and "trailing separator" in captured.out
+        hint = [line for line in captured.out.splitlines()
+                if line.startswith("The PR title fails the headline rule")]
+        assert len(hint) == 1
+        assert all(rule in hint[0] for rule in ("capitalized", "leading digit", "trailing separator"))

@@ -71,7 +71,7 @@ sh "${CLAUDE_PLUGIN_ROOT}/scripts/hpy" "${CLAUDE_PLUGIN_ROOT}/scripts/pr_sum.py"
 were given, and `--no-auto-title` from the invocation withdraws it for that capture. With neither flag, pass
 none and let the key decide. With auto-title on, `capture` stores it in the skeleton and notes on
 its line what `build` will do with the PR title. When the PR title is not a one-line ASCII
-`Word(scope): summary` subject distinct from the branch name, a title a squash commit cannot use, `build` sets the draft `title` as the PR title (`gh pr edit`). A usable PR
+`Word(scope): summary` subject distinct from the branch name, a title pr-sum refuses, `build` sets the draft `title` as the PR title (`gh pr edit`). A usable PR
 title is kept, and so is a merged PR's title; an unusable title on an open or closed (unmerged) PR is
 replaced. Unlike `merge-commit-msg --auto-title`, which refuses a PR that is not open, `build` retitles a
 closed PR too, and its receipt says `Retitled` either way.

@@ -1,8 +1,8 @@
-"""``--auto-title`` of ``merge_commit_msg.py``: a PR title the mode refuses no longer ends the run.
+"""``--auto-title`` of ``merge_commit_msg.py``: a PR title the headline rule refuses no longer ends the run.
 
 ``capture N [--squash] --auto-title`` prints the facts with a ``- Title problem:`` line and a subject
-placeholder when the title cannot head the subject of the mode, and exactly what it prints without the flag
-when it can. ``retitle N [--squash] --title T`` replaces only a title the mode refuses: it runs
+placeholder when the title fails the headline rule, and exactly what it prints without the flag
+when it passes. ``retitle N [--squash] --title T`` replaces only a title the headline rule refuses: it runs
 ``change_pr_title`` (``gh pr edit``) and prints the subject to put on line 1.
 
 ``gh`` and ``change_pr_title`` are the seams, swapped for a canned PR and a recorder; the refusal test runs
@@ -13,7 +13,7 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
-from typing import List, Tuple
+from typing import Dict, List, Tuple
 
 import pytest
 
@@ -63,10 +63,10 @@ def root(make_project) -> Path:
 
 
 @pytest.fixture()
-def edits(module, monkeypatch) -> List[Tuple[int, str, Path, str]]:
-    """Calls ``retitle`` makes to ``change_pr_title``, recorded instead of run."""
-    calls: List[Tuple[int, str, Path, str]] = []
-    monkeypatch.setattr(module, "change_pr_title", lambda *args, **_rule: calls.append(args))
+def edits(module, monkeypatch) -> List[Tuple[Tuple, Dict]]:
+    """Calls ``retitle`` makes to ``change_pr_title``: (positional args, rule keywords), not run."""
+    calls: List[Tuple[Tuple, Dict]] = []
+    monkeypatch.setattr(module, "change_pr_title", lambda *args, **rule: calls.append((args, rule)))
     return calls
 
 
@@ -114,11 +114,13 @@ class TestCaptureAutoTitle:
         assert hint and "--squash" not in hint[0]
         assert _fence(captured.out)[0] == module.RETITLE_HINT
 
-    def test_merge_mode_keeps_a_loose_title(self, module, root, monkeypatch, capsys) -> None:
-        code, captured = _run(module, root, monkeypatch, capsys, LEGACY_TITLE, "capture", "7", "--auto-title")
+    @pytest.mark.parametrize("mode", [(), ("--squash",)], ids=["merge", "squash"])
+    def test_a_loose_title_passes_in_both_modes(self, module, root, monkeypatch, capsys, mode) -> None:
+        code, captured = _run(module, root, monkeypatch, capsys, LEGACY_TITLE,
+                              "capture", "7", *mode, "--auto-title")
         assert code == 0, captured.err
         assert "Title problem" not in captured.out
-        assert _fence(captured.out)[0] == f"Merge PR #7 -- {LEGACY_TITLE}"
+        assert not module.PLACEHOLDER.match(_fence(captured.out)[0])
 
     def test_without_the_flag_the_refusal_names_it(self, module, root, monkeypatch, capsys) -> None:
         code, captured = _run(module, root, monkeypatch, capsys, REFUSED_TITLE, "capture", "7", "--squash")
@@ -132,7 +134,7 @@ class TestRetitle:
         code, captured = _run(module, root, monkeypatch, capsys, REFUSED_TITLE,
                               "retitle", "7", "--squash", "--title", TITLE)
         assert code == 0, captured.err
-        assert edits == [(7, TITLE, root.resolve(), HEAD)]
+        assert edits == [((7, TITLE, root.resolve(), HEAD), {"conventional": False, "headline": True})]
         assert captured.out.splitlines() == [
             f"Retitled PR #7: {REFUSED_TITLE!r} -> {TITLE!r}", f"Subject: {TITLE} (#7)",
         ]

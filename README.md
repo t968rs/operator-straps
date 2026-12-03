@@ -375,8 +375,10 @@ squash-merge commit instead.
 - `capture <PR>` prints the PR's facts, changed files, size-capped diffs, commits and a message skeleton, and
   writes nothing. The subject (`Merge PR #N -- <title>`, or `<title> (#N)` in squash mode), `Branch lineage:`
   and, when a review JSON exists, the review-artifact and review-fix lines come filled. Both modes need a
-  capitalized PR title with no leading digit and no trailing separator, not the branch name; a
-  Conventional-Commit title passes but is not required. Any other title stops the run. With `--auto-title` it does not:
+  capitalized PR title with no leading digit and no trailing separator, not the branch name. A capitalized
+  Conventional-Commit title (`Fix(workers): pool crash`) passes but is not required; a lower-case type (`feat:`,
+  `fix(x):`) is refused as not capitalized in both modes. pr-sum keeps the `Word(scope): summary` rule, so one
+  title can pass one skill and fail the other. Any other title stops the run. With `--auto-title` it does not:
   the agent writes a compliant title and `retitle <PR> --title` sets it with `gh pr edit`. A usable title is
   never replaced. `pr-sum --auto-title` sets the summary's title at `build` whenever the PR title is not a
   `Word(scope): summary` subject, in either mode. `"auto_title": true` in `.claude/harness.json` turns

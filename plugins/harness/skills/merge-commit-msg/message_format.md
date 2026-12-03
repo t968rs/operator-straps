@@ -50,8 +50,9 @@ Includes N review fixes (Critical: N, Important: N, Minor: N).
   character, one that reads as the branch name with spaces for hyphens (`0028 changelog 3 17 2`), one that is
   not capitalized (its first letter is lower-case), one with a leading digit (`1758 fixes`) and one with a
   trailing separator (`-`, `_`, `:`, `/`, `.`, `,` or `;`, the mark of an unfinished title). A plain title
-  (`Decompose Skills Rewrite: Phases 1-3`) and a Conventional-Commit one (`Fix(workers): pool crash`) both
-  pass. On any refusal the developer retitles the PR with `gh pr edit <N> --title`, or reruns with
+  (`Decompose Skills Rewrite: Phases 1-3`) and a capitalized Conventional-Commit one
+  (`Fix(workers): pool crash`) both pass; a lower-case type (`feat:`, `fix(x):`) is refused as not
+  capitalized, though pr-sum accepts it. On any refusal the developer retitles the PR with `gh pr edit <N> --title`, or reruns with
   `--auto-title` (see SKILL.md Step 1).
 - **No commit SHAs.** The merge UI records them. Build rejects a hex run of 7-40 characters holding a digit.
 - **No placeholders left.** Build rejects any line that is a bare `<...>` or `  - <...>`.

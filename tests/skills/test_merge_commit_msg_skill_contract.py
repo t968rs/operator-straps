@@ -5,6 +5,8 @@ TXT, so neither the skill, its format card, the hook docstring nor the README ma
 ``PR<N>_merge.md``. The squash mode is selected by ``--squash``, ``-s`` or a bare ``squash`` right after the
 PR number; the docs name all three forms and both subjects. ``--auto-title`` or the ``auto_title`` key is the
 only route to ``retitle``; the argument rule lists the title flags as accepted, apart from the rejection rule.
+Both docs state the headline title rule (capitalized, no leading digit, no trailing separator) and no longer
+require the ``Word(scope): summary`` shape.
 """
 from __future__ import annotations
 

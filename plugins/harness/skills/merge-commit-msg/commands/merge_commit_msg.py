@@ -7,8 +7,9 @@ Two modes set the subject. The merge mode (the default) heads a merge commit, ``
 The squash mode (``--squash``, ``-s`` or a bare ``squash`` after the PR number) heads the one commit a
 squash-merge lands, GitHub's ``<title> (#N)``. Any other mode token is refused. Both modes write
 ``PR<N>_merge.txt`` and apply the headline title rule of ``harness_lib.pr_title``: one line of ASCII, not the
-branch name, a capitalized first letter, no leading digit and no trailing separator. A ``Word(scope):
-summary`` title passes it but is not required.
+branch name, a capitalized first letter, no leading digit and no trailing separator. A capitalized
+Conventional-Commit title (``Fix(workers): pool crash``) passes it but is not required; a lower-case type
+(``feat:``, ``fix(x):``) is refused as not capitalized.
 
 ``capture N [squash]``
     Read PR N through ``gh`` (shape, commit headlines, changed files, one ``gh pr diff``), the branch's
@@ -18,13 +19,14 @@ summary`` title passes it but is not required.
     ``DIFF_SECTION_CHARS`` characters, the whole under ``DIFF_CHAR_BUDGET``: a section past the budget keeps
     its ``diff --git`` header), then a ``text`` fence
     holding the message skeleton with the subject of the mode, lineage and review lines already filled in.
-    Writes no file. Exits 1 when the PR is not open or its title cannot head the subject of the mode; with
+    Writes no file. Exits 1 when the PR is not open or its title fails the headline rule; with
     ``--auto-title`` such a title adds a ``- Title problem:`` fact instead, and the subject line of the
     skeleton becomes ``RETITLE_HINT``, filled from what ``retitle`` prints. Without the flag the project's
     ``auto_title`` key decides; ``--no-auto-title`` turns it off for one capture.
 
 ``retitle N [squash] --title T``
-    Replace a PR title the mode refuses with ``T`` through ``harness_lib.pr_title.change_pr_title``
+    Replace a PR title that fails the headline rule with ``T``
+    through ``harness_lib.pr_title.change_pr_title``
     (``gh pr edit``; ``T`` must pass the headline rule) and print the subject of
     the mode for ``T``. Exits 1, changing nothing, when the PR is not open, its title already heads the
     subject of the mode, or ``T`` is refused.
@@ -264,7 +266,7 @@ def mode_name(squash: bool) -> str:
 def retitle_lines(pr: int, squash: bool) -> List[str]:
     """The capture intro lines for a title ``--auto-title`` replaces: write one, run ``retitle``."""
     command = f"retitle {pr}{' --squash' if squash else ''} --title \"<title>\""
-    return ["", "The PR title cannot head the subject (Title problem). Write a title from the facts, "
+    return ["", "The PR title fails the headline rule (Title problem). Write a title from the facts, "
             "capitalized, with no leading digit and no trailing separator, and run "
             f"`{command}`; it sets the PR title. Then replace the subject placeholder with the Subject "
             "line it prints."]
@@ -304,7 +306,8 @@ def render(pr: int, view: Dict[str, object], files: Sequence[str], commits: Sequ
 def run_capture(repo: Path, pr: int, squash: bool = False, auto_title: bool = False) -> str:
     """The facts and the message skeleton of the open PR in the mode; nothing is written.
 
-    A title the mode refuses ends the capture, unless ``auto_title``: then the skeleton asks for ``retitle``.
+    A title that fails the headline rule ends the capture, unless ``auto_title``: then the skeleton asks
+    for ``retitle``.
     """
     view = fetch_view(repo, pr)
     if not auto_title:
@@ -316,7 +319,7 @@ def run_capture(repo: Path, pr: int, squash: bool = False, auto_title: bool = Fa
 
 
 def run_retitle(repo: Path, pr: int, title: str, squash: bool = False) -> str:
-    """Set the open PR's title to ``title`` when the mode refuses the current one; return the report lines.
+    """Set the open PR's title to ``title`` when the current one fails the headline rule; return the report.
 
     ``change_pr_title`` refuses a ``title`` that fails the headline rule before ``gh`` runs; a usable
     current title is refused here, so a title that already works is never replaced.
@@ -454,14 +457,15 @@ def _parser() -> argparse.ArgumentParser:
     commands = {}
     for name, text in (("capture", "Print the facts and the message skeleton of an open PR."),
                        ("build", "Validate the message on stdin and write the TXT."),
-                       ("retitle", "Replace a PR title the mode refuses (gh pr edit); print the subject.")):
+                       ("retitle", "Replace a PR title that fails the headline rule (gh pr edit); "
+                                    "print the subject.")):
         command = commands[name] = sub.add_parser(name, help=text)
         command.add_argument("pr", type=int, help="PR number")
         command.add_argument("mode", nargs="?", help="'squash' for a squash-merge subject")
         command.add_argument("--squash", "-s", action="store_true", help="squash subject '<title> (#N)'")
     commands["capture"].add_argument("--auto-title", action=argparse.BooleanOptionalAction, default=None,
-                                     help="a title the mode refuses asks for retitle instead of exiting 1 "
-                                          "(default: harness.json auto_title)")
+                                     help="a title that fails the headline rule asks for retitle instead "
+                                          "of exiting 1 (default: harness.json auto_title)")
     commands["retitle"].add_argument("--title", required=True,
                                      help="the new title: capitalized, no leading digit, no end separator")
     return parser
