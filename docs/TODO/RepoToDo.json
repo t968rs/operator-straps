@@ -56,16 +56,16 @@
     "notes": "Each item's severity, impact, LoE and blast radius come from its source's triage. Ranking compares scores rounded to 4 decimals; the tie breakers apply in order, so ids and ranks are reproducible from the item fields alone."
   },
   "counts": {
-    "items": 79,
-    "needs_decision": 47,
+    "items": 74,
+    "needs_decision": 44,
     "trackers": 0,
-    "close_candidates": 45,
+    "close_candidates": 48,
     "by_status": {
-      "NEEDS_DECISION": 47,
-      "OPEN": 32
+      "NEEDS_DECISION": 44,
+      "OPEN": 30
     },
     "by_impact": {
-      "dev_velocity": 46,
+      "dev_velocity": 41,
       "docs_tooling": 25,
       "maintainability": 2,
       "runtime_failure": 3,
@@ -74,13 +74,13 @@
     },
     "by_loe": {
       "XS": 4,
-      "S": 23,
-      "M": 36,
+      "S": 20,
+      "M": 34,
       "L": 14,
       "XL": 2
     },
     "sources_absorbed": {
-      "gh_issue": 70,
+      "gh_issue": 65,
       "impl_stub": 0,
       "research_folder": 0,
       "note": 9
@@ -148,71 +148,8 @@
       "why_ranked": "Severity 4 because stage aborts every parallel2 lane on a supported workflow until a hand workaround is run; runtime_failure impact; M effort across the hook and stage."
     },
     {
-      "id": "todo-a7tr",
-      "rank": 2,
-      "title": "lap-stamp display: a stale 11:46:48 stamp drawn under a 13:21:15 one, in two layouts (#368)",
-      "keyword": "lap-stamp",
-      "kind": "bug",
-      "status": "NEEDS_DECISION",
-      "needs_decision": true,
-      "decision_question": "Issue #368 shows three right-aligned stamp lines and names no expected output: which part is the bug - the third line's clock (11:46:48, older than the 13:21:15 stamp above it, likely a TurnDuration line matched to an old row), the mixed layouts (a stacked two-line stamp next to a one-line `HH:MM:SS · lap · on branch` stamp), the `on branch` values (1m 13s at 13:21:15 after 3m 51s at 11:46:48), or all of them?",
-      "tracker": null,
-      "sources": [
-        {
-          "type": "gh_issue",
-          "ref": "#368",
-          "url": "https://github.com/t968rs/operator-straps/issues/368"
-        }
-      ],
-      "gh_issues": [
-        368
-      ],
-      "related_gh_issues": [
-        363
-      ],
-      "catalog_entry_ids": [],
-      "summary": "Issue #368 (`BUG: lap-stamp Display`) holds only a pasted transcript tail: `13:21:15 · lap 2s` / `since prompt 1m 13s · on branch 1m 13s` / `11:46:48 · lap 1m 15s · on branch 3m 51s`, all right-aligned, with no expected output stated. Read against the tree: lines 1-2 are one wake row's stacked stamp under a reply block (plugins/lap-stamp/hooks/stamp.ts:65-69 puts `HH:MM:SS · lap <dur>` on the first line and the context parts on a second; plugins/lap-stamp/hooks/render.tsx:76-92 draws them in rust under the reply). Line 3 has the one-line shape `stampText` builds (stamp.ts:57-59), which only a `TurnDuration` line draws (render.tsx:95-108). That line is matched by `durationRow` (stamp.ts:106-111), which takes any row of the session whose `stop_at - start_at` lies within 2000 ms (stamp.ts:11) of the turn's `durationMs` and whose answer is empty, with no check that the row is recent; a session row from 11:46:48 with a ~1m 15s span would match a 13:21 turn that also ran ~1m 13s-1m 15s (the wake row's `since prompt 1m 13s`), so the turn line shows a stamp about 1.5 hours stale (unverified: the issue carries no session rows to confirm which row matched). The two layouts differ by design today: the reply stamp stacks its context (stamp.ts:61-69) while the TurnDuration stamp stays on one row beside the engine's line (render.tsx:101-106). The `on branch` drop from 3m 51s to 1m 13s fits a branch switch between the two stops (plugins/lap-stamp/hooks/branch.ts:67-80 keeps one first prompt per branch, written once), unverified since the issue does not name the branches. Related: closed #363 (time on branch, PR #365/#366) added the `on branch` part and the stacked layout.",
-      "proposed_change": "Settle the decision first. For a stale duration match: narrow `durationRow` (plugins/lap-stamp/hooks/stamp.ts:106) to the newest rows of the session (for example the latest empty-answer row, or rows whose `stop_at` falls within a short window of the newest row), so a TurnDuration line never takes a row from an earlier hour; add a case to plugins/lap-stamp/hooks/stamp.test.ts with an old and a new row of equal span. For the mixed layouts: either draw the TurnDuration stamp stacked too (render.tsx:95-108 with a column Box and `stackedStamp`) or keep the one-row form and document the difference in plugins/lap-stamp/README.md. Bump plugins/lap-stamp/.claude-plugin/plugin.json and run `claude plugin test plugins/lap-stamp`.",
-      "code_snippet": "plugins/lap-stamp/hooks/stamp.ts:106\nexport function durationRow(rows: readonly LapRow[], durationMs: number): LapRow | null {\n  const near = rows.filter(r => Math.abs(spanOf(r) - durationMs) <= DURATION_TOLERANCE_MS)\n  const [only] = near\n  if (near.length !== 1 || only === undefined) return null\n  return only.answer_hash === null ? only : null\n}",
-      "files": [
-        "plugins/lap-stamp/hooks/stamp.ts",
-        "plugins/lap-stamp/hooks/render.tsx",
-        "plugins/lap-stamp/hooks/stamp.test.ts",
-        "plugins/lap-stamp/README.md"
-      ],
-      "blast_radius": {
-        "level": "S",
-        "reasoning": "Only the lap-stamp mod's transcript drawing changes; rows, the branches file and `/lap-times` stay as they are.",
-        "consumers": [
-          "plugins/lap-stamp/hooks/render.tsx:durationStamp",
-          "plugins/lap-stamp/hooks/render.tsx:registerReplyStamp"
-        ]
-      },
-      "loe": {
-        "size": "S",
-        "reasoning": "A narrower match in one pure function, or a layout change in one render site, plus a test case or two and a version bump."
-      },
-      "impact": "dev_velocity",
-      "severity": 3,
-      "priority": {
-        "score": 2.1213,
-        "components": {
-          "impact_weight": 1.0,
-          "value": 3.0,
-          "loe_points": 2,
-          "blast_factor": 1.0,
-          "cost": 2.0,
-          "base_score": 2.1213,
-          "unblock_bonus": 0.0
-        }
-      },
-      "depends_on": [],
-      "unblocks": [],
-      "why_ranked": "Severity 3 for a stamp that can name the wrong row on an uncommon input (an older session row with the same span), impact dev_velocity because only the developer-facing timing display is affected, and size S for one function or render site."
-    },
-    {
       "id": "todo-rf8t",
-      "rank": 3,
+      "rank": 2,
       "title": "arc-help-pages: drop the self-referential 'Full help page: <Tool> help' paragraph from the built page header",
       "keyword": "arc-help-pages",
       "kind": "bug",
@@ -273,7 +210,7 @@
     },
     {
       "id": "todo-66dd",
-      "rank": 4,
+      "rank": 3,
       "title": "review-local -a: keep fixers inside the captured range (waves builds the editable set from issue files) (#354)",
       "keyword": "review_waves",
       "kind": "bug",
@@ -339,7 +276,7 @@
     },
     {
       "id": "todo-h4c3",
-      "rank": 5,
+      "rank": 4,
       "title": "post-forcepush Step 6: replace the harness:baseless call with inline verification checks",
       "keyword": "post-forcepush",
       "kind": "skill",
@@ -399,7 +336,7 @@
     },
     {
       "id": "todo-7jb6",
-      "rank": 6,
+      "rank": 5,
       "title": "Contract test on SKILL.md size; decide on pr-review and pr-team over the limit",
       "kind": "test",
       "status": "NEEDS_DECISION",
@@ -453,7 +390,7 @@
     },
     {
       "id": "todo-7vfg",
-      "rank": 7,
+      "rank": 6,
       "title": "pr-team: let a Step 3 STOP re-dispatch CONSOLIDATE instead of re-running the reviewer fan-out",
       "keyword": "pr-team",
       "kind": "skill",
@@ -514,7 +451,7 @@
     },
     {
       "id": "todo-rst5",
-      "rank": 8,
+      "rank": 7,
       "title": "todo_sync add: accept catalog_entry_ids so a new item can cite a research entry (clears T4)",
       "kind": "feature",
       "status": "OPEN",
@@ -573,73 +510,8 @@
       "why_ranked": "Severity 2 missing guard path that leaves T4 warnings uncleared without a forbidden hand edit, dev_velocity impact, S size."
     },
     {
-      "id": "todo-5rze",
-      "rank": 9,
-      "title": "strap: refreeze review-local, stale since pr_review.py changed in 0ae8c1c (#239) and again in 757277a",
-      "keyword": "strap",
-      "kind": "skill",
-      "status": "NEEDS_DECISION",
-      "needs_decision": true,
-      "decision_question": "Refreeze review-local on branch 1154-pr-review-mini-fixes (which changes pr_review.py again in 757277a, so the new stamp matches main once it merges) or on main after that merge, and is the refreeze OK'd? The wider choice, narrowing the parts list or accepting a refreeze per pr-review change, belongs to todo-m86m (#264).",
-      "tracker": null,
-      "sources": [
-        {
-          "type": "gh_issue",
-          "ref": "#275",
-          "url": "https://github.com/t968rs/operator-straps/issues/275"
-        }
-      ],
-      "gh_issues": [
-        275
-      ],
-      "related_gh_issues": [
-        264,
-        178
-      ],
-      "catalog_entry_ids": [],
-      "summary": "Developer note: review-local's frozen spec is already stale. Per the session, `strap.py check review-local` on 1154-pr-review-mini-fixes (HEAD 9177e8f) printed `stale: frozen at 8538f7298472, parts now hash b3547d8a43ac; prove greens then freeze --refreeze` and `legacy: review-local has no ledger; one starts at its next freeze --refreeze, reopen or relink` (check output not rerun here). Checked: docs/plans/strap/review-local/SkillSpec.json:995-1000 holds `frozen.skill_hash` 8538f7298472... stamped 2026-11-07T00:34:59, and its parts (lines 7-40) include plugins/harness/scripts/pr_review.py (kind driver, line 26); plugins/harness/scripts/strap.py:247-260 hashes every part file in the working tree, so any pr_review.py edit stales the spec. `git show --stat` confirms 0ae8c1c (#239, 2026-11-07) and 757277a (2026-11-12, this branch) both change pr_review.py. Whether main alone is stale is inferred from git log, not proven by running check on main (unverified). The stale line is advisory in check and resume (strap.py:285, :419) but blocks `lock` (strap.py:1030-1036, lock_gate). Clearing it per plugins/harness/skills/strap-skills/SKILL.md:231-247: a passing green on the new hash for each judgment behavior (B9, B10, B11), then `strap.py freeze review-local --refreeze`, which also writes the first ledger entry and clears the legacy line (SKILL.md:254-256); the refreeze needs the developer's OK. Related catalog items: todo-m86m (#264) proposes pinning judgment greens to runner-read parts, the general fix for driver edits staling specs; todo-v55s (#178) notes review-local greens on detached scenario trees stop at capture, which may shape the green runs.",
-      "proposed_change": "Once the branch question is settled and the refreeze is OK'd: run `strap.py check review-local` on the chosen branch to confirm the stale hash; run and grade one green per judgment behavior (B9, B10, B11) on the current hash; confirm the mechanical behaviors' planned tests pass (tests/lib/test_review_local_models.py, tests/scripts/test_pr_review_local.py, tests/scripts/test_phase4_local.py, tests/hooks/test_local_review_artifacts.py) and the contract test tests/skills/test_review_local_skill_contract.py; then `strap.py freeze review-local --refreeze`, which stamps the new hash and starts the ledger. Doing it on 1154-pr-review-mini-fixes stamps the hash that main gets at merge; doing it on main first would be staled again by 757277a. Any later pr_review.py change re-stales it until todo-m86m (#264) settles the hash scope.",
-      "files": [
-        "docs/plans/strap/review-local/SkillSpec.json",
-        "plugins/harness/scripts/pr_review.py",
-        "plugins/harness/scripts/strap.py",
-        "plugins/harness/skills/review-local/SKILL.md"
-      ],
-      "blast_radius": {
-        "level": "S",
-        "reasoning": "Rewrites only review-local's SkillSpec.json stamp and adds its first ledger entry and tags; no code changes.",
-        "consumers": [
-          "plugins/harness/scripts/strap.py:cmd_check",
-          "plugins/harness/scripts/strap.py:_resume",
-          "plugins/harness/scripts/strap.py:lock_gate",
-          "tests/scripts/test_strap_gate.py:345"
-        ]
-      },
-      "loe": {
-        "size": "S",
-        "reasoning": "Three judgment greens to run and grade, the planned and contract tests to rerun, and one refreeze command."
-      },
-      "impact": "dev_velocity",
-      "severity": 2,
-      "priority": {
-        "score": 1.4142,
-        "components": {
-          "impact_weight": 1.0,
-          "value": 2.0,
-          "loe_points": 2,
-          "blast_factor": 1.0,
-          "cost": 2.0,
-          "base_score": 1.4142,
-          "unblock_bonus": 0.0
-        }
-      },
-      "depends_on": [],
-      "unblocks": [],
-      "why_ranked": "Severity 2 (debt with a concrete cost: lock is refused and check reports stale until the refreeze), dev_velocity impact, size S."
-    },
-    {
       "id": "todo-67gw",
-      "rank": 10,
+      "rank": 8,
       "title": "plan.py relink writes the base and tag without checking anchors and sweeps at the new base",
       "kind": "bug",
       "status": "OPEN",
@@ -699,7 +571,7 @@
     },
     {
       "id": "todo-5qsm",
-      "rank": 11,
+      "rank": 9,
       "title": "strap relink keeps the bare 'pass --to REF' hint and writes a --to base without checking it",
       "kind": "bug",
       "status": "NEEDS_DECISION",
@@ -759,7 +631,7 @@
     },
     {
       "id": "todo-yu6v",
-      "rank": 12,
+      "rank": 10,
       "title": "Working refs: clear another branch's override (`/harness:working --clear --branch NAME`)",
       "kind": "feature",
       "status": "OPEN",
@@ -815,7 +687,7 @@
     },
     {
       "id": "todo-9yns",
-      "rank": 13,
+      "rank": 11,
       "title": "merge-commit-msg: big-PR route from local git and commit messages when a PR has over 50 commits",
       "keyword": "merge-commit-msg",
       "kind": "feature",
@@ -878,7 +750,7 @@
     },
     {
       "id": "todo-92yf",
-      "rank": 14,
+      "rank": 12,
       "title": "pr-review: session ends its turn after the Phase 3 summary instead of entering Phase 5",
       "keyword": "pr-review",
       "kind": "bug",
@@ -939,7 +811,7 @@
     },
     {
       "id": "todo-g3zz",
-      "rank": 15,
+      "rank": 13,
       "title": "a-w attach drops a receipts plan's gitignored live.js, so the target's HTML PIP shows every item pending: rebuild live.js on attach and warn in plan.py check",
       "keyword": "plan_live",
       "kind": "bug",
@@ -1007,70 +879,8 @@
       "why_ranked": "Severity 3 because a plan frozen and recorded in a worktree (a supported but uncommon path) silently shows every item pending after the attach, dev_velocity impact since only the plan page misleads, M size for two fixes plus tests."
     },
     {
-      "id": "todo-8ywz",
-      "rank": 16,
-      "title": "pr-review: stats headline counts machine-generated exclusions",
-      "keyword": "pr-review",
-      "kind": "feature",
-      "status": "NEEDS_DECISION",
-      "needs_decision": true,
-      "decision_question": "PR #239 (0ae8c1c) added stats.source, the counts without the machine-generated paths, beside the unchanged totals; is that enough to close #232, or should the headline additions, deletions and files_changed themselves become source-only (a change of meaning for the schema's required fields, so a schema version call and a sweep of existing PR_REVIEWS JSONs)?",
-      "tracker": null,
-      "sources": [
-        {
-          "type": "gh_issue",
-          "ref": "#232",
-          "url": "https://github.com/t968rs/operator-straps/issues/232"
-        }
-      ],
-      "gh_issues": [
-        232
-      ],
-      "related_gh_issues": [],
-      "catalog_entry_ids": [],
-      "summary": "The issue reports that pr-review-json stats are inflated by machine-generated artifacts (an offlineTestReport.json in another project: +7957/-6172 of a +10671/-6782 headline) and asks for the exclusions to be dropped from the stat diff. Checked: plugins/harness/scripts/pr_review.py:524-530 (review_stats) still writes the full PR totals as additions, deletions and files_changed, and adds a source sub-object with the counts minus the excluded paths; plugins/harness/schemas/PR_REVIEW.schema.json:81-119 describes the headline as totals and source as the filtered counts; plugins/harness/lib/harness_lib/review_edit.py:189-199 (set_stats) keeps or drops source on an edit. git log -L shows source arrived in 0ae8c1c, Feature(harness): DiffDelta source-only line counts (#239). So the filtered numbers exist, but the headline the issue calls useless is unchanged.",
-      "proposed_change": "Either close #232 against PR #239 and point readers of the review document at stats.source, or make the headline source-only: have review_stats (pr_review.py:524) write the filtered counts as additions, deletions and files_changed and move the totals to a sibling such as stats.full, update PR_REVIEW.schema.json:81-119 and its version per plugins/harness/schemas/README.md:33, update set_stats (review_edit.py:189) and plugins/harness/skills/pr-review/operating_rules.md:54, and extend tests/scripts/test_pr_review_stats_source.py.",
-      "files": [
-        "plugins/harness/scripts/pr_review.py",
-        "plugins/harness/schemas/PR_REVIEW.schema.json",
-        "plugins/harness/schemas/README.md",
-        "plugins/harness/lib/harness_lib/review_edit.py",
-        "plugins/harness/skills/pr-review/operating_rules.md",
-        "tests/scripts/test_pr_review_stats_source.py"
-      ],
-      "blast_radius": {
-        "level": "M",
-        "reasoning": "Swapping the headline changes the meaning of required schema fields every saved review document carries, and the review_edit stats command.",
-        "consumers": [
-          "plugins/harness/scripts/review_edit.py",
-          "plugins/harness/lib/harness_lib/review_edit.py"
-        ]
-      },
-      "loe": {
-        "size": "S",
-        "reasoning": "A swap in one function plus the schema, its version note, the edit command and one test file."
-      },
-      "impact": "dev_velocity",
-      "severity": 2,
-      "priority": {
-        "score": 1.291,
-        "components": {
-          "impact_weight": 1.0,
-          "value": 2.0,
-          "loe_points": 2,
-          "blast_factor": 1.2,
-          "cost": 2.4,
-          "base_score": 1.291,
-          "unblock_bonus": 0.0
-        }
-      },
-      "depends_on": [],
-      "unblocks": [],
-      "why_ranked": "Severity 2 noisy headline in review documents with filtered counts already present, dev_velocity impact, S size."
-    },
-    {
       "id": "todo-2r6p",
-      "rank": 17,
+      "rank": 14,
       "title": "Narrow the PostToolUse Write|Edit|Bash hook that launches validate_pr_json_schema.py",
       "kind": "refactor",
       "status": "NEEDS_DECISION",
@@ -1129,7 +939,7 @@
     },
     {
       "id": "todo-9a2b",
-      "rank": 18,
+      "rank": 15,
       "title": "pr-review -a: one pooled code refuter makes the Attack lane the critical path; balance code refuters against reviewer slots (#360)",
       "keyword": "review_adversarial",
       "kind": "refactor",
@@ -1193,7 +1003,7 @@
     },
     {
       "id": "todo-g99y",
-      "rank": 19,
+      "rank": 16,
       "title": "working-refs: merged or deleted branches keep their override segment, and a closed issue the open list dropped waits out the 24h recheck",
       "keyword": "working-refs",
       "kind": "feature",
@@ -1263,7 +1073,7 @@
     },
     {
       "id": "todo-57az",
-      "rank": 20,
+      "rank": 17,
       "title": "strap.py rename: do the name-made moves and the in-file name swap instead of leaving them to the developer (#352)",
       "keyword": "strap",
       "kind": "feature",
@@ -1283,7 +1093,7 @@
         298
       ],
       "catalog_entry_ids": [],
-      "summary": "Issue #352 (`strap.py rename` is incomplete), worked on the specsheet-lite -> spec-it rename (commit fb545df plus an uncommitted swap in 14 files on branch 0011-specsheet-lite). Part I: the first `rename specsheet-lite spec-it` refused with six problems at once (old folder still present, new SKILL.md missing, four parts missing at their new paths); the issue asks for a patch that performs those moves. Checked: plugins/harness/scripts/strap.py:1188-1204 (`_rename_problems`) refuses every move it computed but never performs or prints one, and plugins/harness/skills/strap-skills/SKILL.md:335-337 documents that split (the developer moves the folder, sets the frontmatter name and moves the contract test, models, API and driver modules first), so Part I is the designed behavior the issue asks to change. Parts II and III: after the rename succeeded, `strap.py check spec-it` reported `frontmatter name 'specsheet-lite' does not match the folder name` (plugins/harness/lib/harness_lib/strap_lint.py:144-145) and `names ${CLAUDE_PLUGIN_ROOT}/scripts/specsheet_lite.py, which does not exist` (strap_lint.py:92-94). Checked: `_rename_problems` never reads the new SKILL.md's frontmatter, so a rename reports `rename [done]` (strap.py:1262) on a skill that `check` then fails; and nothing in `cmd_rename` (strap.py:1239-1265) touches file contents: the name swap in `_renamed_behaviors` (strap.py:1157-1170) rewrites only the spec's behavior text, and only the kebab form (strap.py:1161), never the snake form `specsheet_lite`. The uncommitted swap shows what the developer had to fix by hand: the SKILL.md frontmatter, title, `skill_api.py specsheet_lite_api` heredoc and `${CLAUDE_PLUGIN_ROOT}/scripts/specsheet_lite.py` path (plugins/harness/skills/spec-it/SKILL.md:2-7, 56, 71, 93), the moved modules' imports (plugins/harness/lib/harness_lib/spec_it_api.py:15, plugins/harness/scripts/spec_it.py:26) and docstrings, the contract test, plus prose outside the parts (README.md, plugins/harness/rules/HARNESS_RULES.md:106, plugins/harness/config/harness.schema.json:52, plugins/harness/skills/write-plan/SKILL.md, docs/RELEASES/v1.1.0.md). Test files made from the old name that are not parts keep it (tests/contract/test_specsheet_lite_wiring.py, tests/lib/test_specsheet_lite_api.py, tests/lib/test_specsheet_lite_models.py, tests/scripts/test_specsheet_lite.py); rename neither moves nor reports them. `strap_lint` does not catch the heredoc module name or the imports, so those break only at run or import time (unverified beyond reading strap_lint.py:89-102, whose module check covers `harness_lib.<module>` names only). Related catalog items on strap.py: todo-5qsm (relink hint), todo-v55s, todo-m86m, todo-5rze; none covers rename. Sibling request for plans: #298 (plan.py renumber in one command).",
+      "summary": "Issue #352 (`strap.py rename` is incomplete), worked on the specsheet-lite -> spec-it rename (commit fb545df plus an uncommitted swap in 14 files on branch 0011-specsheet-lite). Part I: the first `rename specsheet-lite spec-it` refused with six problems at once (old folder still present, new SKILL.md missing, four parts missing at their new paths); the issue asks for a patch that performs those moves. Checked: plugins/harness/scripts/strap.py:1188-1204 (`_rename_problems`) refuses every move it computed but never performs or prints one, and plugins/harness/skills/strap-skills/SKILL.md:335-337 documents that split (the developer moves the folder, sets the frontmatter name and moves the contract test, models, API and driver modules first), so Part I is the designed behavior the issue asks to change. Parts II and III: after the rename succeeded, `strap.py check spec-it` reported `frontmatter name 'specsheet-lite' does not match the folder name` (plugins/harness/lib/harness_lib/strap_lint.py:144-145) and `names ${CLAUDE_PLUGIN_ROOT}/scripts/specsheet_lite.py, which does not exist` (strap_lint.py:92-94). Checked: `_rename_problems` never reads the new SKILL.md's frontmatter, so a rename reports `rename [done]` (strap.py:1262) on a skill that `check` then fails; and nothing in `cmd_rename` (strap.py:1239-1265) touches file contents: the name swap in `_renamed_behaviors` (strap.py:1157-1170) rewrites only the spec's behavior text, and only the kebab form (strap.py:1161), never the snake form `specsheet_lite`. The uncommitted swap shows what the developer had to fix by hand: the SKILL.md frontmatter, title, `skill_api.py specsheet_lite_api` heredoc and `${CLAUDE_PLUGIN_ROOT}/scripts/specsheet_lite.py` path (plugins/harness/skills/spec-it/SKILL.md:2-7, 56, 71, 93), the moved modules' imports (plugins/harness/lib/harness_lib/spec_it_api.py:15, plugins/harness/scripts/spec_it.py:26) and docstrings, the contract test, plus prose outside the parts (README.md, plugins/harness/rules/HARNESS_RULES.md:106, plugins/harness/config/harness.schema.json:52, plugins/harness/skills/write-plan/SKILL.md, docs/RELEASES/v1.1.0.md). Test files made from the old name that are not parts keep it (tests/contract/test_specsheet_lite_wiring.py, tests/lib/test_specsheet_lite_api.py, tests/lib/test_specsheet_lite_models.py, tests/scripts/test_specsheet_lite.py); rename neither moves nor reports them. `strap_lint` does not catch the heredoc module name or the imports, so those break only at run or import time (unverified beyond reading strap_lint.py:89-102, whose module check covers `harness_lib.<module>` names only). Related catalog items on strap.py: todo-5qsm (relink hint), todo-v55s, todo-m86m (the review-local refreeze item for #275 was retired from the catalog); none covers rename. Sibling request for plans: #298 (plan.py renumber in one command).",
       "proposed_change": "Settle the decision first. Recommended: (1) give `rename` a move phase in Python, so it stays cross-OS: from `named_paths` (plugins/harness/lib/harness_lib/strap_scaffold.py:126) and the profile's skill folder, compute every old -> new move, refuse when a target exists, then `git mv` each tracked path (Path.rename for untracked ones) before the existing spec and ledger moves, with `_move_back` (strap.py:1225) extended to undo them; keep accepting a tree the developer already moved, so today's flow still works. A `--dry-run` prints the move list instead, which covers the issue's patch request without emitting shell-specific script. (2) In the moved parts, swap the old name's kebab, snake and title forms as whole words (frontmatter `name`, `${CLAUDE_PLUGIN_ROOT}/scripts/<snake>.py`, `skill_api.py <snake>_api`, `harness_lib.<snake>_models` imports), printing one `swapped-file: <path>:<line>` line per change for review, mirroring `swapped_lines` (strap.py:1139). (3) Outside the parts, only report: a `stale-name: <path>:<line>` line per tracked file still naming an old form (git grep), and each test file whose name is made from the old name, so README, rules, schema descriptions and release notes are fixed by hand. (4) Add the frontmatter check to `_rename_problems` for the developer-moved path, so `rename [done]` never precedes a failing `check`. Alternatives weighed: printing a PowerShell patch (the issue's sketch) is simplest but shell-bound and leaves the content swap manual; rewriting every repo file blind is too risky for plain-word names (the SKILL.md:354 warning already applies to behavior text). Update plugins/harness/skills/strap-skills/SKILL.md (Rename a skill), its README row (README.md:37), and tests/scripts/test_strap_rename.py (its `_move_skill` helper and the `refuses_a_skill_folder_not_yet_moved` / `refuses_a_part_not_yet_moved` cases change meaning); bump the harness plugin version.",
       "code_snippet": "plugins/harness/scripts/strap.py:1188\ndef _rename_problems(spec: SkillSpec, renamed: SkillSpec) -> List[str]:\n    \"\"\"A frozen spec whose skill folder already moved, every part present, and a free spec folder.\"\"\"\n    ...\n    if (root / old.skill_folder).exists():\n        problems.append(f\"{old.skill_folder} still exists; move it to {new.skill_folder} \"\n                        \"(remove leftover untracked files)\")\n    if not (root / new.skill_md).is_file():\n        problems.append(f\"{new.skill_md} does not exist; move {old.skill_folder} to {new.skill_folder} first\")\n    problems += [f\"part {part.path} does not exist\" for part in renamed.parts\n                 if part.path != new.skill_md and not (root / part.path).is_file()]",
       "files": [
@@ -1329,7 +1139,7 @@
     },
     {
       "id": "todo-kj3z",
-      "rank": 21,
+      "rank": 18,
       "title": "branch-commit-msg: describe a two-ref range (merge base of REF1 and REF2 up to REF2)",
       "keyword": "branch-commit-msg",
       "kind": "feature",
@@ -1386,67 +1196,8 @@
       "why_ranked": "Severity 2 missing capability with a concrete cost, dev_velocity impact, M size."
     },
     {
-      "id": "todo-4n8b",
-      "rank": 22,
-      "title": "write-plan: add an inline (serial) execution path to replace executing-plans",
-      "keyword": "write-plan",
-      "kind": "skill",
-      "status": "OPEN",
-      "needs_decision": false,
-      "decision_question": null,
-      "tracker": null,
-      "sources": [
-        {
-          "type": "gh_issue",
-          "ref": "#135",
-          "url": "https://github.com/t968rs/operator-straps/issues/135"
-        }
-      ],
-      "gh_issues": [
-        135
-      ],
-      "related_gh_issues": [
-        137,
-        138
-      ],
-      "catalog_entry_ids": [],
-      "summary": "executing-plans (one-item-at-a-time loop, continuous execution with stop conditions, `Ruling: what / why / cost` records listed at the end, Expected-line checks, a fresh final review) has no harness replacement. Checked: plugins/harness/skills/write-plan/SKILL.md:303-321 step 10 describes only the parallel hand-off through `PLAN lanes | P2 plan -` (the issue cited :60). The pointers the issue also named are out of scope here: plan 2034 (docs/plans/2034_Fold_finishing_a_development_branch_and_repoint_superpowers_lt_plan_pointers_ActionPlan.json) owns plugins/harness/skills/pr-review/SKILL.md:1219-1220 (its Upstream list, repointed to harness:parallel2 and harness:write-plan) and plugins/harness/schemas/PLANS_PIP_Template.md:16 (the agentic-workers line, rewritten to route by **Execution model**, :20). plugins/harness/schemas/README.md no longer names either skill (the issue's :167,:180 do not reproduce). Friction from the issue: `record --sha` needs the developer's commit, so an inline loop stops each item until then (inferred, unverified).",
-      "proposed_change": "Add an inline (serial) execution section to write-plan or a sibling skill: per-item loop (`--start`, implement, developer commits, `record --sha`), the stop conditions, where rulings are recorded and listed at the end, a check of `commands[].expect` or a documented gap, and a final review that works without a PR (#138). Once it exists, it may replace the serial clause of the PIP template's agentic-workers line that plan 2034 writes; the pr-review and PIP template repoints themselves stay with plan 2034.",
-      "files": [
-        "plugins/harness/skills/write-plan/SKILL.md"
-      ],
-      "blast_radius": {
-        "level": "M",
-        "reasoning": "write-plan's execution hand-off, which every plan run reads; the serial clause of the PIP template's workers line may later point at it, and that text propagates into consumers' plan files.",
-        "consumers": [
-          "plugins/harness/skills/parallel2/SKILL.md"
-        ]
-      },
-      "loe": {
-        "size": "M",
-        "reasoning": "A new execution section with stop conditions and a rulings record; the reference repoints moved to plan 2034 and the PR-free review is #138."
-      },
-      "impact": "dev_velocity",
-      "severity": 2,
-      "priority": {
-        "score": 0.9129,
-        "components": {
-          "impact_weight": 1.0,
-          "value": 2.0,
-          "loe_points": 4,
-          "blast_factor": 1.2,
-          "cost": 4.8,
-          "base_score": 0.9129,
-          "unblock_bonus": 0.0
-        }
-      },
-      "depends_on": [],
-      "unblocks": [],
-      "why_ranked": "Severity 2 missing workflow with a concrete cost, dev_velocity impact, M size."
-    },
-    {
       "id": "todo-9scx",
-      "rank": 23,
+      "rank": 19,
       "title": "Act on the context usage report: cheaper general-purpose subagents and harness skill cost",
       "keyword": "roast-my-code",
       "kind": "skill",
@@ -1506,7 +1257,7 @@
     },
     {
       "id": "todo-v55s",
-      "rank": 24,
+      "rank": 20,
       "title": "strap: let a scenario tree check out a throwaway branch so review-local scenarios get past capture",
       "keyword": "strap",
       "kind": "feature",
@@ -1566,7 +1317,7 @@
     },
     {
       "id": "todo-7x8f",
-      "rank": 25,
+      "rank": 21,
       "title": "branch-commit-msg: a regenerated project report (offlineTestReport.json) breaks the build instead of taking a canned message",
       "keyword": "branch-commit-msg",
       "kind": "bug",
@@ -1628,68 +1379,8 @@
       "why_ranked": "Severity 2 debt with a concrete cost (a recapture and redraft each time the report regenerates), dev_velocity impact, M size."
     },
     {
-      "id": "todo-2es9",
-      "rank": 26,
-      "title": "pr-review: investigate why the roast slot is consistently the longest-running reviewer",
-      "keyword": "pr-review",
-      "kind": "skill",
-      "status": "OPEN",
-      "needs_decision": false,
-      "decision_question": null,
-      "tracker": null,
-      "sources": [
-        {
-          "type": "gh_issue",
-          "ref": "#203",
-          "url": "https://github.com/t968rs/operator-straps/issues/203"
-        }
-      ],
-      "gh_issues": [
-        203
-      ],
-      "related_gh_issues": [],
-      "catalog_entry_ids": [],
-      "summary": "The measurement and the roast-only cut are done: docs/RESEARCH/pr-review/0203_roast_slot_duration.md found the OVERALL scope, not the roast voice, sets the long pole, and plan 0007 (docs/plans/0007_review_lens_enums_and_brief_extraction_ActionPlan.json) drops the linear docstring pass from the roast slot through the catalog's `skip_lenses`. Runs without a roast still keep the OVERALL slot as the long pole; the note's Recommendation 3 experiments for that slot remain open.",
-      "proposed_change": "Run the remaining OVERALL-slot experiments from the research note's Recommendation 3 over a run set larger than five PRs: (a) a `sonnet` OVERALL-scope slot on PRs under 10 files, compared on Critical + Important yield; (b) the small-PR OVERALL scope split into the system-shape template and the linear read as two parallel slots; (c) a tool-use budget in the brief. Adopt one only with the measured wall-time saving and yield, then close #203.",
-      "files": [
-        "plugins/harness/lib/harness_lib/review_plan.py",
-        "plugins/harness/scripts/pr_review.py",
-        "plugins/harness/agents/pr-reviewer.md",
-        "plugins/harness/skills/pr-review/SKILL.md"
-      ],
-      "blast_radius": {
-        "level": "M",
-        "reasoning": "The slot plan of every pr-review and review-local run.",
-        "consumers": [
-          "plugins/harness/skills/pr-review/SKILL.md",
-          "plugins/harness/skills/review-local/SKILL.md"
-        ]
-      },
-      "loe": {
-        "size": "M",
-        "reasoning": "A measurement over three runs plus a contained slot-plan change."
-      },
-      "impact": "dev_velocity",
-      "severity": 2,
-      "priority": {
-        "score": 0.9129,
-        "components": {
-          "impact_weight": 1.0,
-          "value": 2.0,
-          "loe_points": 4,
-          "blast_factor": 1.2,
-          "cost": 4.8,
-          "base_score": 0.9129,
-          "unblock_bonus": 0.0
-        }
-      },
-      "depends_on": [],
-      "unblocks": [],
-      "why_ranked": "Severity 2 debt with a concrete cost (the roast slot sets each review's wall time), dev_velocity impact, M size."
-    },
-    {
       "id": "todo-dv6n",
-      "rank": 27,
+      "rank": 22,
       "title": "pr-reviewer: run without CLAUDE.md, carry project standards in the brief (review.standards)",
       "keyword": "pr-reviewer",
       "kind": "feature",
@@ -1754,7 +1445,7 @@
     },
     {
       "id": "todo-cwp3",
-      "rank": 28,
+      "rank": 23,
       "title": "pr-review: let history rewrites that touch only machine-generated exclusions pass Phase 4 without re-review",
       "keyword": "pr-review",
       "kind": "feature",
@@ -1814,7 +1505,7 @@
     },
     {
       "id": "todo-gv5k",
-      "rank": 29,
+      "rank": 24,
       "title": "todo_sync: add todo.companions so project files citing TODO ids are rewritten on every renumber",
       "keyword": "todo_sync",
       "kind": "feature",
@@ -1876,7 +1567,7 @@
     },
     {
       "id": "todo-kex8",
-      "rank": 30,
+      "rank": 25,
       "title": "pr-review: add an --adversarial (-a) flag and an adversarial-reviewer agent",
       "keyword": "pr-review",
       "kind": "feature",
@@ -1939,7 +1630,7 @@
     },
     {
       "id": "todo-jq3x",
-      "rank": 31,
+      "rank": 26,
       "title": "add-todo hook option: let a TODO item set a session /goal through a session-bookmark hook",
       "keyword": "add_todo",
       "kind": "feature",
@@ -1999,7 +1690,7 @@
     },
     {
       "id": "todo-cvm4",
-      "rank": 32,
+      "rank": 27,
       "title": "bin/ wrappers for plugin scripts (harness-plan first) and actor wording fixes in write-plan and the PIP template",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -2057,7 +1748,7 @@
     },
     {
       "id": "todo-e2jv",
-      "rank": 33,
+      "rank": 28,
       "title": "todo_sync snapshot: a catalog-only change still rewrites the tracked page and todo_live.js",
       "kind": "feature",
       "status": "OPEN",
@@ -2124,7 +1815,7 @@
     },
     {
       "id": "todo-af2e",
-      "rank": 34,
+      "rank": 29,
       "title": "Pydantic model for the TODO catalog item, with agent-facing read/write helpers",
       "keyword": "TodoCatalog",
       "kind": "feature",
@@ -2193,7 +1884,7 @@
     },
     {
       "id": "todo-7xjk",
-      "rank": 35,
+      "rank": 30,
       "title": "writing-docstrings -p relays every writer reply in full; the session reply is long and unreadable",
       "keyword": "writing-docstrings",
       "kind": "skill",
@@ -2252,7 +1943,7 @@
     },
     {
       "id": "todo-zes6",
-      "rank": 36,
+      "rank": 31,
       "title": "pr-team: add --adversarial (-a) to the orchestrator and fixer agents (follow-up to todo-kex8)",
       "keyword": "pr-team",
       "kind": "feature",
@@ -2312,7 +2003,7 @@
     },
     {
       "id": "todo-a2mb",
-      "rank": 37,
+      "rank": 32,
       "title": "Standing bookmark notes get skipped: re-inject turn-end notes each turn and settle their authority over the commit-message rule (#362)",
       "keyword": "session-bookmark",
       "kind": "feature",
@@ -2376,7 +2067,7 @@
     },
     {
       "id": "todo-e7ha",
-      "rank": 38,
+      "rank": 33,
       "title": "Review-response discipline for feedback outside a pr-review run (replaces receiving-code-review)",
       "kind": "skill",
       "status": "OPEN",
@@ -2431,7 +2122,7 @@
     },
     {
       "id": "todo-6mbt",
-      "rank": 39,
+      "rank": 34,
       "title": "strap scaffold: project SKILL.md template emits command and problem-line rules for skills with no API",
       "keyword": "strap_scaffold",
       "kind": "bug",
@@ -2482,7 +2173,7 @@
     },
     {
       "id": "todo-6g9h",
-      "rank": 40,
+      "rank": 35,
       "title": "Fix PR 266 review findings M6, M7, M12, M15, M16, M17 in the next write-plan strap round",
       "kind": "bug",
       "status": "OPEN",
@@ -2530,7 +2221,7 @@
     },
     {
       "id": "todo-nr8j",
-      "rank": 41,
+      "rank": 36,
       "title": "writer-switchgate mod: typed tools that carry agent payloads off the shell command line",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -2605,7 +2296,7 @@
     },
     {
       "id": "todo-x842",
-      "rank": 42,
+      "rank": 37,
       "title": "Replace finishing-a-development-branch with an end-of-branch checklist that routes d-w worktrees through a-w",
       "keyword": "end-of-branch",
       "kind": "skill",
@@ -2664,7 +2355,7 @@
     },
     {
       "id": "todo-q2gb",
-      "rank": 43,
+      "rank": 38,
       "title": "HARNESS_RULES: add a Skill check section (forcing rule, ordering, precedence, subagent exemption)",
       "keyword": "HARNESS_RULES",
       "kind": "skill",
@@ -2721,13 +2412,13 @@
     },
     {
       "id": "todo-d7ba",
-      "rank": 44,
+      "rank": 39,
       "title": "Repoint the executing-plans, subagent-driven-development and finishing-a-development-branch references to harness skills; fold the finishing facts in with a PROVENANCE row",
       "keyword": "superpowers-refs",
       "kind": "skill",
       "status": "NEEDS_DECISION",
       "needs_decision": true,
-      "decision_question": "Does this item take over the reference repoints that todo-4n8b (#135), todo-2jca (#137) and todo-x842 (#130) each carry, and settle todo-x842's open choice as 'fold, do not port'? And where do the finishing facts land: merge-commit-msg calls itself mechanical with 'no verdict on whether the PR should merge' (plugins/harness/skills/merge-commit-msg/SKILL.md:27-29), so do they go there anyway, or into pr-review and HARNESS_RULES.md? Last, with executing-plans mapped to parallel2, does a serial (one-lane) plan run still get its own pointer (todo-4n8b's inline path in write-plan)?",
+      "decision_question": "Does this item take over the reference repoints that todo-2jca (#137) and todo-x842 (#130) each carry (the #135 item's repoints landed in PR #372, merge 300c8210, and that item is retired), and settle todo-x842's open choice as 'fold, do not port'? And where do the finishing facts land: merge-commit-msg calls itself mechanical with 'no verdict on whether the PR should merge' (plugins/harness/skills/merge-commit-msg/SKILL.md:27-29), so do they go there anyway, or into pr-review and HARNESS_RULES.md? Last, with executing-plans mapped to parallel2, does a serial (one-lane) plan run still get its own pointer (#135's inline path in write-plan, retired with only the PR #372 pointers landed)?",
       "tracker": null,
       "sources": [
         {
@@ -2746,8 +2437,8 @@
         140
       ],
       "catalog_entry_ids": [],
-      "summary": "Developer's mapping (per the session, read here as: executing-plans and subagent-driven-development map to harness:parallel2, with harness:d-w lanes; finishing-a-development-branch is folded into merge-commit-msg, pr-review and similar skills, not ported; superpowers-lt stays installed for now). Checked: plugins/harness/skills/pr-review/SKILL.md:1184-1190 'Integration with Other Skills' lists `superpowers-lt:executing-plans` (:1188), `superpowers-lt:subagent-driven-development` (:1189) and `superpowers-lt:finishing-a-development-branch` (:1190) as upstream skills; plugins/harness/schemas/PLANS_PIP_Template.md:16 tells agentic workers to use `superpowers-lt:subagent-driven-development`, text copied into consumers' plans (the catalog items cite :14). No other plugin file names these three skills (Grep over plugins/). Already covered in harness: base-branch confirmation (plugins/harness/rules/HARNESS_RULES.md:59-61), the pre-merge recommendation (:44-52), d-w/a-w worktree flow (:65-68) and a-w's dirty-path refusal and removal on success (plugins/harness/skills/a-w/SKILL.md:40-52). Not covered (Grep of a-w, d-w, parallel2, merge-commit-msg and pr-review SKILL.md for 'worktree remove', '--force', 'base branch' found nothing): test the merged or integrated tree, not an earlier run; the typed `discard` confirmation before throwing work away; never `--force` a worktree removal refused for uncommitted files (show them and ask); keep the worktree while PR feedback is open; a rejected push is no reason to force-push. Source checked: the installed superpowers-lt 7.0.1 skills/finishing-a-development-branch/SKILL.md. Overlap: todo-4n8b (#135), todo-2jca (#137) and todo-x842 (#130) each already plan to repoint one of these lines, and todo-x842 holds the port-or-checklist decision this note answers; related todo-h4c3 (verification, plan 2033 ports it as harness:baseless); parallel2's dispatching-parallel-agents line (#140) and its detached read-only waves (#355) landed in PR #370 (merge commit debfa08). Tests: tests/schemas/test_agent_schemas.py:120-125 and tests/skills/test_write_plan_archive_contract.py:46-53 read PLANS_PIP_Template.md but assert other sections, not line 16. Out of scope: receiving-code-review (pr-review :93, consumer-contract-audit :156, todo-e7ha), writing-plans (consumer-contract-audit :153) and the docs/superpowers/ planning prefix.",
-      "proposed_change": "Replace pr-review/SKILL.md:1188-1189 with harness:parallel2 (lanes in harness:d-w worktrees, attached with harness:a-w) as the upstream that invokes pr-review on completion, and :1190 with the harness skill or rule that now holds the pre-merge gate. Repoint PLANS_PIP_Template.md:16 to harness:parallel2. Fold the uncovered finishing facts (test the integrated tree, typed discard confirmation, no --force on a refused worktree removal, keep the worktree while PR feedback is open, no force-push on a rejected push) into the decided homes (merge-commit-msg, pr-review, HARNESS_RULES.md Branch and worktree flow), never offering a merge or push. Add a docs/PROVENANCE.md row in the strap-debugging / tdd-strapped format (:16-17) naming t968rs/superpowers-lt skills/finishing-a-development-branch at its commit (MIT, Jesse Vincent) and each harness file the facts went into. Then retire or narrow the overlapping repoint steps in todo-4n8b, todo-2jca and todo-x842.",
+      "summary": "Developer's mapping (per the session, read here as: executing-plans and subagent-driven-development map to harness:parallel2, with harness:d-w lanes; finishing-a-development-branch is folded into merge-commit-msg, pr-review and similar skills, not ported; superpowers-lt stays installed for now). Checked: plugins/harness/skills/pr-review/SKILL.md:1184-1190 'Integration with Other Skills' lists `superpowers-lt:executing-plans` (:1188), `superpowers-lt:subagent-driven-development` (:1189) and `superpowers-lt:finishing-a-development-branch` (:1190) as upstream skills; plugins/harness/schemas/PLANS_PIP_Template.md:16 tells agentic workers to use `superpowers-lt:subagent-driven-development`, text copied into consumers' plans (the catalog items cite :14). No other plugin file names these three skills (Grep over plugins/). Already covered in harness: base-branch confirmation (plugins/harness/rules/HARNESS_RULES.md:59-61), the pre-merge recommendation (:44-52), d-w/a-w worktree flow (:65-68) and a-w's dirty-path refusal and removal on success (plugins/harness/skills/a-w/SKILL.md:40-52). Not covered (Grep of a-w, d-w, parallel2, merge-commit-msg and pr-review SKILL.md for 'worktree remove', '--force', 'base branch' found nothing): test the merged or integrated tree, not an earlier run; the typed `discard` confirmation before throwing work away; never `--force` a worktree removal refused for uncommitted files (show them and ask); keep the worktree while PR feedback is open; a rejected push is no reason to force-push. Source checked: the installed superpowers-lt 7.0.1 skills/finishing-a-development-branch/SKILL.md. Overlap: todo-2jca (#137) and todo-x842 (#130) each already plan to repoint one of these lines (the #135 item that planned a third was retired after PR #372, merge 300c8210, landed the serial-path pointers), and todo-x842 holds the port-or-checklist decision this note answers; related todo-h4c3 (verification, plan 2033 ports it as harness:baseless); parallel2's dispatching-parallel-agents line (#140) and its detached read-only waves (#355) landed in PR #370 (merge commit debfa08). Tests: tests/schemas/test_agent_schemas.py:120-125 and tests/skills/test_write_plan_archive_contract.py:46-53 read PLANS_PIP_Template.md but assert other sections, not line 16. Out of scope: receiving-code-review (pr-review :93, consumer-contract-audit :156, todo-e7ha), writing-plans (consumer-contract-audit :153) and the docs/superpowers/ planning prefix.",
+      "proposed_change": "Replace pr-review/SKILL.md:1188-1189 with harness:parallel2 (lanes in harness:d-w worktrees, attached with harness:a-w) as the upstream that invokes pr-review on completion, and :1190 with the harness skill or rule that now holds the pre-merge gate. Repoint PLANS_PIP_Template.md:16 to harness:parallel2. Fold the uncovered finishing facts (test the integrated tree, typed discard confirmation, no --force on a refused worktree removal, keep the worktree while PR feedback is open, no force-push on a rejected push) into the decided homes (merge-commit-msg, pr-review, HARNESS_RULES.md Branch and worktree flow), never offering a merge or push. Add a docs/PROVENANCE.md row in the strap-debugging / tdd-strapped format (:16-17) naming t968rs/superpowers-lt skills/finishing-a-development-branch at its commit (MIT, Jesse Vincent) and each harness file the facts went into. Then retire or narrow the overlapping repoint steps in todo-2jca and todo-x842 (the #135 item is already retired).",
       "files": [
         "plugins/harness/skills/pr-review/SKILL.md",
         "plugins/harness/schemas/PLANS_PIP_Template.md",
@@ -2789,7 +2480,7 @@
     },
     {
       "id": "todo-2jca",
-      "rank": 45,
+      "rank": 40,
       "title": "parallel2: per-lane implement-review-fix loop (status contract, reviewer templates, capped fix loop)",
       "keyword": "parallel2",
       "kind": "feature",
@@ -2851,7 +2542,7 @@
     },
     {
       "id": "todo-qhe6",
-      "rank": 46,
+      "rank": 41,
       "title": "PR-free review of a local BASE..HEAD range against a plan (replaces requesting-code-review)",
       "keyword": "pr-team-orchestrator",
       "kind": "feature",
@@ -2912,7 +2603,7 @@
     },
     {
       "id": "todo-x4np",
-      "rank": 47,
+      "rank": 42,
       "title": "write-plan: spec coverage, cross-item Produces/Consumes interfaces and a Review Focus",
       "keyword": "write-plan",
       "kind": "feature",
@@ -2974,7 +2665,7 @@
     },
     {
       "id": "todo-6hnd",
-      "rank": 48,
+      "rank": 43,
       "title": "fold-in-review: fold into pr-team runs and import a prior review JSON of the same PR",
       "keyword": "fold-in-review",
       "kind": "feature",
@@ -3042,7 +2733,7 @@
     },
     {
       "id": "todo-m86m",
-      "rank": 49,
+      "rank": 44,
       "title": "strap: pin judgment greens to the parts a scenario runner reads, so library and driver edits stop staling frozen specs",
       "keyword": "strap",
       "kind": "feature",
@@ -3119,7 +2810,7 @@
     },
     {
       "id": "todo-yuy7",
-      "rank": 50,
+      "rank": 45,
       "title": "TODO snapshot as one HTML page in the Snapshots folder, read from RepoToDo.json",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -3179,7 +2870,7 @@
     },
     {
       "id": "todo-tq3u",
-      "rank": 51,
+      "rank": 46,
       "title": "plan.py renumber: move a plan to a new id (files, ledger, seals, tags) in one driver command",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -3256,7 +2947,7 @@
     },
     {
       "id": "todo-ea49",
-      "rank": 52,
+      "rank": 47,
       "title": "harness: rebase-plan skill: plan and check restructures of existing branch commits, sharing branch-commit-msg piping",
       "keyword": "rebase-plan",
       "kind": "skill",
@@ -3318,7 +3009,7 @@
     },
     {
       "id": "todo-t7sw",
-      "rank": 53,
+      "rank": 48,
       "title": "Banner working-refs line: colors for the branch, TODO and plan link text",
       "keyword": "working-refs",
       "kind": "feature",
@@ -3378,7 +3069,7 @@
     },
     {
       "id": "todo-zj3h",
-      "rank": 54,
+      "rank": 49,
       "title": "Port test-driven-development with writing-good-tests.md, scoped to named test files",
       "keyword": "test-driven-development",
       "kind": "skill",
@@ -3441,7 +3132,7 @@
     },
     {
       "id": "todo-33h5",
-      "rank": 55,
+      "rank": 50,
       "title": "Spec-Sheet-Lite: a short goals brief to replace brainstorming spec sheets before write-plan",
       "keyword": "Spec-Sheet-Lite",
       "kind": "skill",
@@ -3501,7 +3192,7 @@
     },
     {
       "id": "todo-8wd7",
-      "rank": 56,
+      "rank": 51,
       "title": "Create the spec-me skill to replace the brainstorming session and its _spec.md",
       "kind": "skill",
       "status": "NEEDS_DECISION",
@@ -3562,7 +3253,7 @@
     },
     {
       "id": "todo-7sfy",
-      "rank": 57,
+      "rank": 52,
       "title": "Red/green spec-me against no skill and against brainstorming",
       "keyword": "strap",
       "kind": "test",
@@ -3621,7 +3312,7 @@
     },
     {
       "id": "todo-wnj3",
-      "rank": 58,
+      "rank": 53,
       "title": "bubble-memo: write a memo for any issue, not only a bubble in a PR-numbered review JSON",
       "keyword": "bubble-memo",
       "kind": "feature",
@@ -3680,7 +3371,7 @@
     },
     {
       "id": "todo-66qe",
-      "rank": 59,
+      "rank": 54,
       "title": "Strap recorder writes absolute machine paths into tracked SkillSpec rows",
       "keyword": "SkillSpec",
       "kind": "bug",
@@ -3734,7 +3425,7 @@
     },
     {
       "id": "todo-t72u",
-      "rank": 60,
+      "rank": 55,
       "title": "write-plan: ignore planned test files in consuming projects, not only here",
       "keyword": "write-plan",
       "kind": "skill",
@@ -3789,7 +3480,7 @@
     },
     {
       "id": "todo-3aye",
-      "rank": 61,
+      "rank": 56,
       "title": "pr-sum: side-by-side BEFORE/AFTER/[CHANGE] diagram format for level 2 and 3 Behavior sections",
       "keyword": "pr-sum",
       "kind": "skill",
@@ -3846,7 +3537,7 @@
     },
     {
       "id": "todo-stw6",
-      "rank": 62,
+      "rank": 57,
       "title": "Reference icon: wi-flood.svg from erikflowers/weather-icons, with license credit",
       "kind": "docs",
       "status": "NEEDS_DECISION",
@@ -3900,7 +3591,7 @@
     },
     {
       "id": "todo-e8y9",
-      "rank": 63,
+      "rank": 58,
       "title": "strap-debugging: standalone description trigger and no superpowers-lt references",
       "keyword": "strap-debugging",
       "kind": "skill",
@@ -3961,7 +3652,7 @@
     },
     {
       "id": "todo-mwy3",
-      "rank": 64,
+      "rank": 59,
       "title": "Decide on skill-trigger and behavior tests; add structure checks for every SKILL.md",
       "keyword": "skill-tests",
       "kind": "test",
@@ -4017,7 +3708,7 @@
     },
     {
       "id": "todo-n9ht",
-      "rank": 65,
+      "rank": 60,
       "title": "PowerShell shortcut functions for harness scripts (plan, todo_sync, ...)",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -4072,7 +3763,7 @@
     },
     {
       "id": "todo-hnp3",
-      "rank": 66,
+      "rank": 61,
       "title": "writing-docstrings B9: add a tier-line reply_lacks check for SC-10/SC-11",
       "kind": "test",
       "status": "OPEN",
@@ -4123,7 +3814,7 @@
     },
     {
       "id": "todo-5xr3",
-      "rank": 67,
+      "rank": 62,
       "title": "Port or drop brainstorming (design doc and approval gate before write-plan)",
       "kind": "skill",
       "status": "NEEDS_DECISION",
@@ -4180,7 +3871,7 @@
     },
     {
       "id": "todo-w2y3",
-      "rank": 68,
+      "rank": 63,
       "title": "Record a decision on diagnosing-superpowers: drop, or port as a session-forensics skill",
       "keyword": "diagnosing-superpowers",
       "kind": "skill",
@@ -4234,7 +3925,7 @@
     },
     {
       "id": "todo-n9jj",
-      "rank": 69,
+      "rank": 64,
       "title": "Decide on writing-skills (project-local port, skill-creator, or drop) and drop its test references",
       "keyword": "writing-skills",
       "kind": "skill",
@@ -4290,7 +3981,7 @@
     },
     {
       "id": "todo-y9er",
-      "rank": 70,
+      "rank": 65,
       "title": "Browser tab icon (favicon) for the harness HTML pages",
       "keyword": "plan_render_html",
       "kind": "feature",
@@ -4352,7 +4043,7 @@
     },
     {
       "id": "todo-9ne6",
-      "rank": 71,
+      "rank": 66,
       "title": "`write-plan`: declared data shapes, and an opt-in repo guard against untyped structures",
       "keyword": "write-plan",
       "kind": "feature",
@@ -4417,7 +4108,7 @@
     },
     {
       "id": "todo-8thf",
-      "rank": 72,
+      "rank": 67,
       "title": "Audit pr-review and parallel2 dispatch for shared fixtures and cross-improvements",
       "keyword": "parallel_lanes",
       "kind": "skill",
@@ -4476,7 +4167,7 @@
     },
     {
       "id": "todo-dx3b",
-      "rank": 73,
+      "rank": 68,
       "title": "Consolidate a-w attach test helpers into one _-prefixed module",
       "kind": "refactor",
       "status": "OPEN",
@@ -4531,7 +4222,7 @@
     },
     {
       "id": "todo-jt35",
-      "rank": 74,
+      "rank": 69,
       "title": "Config key for a per-project browser icon on the harness HTML pages",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -4591,7 +4282,7 @@
     },
     {
       "id": "todo-c7s9",
-      "rank": 75,
+      "rank": 70,
       "title": "Plan receipts: decide how an unplanned item is declared and recorded",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -4654,7 +4345,7 @@
     },
     {
       "id": "todo-3ckt",
-      "rank": 76,
+      "rank": 71,
       "title": "local-llm: run a Claude Code session against Ollama's Anthropic-compatible endpoint",
       "keyword": "local-llm",
       "kind": "docs",
@@ -4710,7 +4401,7 @@
     },
     {
       "id": "todo-nau4",
-      "rank": 77,
+      "rank": 72,
       "title": "writing-docstrings B10: prove the docstring-writer restyles numpy Parameters blocks to 'name: (type)  Description.'",
       "kind": "skill",
       "status": "OPEN",
@@ -4761,7 +4452,7 @@
     },
     {
       "id": "todo-j6tk",
-      "rank": 78,
+      "rank": 73,
       "title": "TODO catalog: record how deeply each item was researched (no research-level field in the item schema) (#356)",
       "keyword": "TodoCatalog",
       "kind": "feature",
@@ -4823,7 +4514,7 @@
     },
     {
       "id": "todo-8rcw",
-      "rank": 79,
+      "rank": 74,
       "title": "local-llm: driver that offloads text generation (commit messages, summaries) to a local Ollama model",
       "keyword": "local-llm",
       "kind": "feature",
@@ -4887,6 +4578,15 @@
   ],
   "trackers": [],
   "close_candidates": [
+    {
+      "number": 203,
+      "title": "Investigate pr-review roast reviewer slot: consistently the longest-running reviewer",
+      "url": "https://github.com/t968rs/operator-straps/issues/203",
+      "current_state": "LIKELY_RESOLVED",
+      "evidence": "PR #223 (\"Refactor(pr-review): `review_briefs` module and lens enums\") is MERGED at 2026-11-05T21:49:47Z as 854d1fe1. It lands the measurement, docs/RESEARCH/pr-review/0203_roast_slot_duration.md (the OVERALL scope, not the roast voice, sets the long pole), and the roast-only cut: plan 0007 drops the linear docstring pass from the roast slot through the default sub-lens row's `skip_lenses` (plugins/harness/lib/harness_lib/review_plan.py:324-375, tests/lib/test_review_roast_sub_lens.py). The note's Recommendation 3 OVERALL-slot experiments (sonnet OVERALL on small PRs, split OVERALL slots, a tool-use budget) were never run; the developer retired the item without them. `gh issue view 203` reports OPEN. Catalog item todo-2es9 retired.",
+      "recommended_action": "Close as completed, citing PR #223 (merge commit 854d1fe1) for the investigation and the roast cut; file a new issue if the OVERALL-slot experiments are still wanted.",
+      "related_todo_ids": []
+    },
     {
       "number": 238,
       "title": "merge-commit-msg: relax the squash title check to capitalized, not the branch name, no leading digits, no trailing separator",
@@ -5291,6 +4991,24 @@
       "evidence": "PR #365 (merge e78ac4f, merged 2026-12-01) lands time on the branch: 3d6c23f and fd5d755 record the first prompt per branch in `<state_dir>/lap-stamp/branches.json` and add `branch_first_prompt_at` and `on_branch_ms` to each row (plugins/lap-stamp/hooks/branch.ts, row.ts, lap.ts); the stamp gains `on branch <dur>` (stamp.ts); 495fa50 adds the `/lap-times` On branch column; 2ca00c8 documents it and moves lap-stamp to 0.2.0. PR #366 (merge 0574475) reads the project's branch with `git branch --show-current` and stacks the stamp under a reply. `gh issue view 363` reports CLOSED. The catalog item for #363 was retired in this run.",
       "recommended_action": "None: #363 is already closed; PR #365 (e78ac4f) and PR #366 (0574475) on main resolve it.",
       "related_todo_ids": []
+    },
+    {
+      "number": 232,
+      "title": "Remove `machine-generated-exclusions` Contents from `pr-review-json[].stats`",
+      "url": "https://github.com/t968rs/operator-straps/issues/232",
+      "current_state": "LIKELY_RESOLVED",
+      "evidence": "PR #239 (merge 0ae8c1c5, merged 2026-11-07), Feature(harness): DiffDelta source-only line counts, adds `stats.source`: the additions, deletions and files_changed without the machine-generated paths, written by review_stats in plugins/harness/scripts/pr_review.py:602, described in plugins/harness/schemas/PR_REVIEW.schema.json and kept by set_stats in plugins/harness/lib/harness_lib/review_edit.py. The headline additions, deletions and files_changed stay all-file totals by the developer's decision. The developer ruled #232 closes against PR #239; `gh issue view 232` reports CLOSED. The catalog item for #232 was retired in this run.",
+      "recommended_action": "None: #232 is closed against PR #239 (0ae8c1c5); readers wanting source-only counts use stats.source.",
+      "related_todo_ids": []
+    },
+    {
+      "number": 135,
+      "title": "Skill gap: `executing-plans` deleted; `write-plan` has no inline (serial) execution path",
+      "url": "https://github.com/t968rs/operator-straps/issues/135",
+      "current_state": "LIKELY_RESOLVED",
+      "evidence": "PR #372 (merge 300c8210; commits e2c60a0c and 0e10011e), Docs(harness): finishing-a-development-branch fold, added serial-path pointers naming harness:write-plan: the PIP template's agentic-workers line (plugins/harness/schemas/PLANS_PIP_Template.md:16, 'Serial: work the items in order in the session and record each with plan.py record ... per harness:write-plan') and pr-review's Upstream bullet (plugins/harness/skills/pr-review/SKILL.md:1221-1222). Gap left, by the developer's decision: plugins/harness/skills/write-plan/SKILL.md itself still has no serial loop, no stop conditions, no rulings record and no commands[].expect check (a Grep for serial, inline, stop condition and Ruling: finds none); the PR-free final review stays with #138. The developer retired the catalog item for #135 in this run anyway; the main session closes #135 on GitHub (`gh issue view 135` already reports CLOSED).",
+      "recommended_action": "None: #135 is closed by the main session against PR #372 (300c8210); file a new issue if the write-plan serial loop, stop conditions, rulings record or commands[].expect check is still wanted.",
+      "related_todo_ids": []
     }
   ],
   "retired_ids": [
@@ -5330,7 +5048,12 @@
     "todo-3a7c",
     "todo-m9mv",
     "todo-e82z",
-    "todo-afq8"
+    "todo-afq8",
+    "todo-a7tr",
+    "todo-5rze",
+    "todo-2es9",
+    "todo-8ywz",
+    "todo-4n8b"
   ],
   "legacy_ids": {
     "migrated": "2026-11-09",

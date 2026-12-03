@@ -108,9 +108,11 @@ def refresh_items(catalog: Dict[str, Any]) -> Reshape:
 ADD_REQUIRED = ("title", "kind", "summary", "proposed_change", "blast_radius", "loe", "impact", "severity",
                 "why_ranked")
 ADD_OPTIONAL = ("issue", "url", "needs_decision", "decision_question", "status", "files", "related_gh_issues",
-                "code_snippet", "keyword")
+                "code_snippet", "keyword", "research_depth")
 #: Spec keys that name the item's GitHub issue.
 ISSUE_KEYS = ("issue", "url")
+#: How deeply an item's text was researched, shallowest first (the schema's ``research_depth`` enum).
+RESEARCH_DEPTHS = ("note", "issue", "issue+review", "deep")
 
 
 def add_items(catalog: Dict[str, Any], specs: Sequence[Any], today: Optional[str] = None,
@@ -189,6 +191,7 @@ _TYPE_RULES: Dict[str, Tuple[Callable[[Any], bool], str]] = {
     "related_gh_issues": (lambda v: isinstance(v, list) and all(_count(x) for x in v),
                           "a list of issue numbers"),
     "code_snippet": (lambda v: isinstance(v, str), "a string"),
+    "research_depth": (lambda v: v in RESEARCH_DEPTHS, f"one of {', '.join(RESEARCH_DEPTHS)}"),
     "keyword": (lambda v: _text(v) and keywords.valid_keyword(v),
                 f"one word of letters, digits, '_', '.' or '-', starting with a letter or digit "
                 f"(at most {keywords.KEYWORD_MAX} characters)"),
@@ -277,7 +280,11 @@ def _item_fields(item_id: str, spec: Dict[str, Any], day: str) -> Dict[str, Any]
         "kind": spec["kind"],
         "status": spec.get("status", "OPEN"), "needs_decision": spec.get("needs_decision", False),
         "decision_question": spec.get("decision_question"), "tracker": None,
-        "sources": [_source(spec, day)], "gh_issues": [spec["issue"]] if "issue" in spec else [],
+        "sources": [_source(spec, day)]})
+    if "research_depth" in spec:
+        item["research_depth"] = spec["research_depth"]
+    item.update({
+        "gh_issues": [spec["issue"]] if "issue" in spec else [],
         "related_gh_issues": list(spec.get("related_gh_issues") or []), "catalog_entry_ids": [],
         "summary": spec["summary"], "proposed_change": spec["proposed_change"]})
     if "code_snippet" in spec:

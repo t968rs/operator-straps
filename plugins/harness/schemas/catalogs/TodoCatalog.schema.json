@@ -759,6 +759,16 @@
           "description": "Every source record this item absorbs; the first is the primary source.",
           "uniqueItems": true
         },
+        "research_depth": {
+          "type": "string",
+          "enum": [
+            "note",
+            "issue",
+            "issue+review",
+            "deep"
+          ],
+          "description": "How deeply the item's text was researched: note (drafted from a developer's note, no research), issue (from the GitHub issue and the files it names), issue+review (also the PR reviews linked to it), deep (callers, tests and history traced through the code). Optional; absent on items drafted before the field. An update sets it only with a rewritten summary, never as note."
+        },
         "gh_issues": {
           "type": "array",
           "items": {

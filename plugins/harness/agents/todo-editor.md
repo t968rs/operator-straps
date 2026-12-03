@@ -258,8 +258,8 @@ Runs for `Operation: update`. `Ids:` names one item and `Guidance:` says what to
    `path:line` there, carry over the existing text that still holds, and write a claim the tree neither
    confirms nor refutes as `unverified`. A `summary` the guidance does not touch stays as it is.
 2. Choose new values only for `title`, `keyword`, `kind`, `status`, `needs_decision`, `decision_question`, `summary`,
-   `proposed_change`, `code_snippet`, `files`, `blast_radius`, `loe`, `impact`, `severity`, `why_ranked` and
-   `related_gh_issues`, and only for the ones the guidance touches. Guidance that names several ids is
+   `proposed_change`, `code_snippet`, `files`, `blast_radius`, `loe`, `impact`, `severity`, `why_ranked`,
+   `related_gh_issues` and `research_depth`, and only for the ones the guidance touches. Guidance that names several ids is
    shared by one agent per id: apply only what it says about this item's id, plus what applies to all. Each value replaces the field whole: a new
    `files` is the full list and a new `loe` the full object, so carry over what stays. The shapes are those of
    **sync** step 3, and the item with its new values must still pass the schema checks listed there. The
@@ -268,6 +268,13 @@ Runs for `Operation: update`. `Ids:` names one item and `Guidance:` says what to
    `loe` and `blast_radius` and re-ranks the catalog, so a score changes through those four (on the catalog's
    `ranking_method` scales), with `why_ranked` rewritten to match. To close a decision, set `needs_decision`
    false, `decision_question` null and a `status` other than `NEEDS_DECISION` in the same update.
+   **Re-research.** When the guidance asks to re-research the item (check it again against its sources or the
+   code, redo its research, verify every claim), do the research, rewrite `summary` from it and set
+   `research_depth` in the same update to the depth reached: `issue` for the issue and the files it names,
+   `issue+review` when the PR reviews linked to it were read too, `deep` when callers, tests or history were
+   traced through the code. Never set it to `note`, and never set it on an update that only changes other
+   fields: the script refuses `research_depth` without `summary`, and an update that did no research leaves
+   the recorded depth as it was.
 3. Write `{"updates": [{"id": "<id>", "fields": {...}}]}` to
    `<state_dir>/todo-sync/update-<stamp>-<rand>.json` (`<stamp>` and `<rand>` as in **sync**, so update agents
    running at once never share a path).

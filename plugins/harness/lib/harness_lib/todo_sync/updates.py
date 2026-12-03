@@ -5,6 +5,7 @@ names one live item (in any case, with or without its ``todo-`` prefix) and sets
 spec may carry, less the issue keys (``UPDATE_FIELDS``); ids, ranks, scores, links and sources stay computed.
 Every other field of the item is left as it was. The values pass the same shape and schema checks an added
 item does, one spec sets each field of an item once, and the whole catalog is rescored and re-ranked after.
+``research_depth`` records a re-research: it is set only with a rewritten ``summary``, and never as ``note``.
 """
 from __future__ import annotations
 
@@ -70,7 +71,21 @@ def _check_entry(n: int, entry: Any, catalog: Dict[str, Any]) -> Tuple[str, Dict
         if key not in UPDATE_FIELDS:
             raise TodoSyncError(f"update {n} sets {key}; an update never sets it")
     reshape._check_types(n, fields, "update")
+    _check_depth(n, fields)
     return _resolve(n, catalog, entry["id"]), fields
+
+
+def _check_depth(n: int, fields: Dict[str, Any]) -> None:
+    """Refuse a ``research_depth`` that is not a re-research: one set without a rewritten ``summary``, or set
+    to ``note`` (an item drafted with no research)."""
+    if "research_depth" not in fields:
+        return
+    if "summary" not in fields:
+        raise TodoSyncError(f"update {n} sets research_depth without summary; "
+                            "a re-research rewrites the summary")
+    if fields["research_depth"] == "note":
+        raise TodoSyncError(f"update {n} sets research_depth to `note`; "
+                            "a re-research reaches issue or deeper")
 
 
 def _apply_one(n: int, item: Dict[str, Any], fields: Dict[str, Any], seen: Set[Tuple[str, str]]) -> None:
@@ -84,12 +99,27 @@ def _apply_one(n: int, item: Dict[str, Any], fields: Dict[str, Any], seen: Set[T
     item.update({key: copy.deepcopy(value) for key, value in fields.items()})
     if "keyword" in fields:
         _keyword_after_title(item)
+    if "research_depth" in fields:
+        _depth_after_sources(item)
     reshape._check_item(n, item, "update")
 
 
 def _keyword_after_title(item: Dict[str, Any]) -> None:
     """Move ``item``'s ``keyword`` right after its ``title`` in place, as ``add`` and the migration lay it."""
     ordered = keywords._with_keyword(item, item["keyword"])
+    item.clear()
+    item.update(ordered)
+
+
+def _depth_after_sources(item: Dict[str, Any]) -> None:
+    """Move ``item``'s ``research_depth`` right after its ``sources`` in place, as ``add`` lays it."""
+    depth = item.pop("research_depth")
+    ordered: Dict[str, Any] = {}
+    for key, value in item.items():
+        ordered[key] = value
+        if key == "sources":
+            ordered["research_depth"] = depth
+    ordered.setdefault("research_depth", depth)
     item.clear()
     item.update(ordered)
 

@@ -35,7 +35,9 @@ is a flag of `--retire` alone: it lets the agent close out a research entry and 
 deliverable in the stub is proven implemented. When the operation is missing or unknown, or the arguments
 hold `--retire`, `--split` or `--update` with no ids, `--update` with no guidance, `--refresh` with ids, or
 `--delete-retired` without `--retire`, print the `argument-hint` line above and stop. An update's guidance
-says what to change; without it the agent has nothing to set.
+says what to change; without it the agent has nothing to set. Guidance that asks to re-research an item
+(`--update todo-m3x9 -- re-research against main`) has the agent redo its research, rewrite the summary and
+record the depth reached as `research_depth`.
 
 The operation needs `todo.folder` in `.claude/harness.json`; the script reports `problem: <op> needs
 todo.folder` when it is unset, and the agent relays that.

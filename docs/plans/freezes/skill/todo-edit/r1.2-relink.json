@@ -1,0 +1,20 @@
+{
+  "kind": "relink",
+  "round": 1,
+  "seq": 2,
+  "tree": null,
+  "files": {},
+  "ignored": {},
+  "at": "2026-12-03T07:06:15+00:00",
+  "base": "c8918f1d29a505c21f0fe330945e501115dd08c2",
+  "history": false,
+  "digest": null,
+  "records": null,
+  "skill_hash": null,
+  "grader": null,
+  "reason": null,
+  "old_base": "a635405ad0ba5f8ab579b5f09df9cbf9682a5291",
+  "new_base": "c8918f1d29a505c21f0fe330945e501115dd08c2",
+  "match": "ref",
+  "from_name": null
+}
