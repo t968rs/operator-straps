@@ -8,7 +8,7 @@
   "base_sha": "300c82107188e7e64556e152df6b4672174f63ac",
   "head_sha": "0f1ad5181c69747adacc3e5e73803d31a509ae48",
   "review_date": "2026-12-02",
-  "verdict": "READY TO MERGE - 13 of 14 findings resolved, 1 bubbled",
+  "verdict": "READY TO MERGE - 14 of 14 findings resolved, 0 bubbled",
   "stats": {
     "additions": 488,
     "deletions": 101,
@@ -35,9 +35,7 @@
     "docs/_scratch/pr_review/0373/pr373_20261202T232941Z/findings/skill_package.json",
     "docs/_scratch/pr_review/0373/pr373_20261202T232941Z/findings/roast.json"
   ],
-  "bubbles": [
-    "M3"
-  ],
+  "bubbles": [],
   "strengths": [
     "The schema's auto_title description no longer hard-codes the Word(scope): summary shape. It now says 'the skill's title check', which fits both skills: merge-commit-msg uses the headline rule and pr-sum uses the conventional rule.",
     "The new wording matches the README auto_title key row and the README merge-commit-msg paragraph. The type (boolean) and the default (false in defaults.json) are unchanged, so config.py and the schema keep agreeing.",
@@ -424,6 +422,12 @@
       "status": "RESOLVED",
       "date": "2026-12-02",
       "evidence": "0f1ad518 (working-tree snapshot; developer commits) - Narrowed the claim, leaving pr-sum on the conventional rule: pr_title.py module docstring now says a capitalized Word(scope): summary title with no trailing separator passes the headline rule, notes that a title pr-sum accepts can still fail it, and says change_pr_title applies the conventional rule unless conventional=False with headline=True adding the headline rule (the change_pr_title docstring now says the same); message_format.md Rules now qualifies the Conventional-Commit pass as capitalized-only and says a lower-case type is refused though pr-sum accepts it. Cited files: merge_commit_msg.py:9-12, SKILL.md:45-47 and README.md:378-381 already carry the qualification (capitalized, no trailing separator, lower-case type refused; README also notes pr-sum keeps the Word(scope): summary rule); pr_sum.py stays on the conventional rule under this option."
+    },
+    {
+      "id": "M3",
+      "status": "RESOLVED",
+      "date": "2026-12-02",
+      "evidence": "962740a1 (working-tree snapshot; developer commits) - strap round 3 (reopen at 962740a): B4 reworded to name pr-sum's conventional check as the subject_parts caller, frozen at 493dbd5c4085; B2/B3 stay dropped by the developer's call, since a new behavior's red cannot fail at HEAD and their nodes still run in CI (outside fixer waves)"
     }
   ]
 }

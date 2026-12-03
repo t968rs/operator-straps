@@ -1,7 +1,7 @@
 {
   "name": "merge-commit-msg",
   "mode": "edit",
-  "base": "300c82107188e7e64556e152df6b4672174f63ac",
+  "base": "962740a11fbe0a51107fabf87977056f9a69d1ae",
   "judge": false,
   "plugin_dir": "plugins/harness",
   "parts": [
@@ -109,7 +109,7 @@
     },
     {
       "id": "B4",
-      "statement": "harness_lib.commit_txt exposes subject_parts, the one Conventional-Commit subject parser the squash title check uses, with the private name kept as an alias",
+      "statement": "harness_lib.commit_txt exposes subject_parts, the one Conventional-Commit subject parser pr-sum's conventional title check (harness_lib.pr_title) uses, with the private name kept as an alias",
       "kind": "mechanical",
       "type": null,
       "rationale": "An importable function and its return values are facts a pytest node checks",
@@ -295,13 +295,31 @@
         "B4",
         "B5"
       ]
+    },
+    {
+      "base": "300c82107188e7e64556e152df6b4672174f63ac",
+      "frozen": {
+        "skill_hash": "493dbd5c4085745ed714ac6d2e0feb2fb4feb4894a68e3092fdefcb90caa17c8",
+        "grader": "session",
+        "at": "2026-12-03T00:21:41+00:00",
+        "authored": "efbd56c4dd4b40bbc262ed4a77904ba378ba7646bdfff034df8c9c61b24979d4"
+      },
+      "behaviors": [
+        "B1",
+        "B4",
+        "B5",
+        "B6",
+        "B7",
+        "B8",
+        "B9"
+      ]
     }
   ],
   "frozen": {
-    "skill_hash": "7c4005db1032d462790adb122dabdc3534248db6881653a14f7d554a48674c7b",
+    "skill_hash": "493dbd5c4085745ed714ac6d2e0feb2fb4feb4894a68e3092fdefcb90caa17c8",
     "grader": "session",
-    "at": "2026-12-02T22:49:56+00:00",
-    "authored": "efbd56c4dd4b40bbc262ed4a77904ba378ba7646bdfff034df8c9c61b24979d4"
+    "at": "2026-12-03T00:22:58+00:00",
+    "authored": "f6d01ea4197d2df4bf2998e6e711fcba8906721ffdaf3a2c05000cd3e3acd979"
   },
-  "driver_digest": "d33fd67a9fcb40dbc6fa2de645b7ce50e3a007aa3e51e16ee078bfdf6e10a989"
+  "driver_digest": "55955e60395c6cde00373acece386ee95250f4dc51f1f581045d52b0ea208a6b"
 }

@@ -1,0 +1,30 @@
+{
+  "kind": "freeze",
+  "round": 2,
+  "seq": 3,
+  "tree": "420b994f27497cb50d1f52e57bc214370cd2b36a",
+  "files": {
+    "plugins/harness/skills/merge-commit-msg/SKILL.md": "1245b820a897c8422aba1f97e34a225d77825228",
+    "plugins/harness/skills/merge-commit-msg/commands/merge_commit_msg.py": "46c37cdaf190f09ca47374e64fd93cb9e8a8bacc",
+    "plugins/harness/skills/merge-commit-msg/message_format.md": "28ebdc99eeedbd15ccc920cd9123ced68f52f586",
+    "tests/skills/test_merge_commit_msg_skill_contract.py": "65940d7eb7ddc4d987b88bb9a3c24e4d29d787ef"
+  },
+  "ignored": {
+    "docs/plans/strap/merge-commit-msg/tests/tests/lib/test_commit_txt_subject_parts.py": "72e0497e8178a95800c7e55d289e6d74365304377b27968e1080704b1f3f6db6",
+    "docs/plans/strap/merge-commit-msg/tests/tests/lib/test_pr_title.py": "7d3a986ea509cc7de913bc5eda498d01db2aa183bca13c25b1615c3275645b11",
+    "docs/plans/strap/merge-commit-msg/tests/tests/skills/test_merge_commit_msg_skill_contract.py": "23e0f41f11ad880087953f9b77fa2a106dc228a33d2613f3aef697033ce5b19c",
+    "docs/plans/strap/merge-commit-msg/tests/tests/skills/test_merge_commit_msg_squash.py": "40fb8afe5bd59e02a48cb53f2db0a429f4b7149c95d47e186971d4d28b0b2b6d"
+  },
+  "at": "2026-12-03T00:21:41+00:00",
+  "base": "300c82107188e7e64556e152df6b4672174f63ac",
+  "history": false,
+  "digest": null,
+  "records": null,
+  "skill_hash": "493dbd5c4085745ed714ac6d2e0feb2fb4feb4894a68e3092fdefcb90caa17c8",
+  "grader": "session",
+  "reason": null,
+  "old_base": null,
+  "new_base": null,
+  "match": null,
+  "from_name": null
+}
