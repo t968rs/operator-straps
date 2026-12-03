@@ -47,10 +47,12 @@ Includes N review fixes (Critical: N, Important: N, Minor: N).
 - **Verbatim title.** The subject is exactly `Merge PR #NNN -- <title>` in merge mode or `<title> (#NNN)` in
   squash mode; build compares it with the title `gh` returns for the PR. The merge separator is ASCII `--`.
   In both modes capture and build refuse an empty or multi-line PR title, one that holds a non-ASCII
-  character, and one that reads as the branch name with spaces for hyphens (`0028 changelog 3 17 2`); a
-  squash title must also be a `Word(scope): summary` subject: a word of letters, an optional scope, a colon
-  and a non-empty summary. The word is not checked against the commit types, so pick one from the project's
-  list. On any refusal the developer retitles the PR with `gh pr edit <N> --title`, or reruns with
+  character, one that reads as the branch name with spaces for hyphens (`0028 changelog 3 17 2`), one that is
+  not capitalized (its first letter is lower-case), one with a leading digit (`1758 fixes`) and one with a
+  trailing separator (`-`, `_`, `:`, `/`, `.`, `,` or `;`, the mark of an unfinished title). A plain title
+  (`Decompose Skills Rewrite: Phases 1-3`) and a capitalized Conventional-Commit one
+  (`Fix(workers): pool crash`) both pass; a lower-case type (`feat:`, `fix(x):`) is refused as not
+  capitalized, though pr-sum accepts it. On any refusal the developer retitles the PR with `gh pr edit <N> --title`, or reruns with
   `--auto-title` (see SKILL.md Step 1).
 - **No commit SHAs.** The merge UI records them. Build rejects a hex run of 7-40 characters holding a digit.
 - **No placeholders left.** Build rejects any line that is a bare `<...>` or `  - <...>`.
@@ -100,7 +102,7 @@ Final as saved: ...
 
 ## Worked example (squash, PR #912)
 
-Same layout and file name; the subject is the `Word(scope): summary` PR title with ` (#N)` appended, and the
+Same layout and file name; the subject is the PR title with ` (#N)` appended, and the
 receipt says `squash message`.
 
 ```

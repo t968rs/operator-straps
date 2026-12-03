@@ -1,7 +1,7 @@
 {
   "name": "merge-commit-msg",
   "mode": "edit",
-  "base": "035cc6a51a07cfd26669fe127b4ae36471a4bbca",
+  "base": "962740a11fbe0a51107fabf87977056f9a69d1ae",
   "judge": false,
   "plugin_dir": "plugins/harness",
   "parts": [
@@ -72,8 +72,8 @@
         }
       ],
       "scenarios": [],
-      "state": "green",
-      "dropped_reason": null
+      "state": "dropped",
+      "dropped_reason": "todo-afq8 (#238) retired the Conventional-Commit squash title rule this behavior pinned (test_squash_capture_refuses_a_non_conventional_title); B8 carries the headline rule, and the other three nodes stay in the suite"
     },
     {
       "id": "B3",
@@ -104,12 +104,12 @@
         }
       ],
       "scenarios": [],
-      "state": "green",
-      "dropped_reason": null
+      "state": "dropped",
+      "dropped_reason": "todo-afq8 (#238) retired the Conventional-Commit squash title rule this behavior pinned (test_squash_subject_without_a_flag_still_needs_a_conventional_title); B8 carries the headline rule, and the other four nodes stay in the suite"
     },
     {
       "id": "B4",
-      "statement": "harness_lib.commit_txt exposes subject_parts, the one Conventional-Commit subject parser the squash title check uses, with the private name kept as an alias",
+      "statement": "harness_lib.commit_txt exposes subject_parts, the one Conventional-Commit subject parser pr-sum's conventional title check (harness_lib.pr_title) uses, with the private name kept as an alias",
       "kind": "mechanical",
       "type": null,
       "rationale": "An importable function and its return values are facts a pytest node checks",
@@ -166,16 +166,160 @@
       "scenarios": [],
       "state": "green",
       "dropped_reason": null
+    },
+    {
+      "id": "B6",
+      "statement": "harness_lib.pr_title.title_defect with headline=True refuses, after the empty, one-line, ASCII and branch-name checks, a title that starts with a digit, one whose first letter is not upper-case, and one ending in - _ : / . , or ;, each with its own defect phrase; it passes plain and Word(scope): summary titles alike",
+      "kind": "mechanical",
+      "type": null,
+      "rationale": "A string rule the library decides; pr-sum keeps calling it with conventional=True and no headline, per the developer's merge-commit-msg-only decision on todo-afq8",
+      "tests": [
+        {
+          "node": "tests/lib/test_pr_title.py::TestHeadlineRule::test_plain_and_conventional_titles_pass",
+          "red": "TypeError"
+        },
+        {
+          "node": "tests/lib/test_pr_title.py::TestHeadlineRule::test_start_defects_are_named",
+          "red": "TypeError"
+        },
+        {
+          "node": "tests/lib/test_pr_title.py::TestHeadlineRule::test_a_trailing_separator_is_named",
+          "red": "TypeError"
+        },
+        {
+          "node": "tests/lib/test_pr_title.py::TestHeadlineRule::test_a_branch_name_echo_is_named_before_the_digit",
+          "red": "TypeError"
+        },
+        {
+          "node": "tests/lib/test_pr_title.py::TestHeadlineRule::test_problem_names_the_failed_rule",
+          "red": "TypeError"
+        }
+      ],
+      "scenarios": [],
+      "state": "green",
+      "dropped_reason": null
+    },
+    {
+      "id": "B7",
+      "statement": "change_pr_title takes conventional=False, headline=True: it sets a plain title through gh pr edit and refuses a headline defect before gh runs",
+      "kind": "mechanical",
+      "type": null,
+      "rationale": "The retitle route of merge-commit-msg must accept the titles its capture accepts; a library call a pytest node can pin",
+      "tests": [
+        {
+          "node": "tests/lib/test_pr_title.py::TestChangePrTitleHeadline::test_headline_rule_sets_a_plain_title",
+          "red": "TypeError"
+        },
+        {
+          "node": "tests/lib/test_pr_title.py::TestChangePrTitleHeadline::test_headline_rule_refuses_before_gh",
+          "red": "TypeError"
+        }
+      ],
+      "scenarios": [],
+      "state": "green",
+      "dropped_reason": null
+    },
+    {
+      "id": "B8",
+      "statement": "merge_commit_msg.py capture, build and retitle apply the headline rule in both modes and no longer require a Word(scope): summary title in squash mode; the problem line names the failed rule and the --auto-title hint states the headline rule",
+      "kind": "mechanical",
+      "type": null,
+      "rationale": "Driver exit codes and output a pytest node can observe through the swapped gh seam",
+      "tests": [
+        {
+          "node": "tests/skills/test_merge_commit_msg_squash.py::TestHeadlineTitle::test_squash_capture_takes_a_plain_title",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/skills/test_merge_commit_msg_squash.py::TestHeadlineTitle::test_capture_names_the_failed_rule_in_both_modes",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/skills/test_merge_commit_msg_squash.py::TestHeadlineTitle::test_squash_build_without_a_flag_takes_a_plain_title",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/skills/test_merge_commit_msg_squash.py::TestHeadlineTitle::test_retitle_sets_a_plain_title",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/skills/test_merge_commit_msg_squash.py::TestHeadlineTitle::test_retitle_refuses_a_lower_case_title_before_gh",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/skills/test_merge_commit_msg_squash.py::TestHeadlineTitle::test_auto_title_hint_states_the_headline_rule",
+          "red": "AssertionError"
+        }
+      ],
+      "scenarios": [],
+      "state": "green",
+      "dropped_reason": null
+    },
+    {
+      "id": "B9",
+      "statement": "SKILL.md and the message_format.md Rules state the headline rule (capitalized, leading digit, trailing separator) and drop the Word(scope): summary requirement",
+      "kind": "mechanical",
+      "type": null,
+      "rationale": "Document text a contract test can read",
+      "tests": [
+        {
+          "node": "tests/skills/test_merge_commit_msg_skill_contract.py::test_skill_states_the_headline_title_rule",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/skills/test_merge_commit_msg_skill_contract.py::test_format_card_states_the_headline_title_rule",
+          "red": "AssertionError"
+        }
+      ],
+      "scenarios": [],
+      "state": "green",
+      "dropped_reason": null
     }
   ],
   "draws": [],
   "runs": [],
   "grades": [],
+  "rounds": [
+    {
+      "base": "79cc481c416aedbc33f749359a97a7ab48f5c785",
+      "frozen": {
+        "skill_hash": "001c86c052e13e896dc97c52293949b5446560b69283e8f91e3e62cda65dfd65",
+        "grader": "session",
+        "at": "2026-11-11T15:16:59+00:00",
+        "authored": "5ae706bf9c6f58fae6f89aefbb531345936513600845d38d6b328b0a1d704aa0"
+      },
+      "behaviors": [
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5"
+      ]
+    },
+    {
+      "base": "300c82107188e7e64556e152df6b4672174f63ac",
+      "frozen": {
+        "skill_hash": "493dbd5c4085745ed714ac6d2e0feb2fb4feb4894a68e3092fdefcb90caa17c8",
+        "grader": "session",
+        "at": "2026-12-03T00:21:41+00:00",
+        "authored": "efbd56c4dd4b40bbc262ed4a77904ba378ba7646bdfff034df8c9c61b24979d4"
+      },
+      "behaviors": [
+        "B1",
+        "B4",
+        "B5",
+        "B6",
+        "B7",
+        "B8",
+        "B9"
+      ]
+    }
+  ],
   "frozen": {
-    "skill_hash": "001c86c052e13e896dc97c52293949b5446560b69283e8f91e3e62cda65dfd65",
+    "skill_hash": "493dbd5c4085745ed714ac6d2e0feb2fb4feb4894a68e3092fdefcb90caa17c8",
     "grader": "session",
-    "at": "2026-11-11T15:16:59+00:00",
-    "authored": "df768d942803bcf2cb39b0c4d3b88cee880df2f394f679d35cad466c067d20c9"
+    "at": "2026-12-03T00:22:58+00:00",
+    "authored": "f6d01ea4197d2df4bf2998e6e711fcba8906721ffdaf3a2c05000cd3e3acd979"
   },
-  "driver_digest": "cd54b147f34a920368eaacede9fc5f72cd1268666a1f78a00db4bd8ad35e2aaa"
+  "driver_digest": "55955e60395c6cde00373acece386ee95250f4dc51f1f581045d52b0ea208a6b"
 }

@@ -1,10 +1,11 @@
 """Squash mode of ``merge_commit_msg.py``: ``--squash``, ``-s`` or a bare ``squash`` after the PR number.
 
 A squash-merge lands one ordinary commit on the base branch, so its subject is GitHub's squash form
-``<title> (#N)`` and the title must parse as a Conventional-Commit subject. Capture states the mode as a fact
-in both modes; without a mode token it prints what it printed before the mode existed plus ``- Mode: merge``
-(``GOLDEN``, taken from the driver at the plan's base), and build accepts either exact subject, so a saved
-squash TXT rebuilds without the flag.
+``<title> (#N)``. Both modes apply the headline title rule (capitalized, not the branch name, no leading
+digit, no trailing separator); a Conventional-Commit title passes but is not required. Capture states the
+mode as a fact in both modes; without a mode token it prints what it printed before the mode existed plus
+``- Mode: merge`` (``GOLDEN``, taken from the driver at the plan's base), and build accepts either exact
+subject, so a saved squash TXT rebuilds without the flag.
 
 ``gh`` is the one seam, swapped for a canned PR as in ``test_merge_commit_msg.py``.
 """
@@ -13,6 +14,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import sys
 from pathlib import Path
 from typing import List, Optional
 
@@ -23,6 +25,8 @@ from conftest import git
 WALK_ROOTS = ()  # walks only the commit-message folder of a make_project repo
 TITLE = "Fix(workers): pool crash on spawn"
 LEGACY_TITLE = "[BUG] Worker pool crash on spawn"
+PLAIN_TITLE = "Decompose Skills Rewrite: Phases 1-3"
+LOWER_TITLE = "fix workers pool crash"
 SQUASH = f"{TITLE} (#7)"
 MERGE = f"Merge PR #7 -- {TITLE}"
 FORMS = (["--squash"], ["-s"], ["squash"])
@@ -180,19 +184,12 @@ class TestSquashCapture:
         assert code == 1
         assert "problem:" in captured.err and "'rebase'" in captured.err and not captured.out
 
-    def test_squash_capture_refuses_a_non_conventional_title(self, module, make_project, monkeypatch,
-                                                             capsys) -> None:
-        root = _project(make_project)
-        code, captured = _capture(module, root, monkeypatch, capsys, "-s", title=LEGACY_TITLE)
-        assert code == 1
-        assert "problem:" in captured.err and "Conventional-Commit" in captured.err and not captured.out
-
-    def test_squash_capture_refuses_a_title_without_a_summary(self, module, make_project, monkeypatch,
-                                                              capsys) -> None:
+    def test_squash_capture_refuses_a_title_ending_in_a_separator(self, module, make_project, monkeypatch,
+                                                                  capsys) -> None:
         root = _project(make_project)
         code, captured = _capture(module, root, monkeypatch, capsys, "-s", title="Fix(workers):")
         assert code == 1
-        assert "problem:" in captured.err and "Conventional-Commit" in captured.err and not captured.out
+        assert "problem:" in captured.err and "separator ':'" in captured.err and not captured.out
 
     def test_default_capture_adds_only_the_merge_mode_line(self, module, make_project, monkeypatch,
                                                            capsys) -> None:
@@ -239,19 +236,11 @@ class TestSquashBuild:
     def test_squash_build_refuses_a_merge_subject_before_the_title_check(self, module, make_project,
                                                                          monkeypatch, capsys) -> None:
         root = _project(make_project)
-        code, captured = _build(module, root, monkeypatch, capsys, f"Merge PR #7 -- {LEGACY_TITLE}",
-                                "--squash", title=LEGACY_TITLE)
+        code, captured = _build(module, root, monkeypatch, capsys, f"Merge PR #7 -- {LOWER_TITLE}",
+                                "--squash", title=LOWER_TITLE)
         assert code == 1 and _txt(root) is None
         assert "subject is the merge form" in captured.err
-        assert "Conventional-Commit" not in captured.err
-
-    def test_squash_subject_without_a_flag_still_needs_a_conventional_title(self, module, make_project,
-                                                                            monkeypatch, capsys) -> None:
-        root = _project(make_project)
-        code, captured = _build(module, root, monkeypatch, capsys, f"{LEGACY_TITLE} (#7)",
-                                title=LEGACY_TITLE)
-        assert code == 1 and _txt(root) is None
-        assert "Conventional-Commit" in captured.err
+        assert "not capitalized" not in captured.err
 
     def test_unknown_mode_token_is_a_problem_in_build(self, module, make_project, monkeypatch,
                                                       capsys) -> None:
@@ -259,3 +248,97 @@ class TestSquashBuild:
         code, captured = _build(module, root, monkeypatch, capsys, SQUASH, "fast")
         assert code == 1 and _txt(root) is None
         assert "problem:" in captured.err and "'fast'" in captured.err
+
+
+def _gh_runs(module, monkeypatch) -> List[list]:
+    """Swap ``subprocess.run`` for ``gh`` calls (other commands, such as git, run for real); return the
+    recorded ``gh`` argvs."""
+    calls: List[list] = []
+    owner = sys.modules[module.change_pr_title.__module__]
+    real = owner.subprocess.run
+
+    def fake(argv, **kw):
+        if argv[0] != "gh":
+            return real(argv, **kw)
+        calls.append(argv)
+        return _Done()
+
+    monkeypatch.setattr(owner.subprocess, "run", fake)
+    return calls
+
+
+class _Done:
+    returncode, stdout, stderr = 0, "", ""
+
+
+class TestHeadlineTitle:
+    def test_squash_capture_takes_a_plain_title(self, module, make_project, monkeypatch, capsys) -> None:
+        root = _project(make_project)
+        code, captured = _capture(module, root, monkeypatch, capsys, "--squash", title=PLAIN_TITLE)
+        assert code == 0, captured.err
+        assert _fence(captured.out)[0] == f"{PLAIN_TITLE} (#7)"
+
+    def test_capture_names_the_failed_rule_in_both_modes(self, module, make_project, monkeypatch,
+                                                         capsys) -> None:
+        root = _project(make_project)
+        rules = {LOWER_TITLE: "is not capitalized", "1758 Fixes": "starts with a digit",
+                 "Worker pool crash -": "ends in the separator '-'"}
+        for mode in ((), ("--squash",)):
+            for title, rule in rules.items():
+                code, captured = _capture(module, root, monkeypatch, capsys, *mode, title=title)
+                assert code == 1 and not captured.out, (mode, title, captured.out)
+                assert "problem:" in captured.err and rule in captured.err, (mode, captured.err)
+
+    def test_squash_build_without_a_flag_takes_a_plain_title(self, module, make_project, monkeypatch,
+                                                             capsys) -> None:
+        root = _project(make_project)
+        code, captured = _build(module, root, monkeypatch, capsys, f"{LEGACY_TITLE} (#7)",
+                                title=LEGACY_TITLE)
+        assert code == 0, captured.err
+        assert (_txt(root) or "").startswith(f"{LEGACY_TITLE} (#7)\n")
+
+    @pytest.mark.parametrize("title,rule", [
+        (LOWER_TITLE, "is not capitalized"),
+        ("1758 Fixes", "starts with a digit"),
+        ("Worker pool crash -", "ends in the separator '-'"),
+    ])
+    @pytest.mark.parametrize("mode", [(), ("--squash",)], ids=["merge", "squash"])
+    def test_build_refuses_a_headline_defect_without_the_flag(self, module, make_project, monkeypatch, capsys,
+                                                              mode, title, rule) -> None:
+        root = _project(make_project)
+        subject = f"{title} (#7)" if mode else f"Merge PR #7 -- {title}"
+        code, captured = _build(module, root, monkeypatch, capsys, subject, *mode, title=title)
+        assert code == 1 and _txt(root) is None
+        assert "problem:" in captured.err and rule in captured.err, captured.err
+        assert "--auto-title" not in captured.err
+
+    def test_retitle_sets_a_plain_title(self, module, make_project, monkeypatch, capsys) -> None:
+        root = _project(make_project)
+        monkeypatch.setattr(module, "gh", _gh(LOWER_TITLE))
+        calls = _gh_runs(module, monkeypatch)
+        code = _run(module, root, "retitle", "7", "--squash", "--title", PLAIN_TITLE)
+        captured = capsys.readouterr()
+        assert code == 0, captured.err
+        assert calls == [["gh", "pr", "edit", "7", "--title", PLAIN_TITLE]]
+        assert f"Subject: {PLAIN_TITLE} (#7)" in captured.out
+
+    def test_retitle_refuses_a_lower_case_title_before_gh(self, module, make_project, monkeypatch,
+                                                          capsys) -> None:
+        root = _project(make_project)
+        monkeypatch.setattr(module, "gh", _gh("1758 Fixes"))
+        calls = _gh_runs(module, monkeypatch)
+        code = _run(module, root, "retitle", "7", "--title", LOWER_TITLE)
+        captured = capsys.readouterr()
+        assert code == 1 and calls == []
+        assert "is not capitalized" in captured.err, captured.err
+
+    def test_auto_title_hint_states_the_headline_rule(self, module, make_project, monkeypatch,
+                                                      capsys) -> None:
+        root = _project(make_project)
+        code, captured = _capture(module, root, monkeypatch, capsys, "--auto-title", title=LOWER_TITLE)
+        assert code == 0, captured.err
+        assert "- Title problem:" in captured.out and "Word(scope)" not in captured.out
+        hint = [line for line in captured.out.splitlines()
+                if line.startswith("The PR title fails the headline rule")]
+        assert len(hint) == 1
+        assert all(rule in hint[0] for rule in ("capitalized", "leading digit", "trailing separator"))

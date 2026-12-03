@@ -387,8 +387,8 @@ class TestBuild:
 
     def test_a_one_word_branch_title_is_not_a_slug(self, module, make_project, monkeypatch) -> None:
         root = _project(make_project)
-        message = ["Merge PR #7 -- hotfix", *MESSAGE[1:]]
-        view = {"title": "hotfix", "headRefName": "hotfix"}
+        message = ["Merge PR #7 -- Hotfix", *MESSAGE[1:]]
+        view = {"title": "Hotfix", "headRefName": "hotfix"}
         assert _build(module, root, monkeypatch, message, view=view) == 0
 
     def test_a_failed_build_leaves_the_existing_txt(self, module, make_project, monkeypatch) -> None:

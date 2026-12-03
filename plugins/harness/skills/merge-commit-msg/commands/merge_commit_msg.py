@@ -5,9 +5,11 @@ stands between them: ``build`` asks ``gh`` for the title again.
 
 Two modes set the subject. The merge mode (the default) heads a merge commit, ``Merge PR #N -- <title>``.
 The squash mode (``--squash``, ``-s`` or a bare ``squash`` after the PR number) heads the one commit a
-squash-merge lands, GitHub's ``<title> (#N)``, so the title must parse as a ``Word(scope): summary``
-subject: a word of letters, an optional scope, a colon and a non-empty summary (the type is not checked
-against a type list). Any other mode token is refused. Both modes write ``PR<N>_merge.txt``.
+squash-merge lands, GitHub's ``<title> (#N)``. Any other mode token is refused. Both modes write
+``PR<N>_merge.txt`` and apply the headline title rule of ``harness_lib.pr_title``: one line of ASCII, not the
+branch name, a capitalized first letter, no leading digit and no trailing separator. A capitalized
+Conventional-Commit title (``Fix(workers): pool crash``) passes it but is not required; a lower-case type
+(``feat:``, ``fix(x):``) is refused as not capitalized.
 
 ``capture N [squash]``
     Read PR N through ``gh`` (shape, commit headlines, changed files, one ``gh pr diff``), the branch's
@@ -17,14 +19,15 @@ against a type list). Any other mode token is refused. Both modes write ``PR<N>_
     ``DIFF_SECTION_CHARS`` characters, the whole under ``DIFF_CHAR_BUDGET``: a section past the budget keeps
     its ``diff --git`` header), then a ``text`` fence
     holding the message skeleton with the subject of the mode, lineage and review lines already filled in.
-    Writes no file. Exits 1 when the PR is not open or its title cannot head the subject of the mode; with
+    Writes no file. Exits 1 when the PR is not open or its title fails the headline rule; with
     ``--auto-title`` such a title adds a ``- Title problem:`` fact instead, and the subject line of the
     skeleton becomes ``RETITLE_HINT``, filled from what ``retitle`` prints. Without the flag the project's
     ``auto_title`` key decides; ``--no-auto-title`` turns it off for one capture.
 
 ``retitle N [squash] --title T``
-    Replace a PR title the mode refuses with ``T`` through ``harness_lib.pr_title.change_pr_title``
-    (``gh pr edit``; ``T`` must pass the ``Word(scope): summary`` rule in both modes) and print the subject of
+    Replace a PR title that fails the headline rule with ``T``
+    through ``harness_lib.pr_title.change_pr_title``
+    (``gh pr edit``; ``T`` must pass the headline rule) and print the subject of
     the mode for ``T``. Exits 1, changing nothing, when the PR is not open, its title already heads the
     subject of the mode, or ``T`` is refused.
 
@@ -137,13 +140,18 @@ def fetch_view(repo: Path, pr: int) -> Dict[str, object]:
     return data
 
 
-def check_title(view: Dict[str, object], pr: int, squash: bool = False,
-                offer_auto_title: bool = True) -> None:
-    """Raise ``MergeMessageError`` when the PR title cannot head the subject of the mode.
+def view_defect(view: Dict[str, object]) -> Optional[str]:
+    """The headline rule's defect of the PR title, the same in both modes; None when it heads a subject."""
+    return title_defect(str(view["title"]), str(view["headRefName"]), headline=True)
+
+
+def check_title(view: Dict[str, object], pr: int, offer_auto_title: bool = True) -> None:
+    """Raise ``MergeMessageError`` when the PR title fails the headline rule.
 
     ``offer_auto_title`` False keeps the ``--auto-title`` hint out of the problem, for ``build``.
     """
-    problem = title_problem(pr, str(view["title"]), str(view["headRefName"]), squash, offer_auto_title)
+    problem = title_problem(pr, str(view["title"]), str(view["headRefName"]),
+                            offer_auto_title=offer_auto_title, headline=True)
     if problem:
         raise MergeMessageError(problem)
 
@@ -258,9 +266,10 @@ def mode_name(squash: bool) -> str:
 def retitle_lines(pr: int, squash: bool) -> List[str]:
     """The capture intro lines for a title ``--auto-title`` replaces: write one, run ``retitle``."""
     command = f"retitle {pr}{' --squash' if squash else ''} --title \"<title>\""
-    return ["", "The PR title cannot head the subject (Title problem). Write a Word(scope): summary title "
-            f"from the facts and run `{command}`; it sets the PR title. Then replace the subject placeholder "
-            "with the Subject line it prints."]
+    return ["", "The PR title fails the headline rule (Title problem). Write a title from the facts, "
+            "capitalized, with no leading digit and no trailing separator, and run "
+            f"`{command}`; it sets the PR title. Then replace the subject placeholder with the Subject "
+            "line it prints."]
 
 
 def render(pr: int, view: Dict[str, object], files: Sequence[str], commits: Sequence[str],
@@ -297,30 +306,31 @@ def render(pr: int, view: Dict[str, object], files: Sequence[str], commits: Sequ
 def run_capture(repo: Path, pr: int, squash: bool = False, auto_title: bool = False) -> str:
     """The facts and the message skeleton of the open PR in the mode; nothing is written.
 
-    A title the mode refuses ends the capture, unless ``auto_title``: then the skeleton asks for ``retitle``.
+    A title that fails the headline rule ends the capture, unless ``auto_title``: then the skeleton asks
+    for ``retitle``.
     """
     view = fetch_view(repo, pr)
     if not auto_title:
-        check_title(view, pr, squash)
-    defect = title_defect(str(view["title"]), str(view["headRefName"]), squash)
+        check_title(view, pr)
+    defect = view_defect(view)
     subjects = branch_subjects(str(view["headRefName"]))
     return render(pr, view, pr_files(repo, pr), pr_commits(repo, pr), subjects, pr_diff(repo, pr), squash,
                   defect)
 
 
 def run_retitle(repo: Path, pr: int, title: str, squash: bool = False) -> str:
-    """Set the open PR's title to ``title`` when the mode refuses the current one; return the report lines.
+    """Set the open PR's title to ``title`` when the current one fails the headline rule; return the report.
 
-    ``change_pr_title`` refuses a ``title`` that is not a ``Word(scope): summary`` subject before ``gh``
-    runs; a usable current title is refused here, so a title that already works is never replaced.
+    ``change_pr_title`` refuses a ``title`` that fails the headline rule before ``gh`` runs; a usable
+    current title is refused here, so a title that already works is never replaced.
     """
     title = title.strip()
     view = fetch_view(repo, pr)
     old, head = str(view["title"]), str(view["headRefName"])
-    if title_defect(old, head, squash) is None:
+    if view_defect(view) is None:
         raise MergeMessageError(f"PR #{pr} title {old!r} already heads the {mode_name(squash)} subject; "
                                 "nothing to retitle")
-    change_pr_title(pr, title, repo, head)
+    change_pr_title(pr, title, repo, head, conventional=False, headline=True)
     return f"Retitled PR #{pr}: {old!r} -> {title!r}\nSubject: {subject_line(pr, title, squash)}"
 
 
@@ -406,9 +416,9 @@ def back_up_replaced(target: Path, text: str) -> None:
 def run_build(repo: Path, pr: int, stream: TextIO, squash: bool = False) -> Tuple[Path, str, bool]:
     """Validate the message on ``stream`` and write ``PR<pr>_merge.txt``; return its path, subject and mode.
 
-    Without ``squash``, a first line equal to the squash subject selects the squash mode, title check
-    included. With ``squash``, a merge-form first line is refused before the title check, so the hint to
-    drop the squash mode is not masked by a title the squash mode refuses.
+    Without ``squash``, a first line equal to the squash subject selects the squash mode. With ``squash``,
+    a merge-form first line is refused before the title check, so the hint to drop the squash mode is not
+    masked by a refused title.
     """
     lines = read_message(stream)
     view = fetch_view(repo, pr)
@@ -416,7 +426,7 @@ def run_build(repo: Path, pr: int, stream: TextIO, squash: bool = False) -> Tupl
     if squash and lines[0] == subject_line(pr, title):
         raise MergeMessageError(f"problem: {subject_problem(lines, pr, title, squash)}")
     squash = squash or lines[0] == subject_line(pr, title, squash=True)
-    check_title(view, pr, squash, offer_auto_title=False)
+    check_title(view, pr, offer_auto_title=False)
     problems = message_problems(lines, pr, title, squash)
     if problems:
         raise MergeMessageError("\n".join(f"problem: {p}" for p in problems))
@@ -447,15 +457,17 @@ def _parser() -> argparse.ArgumentParser:
     commands = {}
     for name, text in (("capture", "Print the facts and the message skeleton of an open PR."),
                        ("build", "Validate the message on stdin and write the TXT."),
-                       ("retitle", "Replace a PR title the mode refuses (gh pr edit); print the subject.")):
+                       ("retitle", "Replace a PR title that fails the headline rule (gh pr edit); "
+                                    "print the subject.")):
         command = commands[name] = sub.add_parser(name, help=text)
         command.add_argument("pr", type=int, help="PR number")
         command.add_argument("mode", nargs="?", help="'squash' for a squash-merge subject")
         command.add_argument("--squash", "-s", action="store_true", help="squash subject '<title> (#N)'")
     commands["capture"].add_argument("--auto-title", action=argparse.BooleanOptionalAction, default=None,
-                                     help="a title the mode refuses asks for retitle instead of exiting 1 "
-                                          "(default: harness.json auto_title)")
-    commands["retitle"].add_argument("--title", required=True, help="the new Word(scope): summary title")
+                                     help="a title that fails the headline rule asks for retitle instead "
+                                          "of exiting 1 (default: harness.json auto_title)")
+    commands["retitle"].add_argument("--title", required=True,
+                                     help="the new title: capitalized, no leading digit, no end separator")
     return parser
 
 

@@ -5,6 +5,8 @@ TXT, so neither the skill, its format card, the hook docstring nor the README ma
 ``PR<N>_merge.md``. The squash mode is selected by ``--squash``, ``-s`` or a bare ``squash`` right after the
 PR number; the docs name all three forms and both subjects. ``--auto-title`` or the ``auto_title`` key is the
 only route to ``retitle``; the argument rule lists the title flags as accepted, apart from the rejection rule.
+Both docs state the headline title rule (capitalized, no leading digit, no trailing separator) and no longer
+require the ``Word(scope): summary`` shape.
 """
 from __future__ import annotations
 
@@ -130,3 +132,15 @@ def test_format_card_states_both_subjects_and_a_squash_example() -> None:
 def test_readme_and_rules_name_the_squash_mode() -> None:
     assert "/harness:merge-commit-msg 123 --squash" in _text(REPO_ROOT / "README.md")
     assert "squash mode" in _text(PLUGIN_ROOT / "rules" / "HARNESS_RULES.md")
+
+
+def test_skill_states_the_headline_title_rule() -> None:
+    text = _text(SKILL_DIR / "SKILL.md")
+    assert "Word(scope): summary" not in text
+    assert all(rule in text for rule in ("capitalized", "leading digit", "trailing separator"))
+
+
+def test_format_card_states_the_headline_title_rule() -> None:
+    rules = _section(_text(SKILL_DIR / "message_format.md"), "## Rules")
+    assert "Word(scope)" not in rules
+    assert all(rule in rules for rule in ("capitalized", "leading digit", "trailing separator"))

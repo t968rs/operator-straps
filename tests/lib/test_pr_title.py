@@ -2,7 +2,9 @@
 
 ``title_defect`` names why a title cannot head a commit subject; ``title_problem`` wraps it with the PR and
 the two ways out; ``change_pr_title`` refuses a new title with a defect and otherwise runs
-``gh pr edit N --title``, the one outside call (``subprocess.run``, swapped here).
+``gh pr edit N --title``, the one outside call (``subprocess.run``, swapped here). The headline rule
+(``headline=True``, merge-commit-msg's rule in both modes) adds a capitalized first letter, no leading digit
+and no trailing separator, and does not need the conventional shape.
 """
 from __future__ import annotations
 
@@ -54,6 +56,38 @@ class TestTitleProblem:
         assert pr_title.title_problem(240, "Feature(harness): x", HEAD, conventional=True) is None
 
 
+PLAIN = "Decompose Skills Rewrite: Phases 1-3"
+
+
+class TestHeadlineRule:
+    def test_plain_and_conventional_titles_pass(self) -> None:
+        titles = (PLAIN, "[BUG] Worker pool crash on spawn", "Feature(harness): pr-sum comparison flows",
+                  "Release v3.17.2 notes")
+        found = {title: pr_title.title_defect(title, HEAD, headline=True) for title in titles}
+        assert found == dict.fromkeys(titles), found
+
+    def test_start_defects_are_named(self) -> None:
+        cases = {"decompose skills rewrite": "is not capitalized",
+                 "`pr sum` levels update": "is not capitalized",
+                 "0009 Decompose skills": "starts with a digit", "1758 fixes": "starts with a digit"}
+        for title, word in cases.items():
+            defect = pr_title.title_defect(title, HEAD, headline=True)
+            assert defect is not None and word in defect, (title, defect)
+
+    def test_a_trailing_separator_is_named(self) -> None:
+        for end in "-_:/.,;":
+            defect = pr_title.title_defect(f"Worker pool crash {end}", HEAD, headline=True)
+            assert defect is not None and f"ends in the separator {end!r}" in defect, (end, defect)
+
+    def test_a_branch_name_echo_is_named_before_the_digit(self) -> None:
+        assert pr_title.title_defect("1142 auto title pr", HEAD, headline=True) == "reads as the branch name"
+
+    def test_problem_names_the_failed_rule(self) -> None:
+        problem = pr_title.title_problem(238, "Worker pool crash:", HEAD, headline=True)
+        assert problem is not None and "ends in the separator ':'" in problem
+        assert "gh pr edit 238 --title" in problem and "Conventional-Commit" not in problem
+
+
 class _Done:
     def __init__(self, code: int = 0, err: str = "") -> None:
         self.returncode, self.stdout, self.stderr = code, "", err
@@ -84,3 +118,16 @@ class TestChangePrTitle:
         monkeypatch.setattr(pr_title.subprocess, "run", missing)
         with pytest.raises(pr_title.TitleError, match="gh is not installed"):
             pr_title.change_pr_title(240, "Feature(harness): x", tmp_path, HEAD)
+
+
+class TestChangePrTitleHeadline:
+    def test_headline_rule_sets_a_plain_title(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        calls: List[list] = []
+        monkeypatch.setattr(pr_title.subprocess, "run", lambda argv, **kw: calls.append(argv) or _Done())
+        pr_title.change_pr_title(238, PLAIN, tmp_path, HEAD, conventional=False, headline=True)
+        assert calls == [["gh", "pr", "edit", "238", "--title", PLAIN]]
+
+    def test_headline_rule_refuses_before_gh(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        monkeypatch.setattr(pr_title.subprocess, "run", lambda *a, **k: pytest.fail("gh ran"))
+        with pytest.raises(pr_title.TitleError, match="new title 'fix stuff' is not capitalized"):
+            pr_title.change_pr_title(238, "fix stuff", tmp_path, HEAD, conventional=False, headline=True)
