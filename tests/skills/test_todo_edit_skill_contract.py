@@ -115,3 +115,11 @@ def test_agent_rewords_split_flags_with_real_run_ids() -> None:
     assert "names split" in split and "(parts" in split, "the split step works the script's flag lines"
     assert "real run" in split, "part ids come from the real run's report"
     assert "provisional" in split, "the dry run's part ids are named as provisional"
+
+
+def test_update_sets_research_depth_only_on_re_research() -> None:
+    update = _section(_text(_AGENT), "## update")
+    assert "`research_depth`" in update, "the update step names the field"
+    for needle in ("re-research", "`summary`", "`note`"):
+        assert needle in update, f"the update step's research_depth rule never mentions {needle!r}"
+    assert "re-research" in _section(_text(_SKILL), "## Step 1"), "the skill names a re-research update"
