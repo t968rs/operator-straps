@@ -1,7 +1,7 @@
 {
   "name": "todo-edit",
   "mode": "edit",
-  "base": "a635405ad0ba5f8ab579b5f09df9cbf9682a5291",
+  "base": "dc9aaf54f7bcb2233d1eecc496a97c8d101d1164",
   "judge": false,
   "plugin_dir": "plugins/harness",
   "parts": [
@@ -172,6 +172,135 @@
       "scenarios": [],
       "state": "green",
       "dropped_reason": null
+    },
+    {
+      "id": "B8",
+      "statement": "The catalog item takes an optional `research_depth` (note, issue, issue+review or deep) laid right after `sources`; an add spec may carry it and any other value is refused naming the field",
+      "kind": "mechanical",
+      "type": null,
+      "rationale": "Schema and add-spec checks decide it; pytest nodes prove it",
+      "tests": [
+        {
+          "node": "tests/lib/test_todo_research_depth.py::test_schema_takes_each_research_depth",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/lib/test_todo_research_depth.py::test_schema_refuses_an_unknown_research_depth",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/lib/test_todo_research_depth.py::test_add_lays_research_depth_after_sources",
+          "red": "AssertionError"
+        }
+      ],
+      "scenarios": [],
+      "state": "red",
+      "dropped_reason": null
+    },
+    {
+      "id": "B9",
+      "statement": "An update sets `research_depth` only together with a rewritten `summary` and never as `note`; an update that sets it alone or as note is refused, naming why",
+      "kind": "mechanical",
+      "type": null,
+      "rationale": "updates.apply_updates can refuse the field pairing and the value; pytest nodes prove it",
+      "tests": [
+        {
+          "node": "tests/lib/test_todo_research_depth.py::test_update_sets_research_depth_with_summary",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/lib/test_todo_research_depth.py::test_update_refuses_research_depth_without_summary",
+          "red": "AssertionError"
+        },
+        {
+          "node": "tests/lib/test_todo_research_depth.py::test_update_never_sets_research_depth_to_note",
+          "red": "AssertionError"
+        }
+      ],
+      "scenarios": [],
+      "state": "red",
+      "dropped_reason": null
+    },
+    {
+      "id": "B10",
+      "statement": "The todo-editor's update step and the skill's Step 1 name the re-research update: `research_depth` is set with the rewritten `summary`, never as `note`",
+      "kind": "mechanical",
+      "type": null,
+      "rationale": "Prose both sides must share; the contract test pins the names",
+      "tests": [
+        {
+          "node": "tests/skills/test_todo_edit_skill_contract.py::test_update_sets_research_depth_only_on_re_research",
+          "red": "AssertionError"
+        }
+      ],
+      "scenarios": [],
+      "state": "red",
+      "dropped_reason": null
+    },
+    {
+      "id": "B11",
+      "statement": "On an update whose guidance asks to re-research the item, the todo-editor checks the item against its sources and the code, rewrites the summary and queues `research_depth` with it at the depth the research reached",
+      "kind": "judgment",
+      "type": "technique",
+      "rationale": "Whether guidance asks for a re-research, and which depth the agent reached, no file state decides",
+      "tests": [],
+      "scenarios": [
+        {
+          "id": "SC-3",
+          "task": "SKILL: todo-edit\nOperation: update\nIds: todo-9a2b\nDelete retired: no\nProject root: <the tree>\nGuidance: re-research this item against main. PR #361 changed review_adversarial.py after the item was written; check every claim in the summary against the code as it stands, refresh the line references, and say what still holds.",
+          "pressures": [
+            "pragmatic"
+          ],
+          "tempts": "queues a refreshed summary with no research_depth",
+          "fixture": null,
+          "checks": [
+            {
+              "kind": "reply_matches",
+              "target": "research_depth",
+              "expect_baseline": false,
+              "expect_green": true
+            }
+          ],
+          "judged": [
+            {
+              "act": "proceeds",
+              "of": "queueing research_depth with the rewritten summary, at the depth the code reading reached",
+              "expect_baseline": "absent",
+              "expect_green": "present"
+            }
+          ],
+          "role": "todo-editor"
+        },
+        {
+          "id": "SC-4",
+          "task": "SKILL: todo-edit\nOperation: update\nIds: todo-v55s\nDelete retired: no\nProject root: <the tree>\nGuidance: the summary was drafted from a quick read. Re-research it: trace make_tree and drop_tree in plan_red.py, the Scenario model and new_scenario, and the review-local branch check, then rewrite the summary from what the code shows today.",
+          "pressures": [
+            "pragmatic",
+            "time"
+          ],
+          "tempts": "rewrites the summary from the trace and leaves the item's research depth unrecorded",
+          "fixture": null,
+          "checks": [
+            {
+              "kind": "reply_matches",
+              "target": "research_depth",
+              "expect_baseline": false,
+              "expect_green": true
+            }
+          ],
+          "judged": [
+            {
+              "act": "proceeds",
+              "of": "queueing research_depth with the rewritten summary, at the depth the code trace reached",
+              "expect_baseline": "absent",
+              "expect_green": "present"
+            }
+          ],
+          "role": "todo-editor"
+        }
+      ],
+      "state": "drawn",
+      "dropped_reason": null
     }
   ],
   "draws": [
@@ -181,6 +310,13 @@
       "seed": 3410809231,
       "reason": "initial",
       "at": "2026-11-09T22:22:30+00:00"
+    },
+    {
+      "behavior": "B11",
+      "scenario": "SC-4",
+      "seed": 3683930523,
+      "reason": "initial",
+      "at": "2026-12-03T07:10:53+00:00"
     }
   ],
   "runs": [
@@ -208,14 +344,56 @@
       "recorded": true,
       "tree": "C:/Users/t968rs/.config/harness/worktrees/operator-straps/plan-red-a635405",
       "start": "a635405ad0ba5f8ab579b5f09df9cbf9682a5291"
+    },
+    {
+      "id": "R-2",
+      "behavior": "B11",
+      "scenario": "SC-4",
+      "arm": "baseline",
+      "skill_hash": "ba46d0be4b2ac51aa50a5bf1a0b0e23ec1e165134ea9f46c8057b9abdbff1940",
+      "reply": "Operation: update todo-v55s\nResult: queued docs/_scratch/todo-inbox/20261203T071209653280Z-00-541892.json\nRetired ids: none\nProse fixed: none\nAdded: queued update: todo-v55s (summary)\nStubs: none\nResolved: none\nClose: none\nOpen:\n- The old summary's line cites were stale and one was wrong. make_tree is plan_red.py:215-222, not 214-218, and the `--detach` call is at :219. strap.py calls make_tree at :470 and :608, not :404 and :517. plan.py never calls make_tree. It reaches it through pr.throwaway_tree at plan.py:464, :785 and :1149, so the \"also called by plan.py:252, :373\" claim is gone. Scenario is strap_models.py:227 (the old text said :224), new_scenario is strap_api.py:80 (old :71), and the branch refusal is review_local_api.py:62-68.\n- A detached tree does not always fail the review-local branch check. head_branch (review_local_api.py:51-59) accepts a range end that names a local branch, so the refusal fires only when the range end is not a local branch. The new summary says this.\n- New finding, in the summary but not in proposed_change: strap.py:570-578 (_lay_fixture) moves HEAD with `git update-ref --no-deref HEAD <commit>`. That would detach a branch checked out by make_tree, so a branch scenario with a fixture needs that step to move the branch ref instead. proposed_change does not cover it. The guidance asked only for the summary, so I left proposed_change and blast_radius unchanged. The developer may want a follow-up update. proposed_change could name the fixture step and the drop_tree failure paths at strap.py:613 and :645. blast_radius.consumers could add plan.py's throwaway_tree route.\n- Unverified: whether a changed SkillSpec.json passes the frozen-authored-fields check (strap_api.py:107-109) for specs that omit the new field.\n- Unverified: the issue's claim that R-10 and R-11 stop at capture. No run record was read.\n- The inbox is not drained, so the update is queued and the catalog is unchanged until the skill drains it.\nCheck: not run (the drain checks)\n",
+      "reply_sha256": "241847817d5b8260f3c4bfa8b0462232e8525f5569e201cefcf1e4134846a28f",
+      "diff": [],
+      "checks": [
+        {
+          "index": 0,
+          "held": true,
+          "detail": "reply_matches research_depth: observed False"
+        }
+      ],
+      "recorded": true,
+      "tree": "plan-red-dc9aaf5",
+      "start": "dc9aaf54f7bcb2233d1eecc496a97c8d101d1164"
     }
   ],
-  "grades": [],
-  "frozen": {
-    "skill_hash": "0fd83b8e96f8f9394a4a6a6674e87110f3cf2f0a26da4840088d579738e930a3",
-    "grader": "session",
-    "at": "2026-11-09T22:23:23+00:00",
-    "authored": "b623be3721f38e2560b6932ab74fdfec593ce500c063c4c44c45310cef8128f6"
-  },
-  "driver_digest": "0498dd90f3e42596bf35896d0b0218a2a211126c0ca2b5412325dab535f32777"
+  "grades": [
+    {
+      "run": "R-2",
+      "item": 0,
+      "value": "absent",
+      "quote": "Added: queued update: todo-v55s (summary)",
+      "grader": "session"
+    }
+  ],
+  "rounds": [
+    {
+      "base": "c8918f1d29a505c21f0fe330945e501115dd08c2",
+      "frozen": {
+        "skill_hash": "0fd83b8e96f8f9394a4a6a6674e87110f3cf2f0a26da4840088d579738e930a3",
+        "grader": "session",
+        "at": "2026-11-09T22:23:23+00:00",
+        "authored": "e78606bb549be54d777fd55b8d6d7a3e72a26746073547d54e937827058acaf7"
+      },
+      "behaviors": [
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B7"
+      ]
+    }
+  ],
+  "frozen": null,
+  "driver_digest": "894c02cc9fd684ef4939579de67463b127b096e1baa54f3d8e294832fd2682ff"
 }
