@@ -56,16 +56,16 @@
     "notes": "Each item's severity, impact, LoE and blast radius come from its source's triage. Ranking compares scores rounded to 4 decimals; the tie breakers apply in order, so ids and ranks are reproducible from the item fields alone."
   },
   "counts": {
-    "items": 80,
-    "needs_decision": 48,
+    "items": 79,
+    "needs_decision": 47,
     "trackers": 0,
-    "close_candidates": 44,
+    "close_candidates": 45,
     "by_status": {
-      "NEEDS_DECISION": 48,
+      "NEEDS_DECISION": 47,
       "OPEN": 32
     },
     "by_impact": {
-      "dev_velocity": 47,
+      "dev_velocity": 46,
       "docs_tooling": 25,
       "maintainability": 2,
       "runtime_failure": 3,
@@ -74,13 +74,13 @@
     },
     "by_loe": {
       "XS": 4,
-      "S": 24,
+      "S": 23,
       "M": 36,
       "L": 14,
       "XL": 2
     },
     "sources_absorbed": {
-      "gh_issue": 71,
+      "gh_issue": 70,
       "impl_stub": 0,
       "research_folder": 0,
       "note": 9
@@ -272,70 +272,8 @@
       "why_ranked": "Severity 2 cosmetic defect published without warning on every built page, silent_wrong_output impact, S size."
     },
     {
-      "id": "todo-afq8",
-      "rank": 4,
-      "title": "merge-commit-msg: relax the squash title check to capitalized, not the branch name, no leading digits, no trailing separator",
-      "keyword": "merge-commit-msg",
-      "kind": "bug",
-      "status": "NEEDS_DECISION",
-      "needs_decision": true,
-      "decision_question": "The conventional rule lives in the shared plugins/harness/lib/harness_lib/pr_title.py, which pr-sum's auto-title (plugins/harness/scripts/pr_sum.py:286, :292, :471) and change_pr_title (pr_title.py:70) also apply; should the relaxed four-check rule replace it there too, or apply to merge-commit-msg only while pr-sum keeps requiring Word(scope): summary?",
-      "tracker": null,
-      "sources": [
-        {
-          "type": "gh_issue",
-          "ref": "#238",
-          "url": "https://github.com/t968rs/operator-straps/issues/238"
-        }
-      ],
-      "gh_issues": [
-        238
-      ],
-      "related_gh_issues": [],
-      "catalog_entry_ids": [],
-      "summary": "The squash mode of merge-commit-msg refuses any title that is not a Word(scope): summary subject (a PR titled 'Decompose Skills Rewrite: Phases 1-3' was refused in another project). The issue asks for four checks in both modes instead: capitalized start, not the branch name, no leading digits, no trailing separator (the separator set is open); non-ASCII refusal stays. Checked: the issue cites merge_commit_msg.py:124-146, but the rule now lives in plugins/harness/lib/harness_lib/pr_title.py:31-46 (title_defect: the conventional branch at :42-45 through commit_txt.subject_parts) and :49-61 (title_problem); merge_commit_msg.py:145, :304 and :319 pass squash as the conventional flag. The branch-name and non-ASCII checks exist (pr_title.py:37-41); capitalization, leading digits and trailing separators are not checked anywhere. plugins/harness/skills/merge-commit-msg/SKILL.md:45, :75 and :102 state the Word(scope): summary requirement.",
-      "proposed_change": "In pr_title.py, add the capitalized, leading-digit and trailing-separator checks to title_defect for both modes (one defect phrase per rule, so title_problem names the failed rule), and drop the subject_parts requirement for the squash mode; settle the separator set (the issue lists - _ : / . , ;). Keep or drop the conventional flag for pr-sum per the decision. Update the title_defect and title_problem docstrings, the module docstring (pr_title.py:1-8), merge-commit-msg SKILL.md:45, :75, :102, and cover the issue's six cases in tests/lib/test_pr_title.py and tests/skills/test_merge_commit_msg_squash.py.",
-      "code_snippet": "plugins/harness/lib/harness_lib/pr_title.py:42\n    if conventional:\n        kind, _, summary = subject_parts(title)\n        if kind is None or not summary:\n            return CONVENTIONAL",
-      "files": [
-        "plugins/harness/lib/harness_lib/pr_title.py",
-        "plugins/harness/skills/merge-commit-msg/commands/merge_commit_msg.py",
-        "plugins/harness/skills/merge-commit-msg/SKILL.md",
-        "tests/lib/test_pr_title.py",
-        "tests/skills/test_merge_commit_msg_squash.py"
-      ],
-      "blast_radius": {
-        "level": "M",
-        "reasoning": "pr_title.py is shared by merge-commit-msg and pr-sum's auto-title, so a rule change reaches both skills.",
-        "consumers": [
-          "plugins/harness/skills/merge-commit-msg/commands/merge_commit_msg.py",
-          "plugins/harness/scripts/pr_sum.py"
-        ]
-      },
-      "loe": {
-        "size": "S",
-        "reasoning": "Three new checks in one function, docstring and SKILL.md wording, and six test cases."
-      },
-      "impact": "dev_velocity",
-      "severity": 3,
-      "priority": {
-        "score": 1.9365,
-        "components": {
-          "impact_weight": 1.0,
-          "value": 3.0,
-          "loe_points": 2,
-          "blast_factor": 1.2,
-          "cost": 2.4,
-          "base_score": 1.9365,
-          "unblock_bonus": 0.0
-        }
-      },
-      "depends_on": [],
-      "unblocks": [],
-      "why_ranked": "Severity 3 refusal of plain titles that forces a retitle before every squash-merge, dev_velocity impact, S size."
-    },
-    {
       "id": "todo-66dd",
-      "rank": 5,
+      "rank": 4,
       "title": "review-local -a: keep fixers inside the captured range (waves builds the editable set from issue files) (#354)",
       "keyword": "review_waves",
       "kind": "bug",
@@ -401,7 +339,7 @@
     },
     {
       "id": "todo-h4c3",
-      "rank": 6,
+      "rank": 5,
       "title": "post-forcepush Step 6: replace the harness:baseless call with inline verification checks",
       "keyword": "post-forcepush",
       "kind": "skill",
@@ -461,7 +399,7 @@
     },
     {
       "id": "todo-7jb6",
-      "rank": 7,
+      "rank": 6,
       "title": "Contract test on SKILL.md size; decide on pr-review and pr-team over the limit",
       "kind": "test",
       "status": "NEEDS_DECISION",
@@ -515,7 +453,7 @@
     },
     {
       "id": "todo-7vfg",
-      "rank": 8,
+      "rank": 7,
       "title": "pr-team: let a Step 3 STOP re-dispatch CONSOLIDATE instead of re-running the reviewer fan-out",
       "keyword": "pr-team",
       "kind": "skill",
@@ -576,7 +514,7 @@
     },
     {
       "id": "todo-rst5",
-      "rank": 9,
+      "rank": 8,
       "title": "todo_sync add: accept catalog_entry_ids so a new item can cite a research entry (clears T4)",
       "kind": "feature",
       "status": "OPEN",
@@ -636,7 +574,7 @@
     },
     {
       "id": "todo-5rze",
-      "rank": 10,
+      "rank": 9,
       "title": "strap: refreeze review-local, stale since pr_review.py changed in 0ae8c1c (#239) and again in 757277a",
       "keyword": "strap",
       "kind": "skill",
@@ -701,7 +639,7 @@
     },
     {
       "id": "todo-67gw",
-      "rank": 11,
+      "rank": 10,
       "title": "plan.py relink writes the base and tag without checking anchors and sweeps at the new base",
       "kind": "bug",
       "status": "OPEN",
@@ -761,7 +699,7 @@
     },
     {
       "id": "todo-5qsm",
-      "rank": 12,
+      "rank": 11,
       "title": "strap relink keeps the bare 'pass --to REF' hint and writes a --to base without checking it",
       "kind": "bug",
       "status": "NEEDS_DECISION",
@@ -821,7 +759,7 @@
     },
     {
       "id": "todo-yu6v",
-      "rank": 13,
+      "rank": 12,
       "title": "Working refs: clear another branch's override (`/harness:working --clear --branch NAME`)",
       "kind": "feature",
       "status": "OPEN",
@@ -877,7 +815,7 @@
     },
     {
       "id": "todo-9yns",
-      "rank": 14,
+      "rank": 13,
       "title": "merge-commit-msg: big-PR route from local git and commit messages when a PR has over 50 commits",
       "keyword": "merge-commit-msg",
       "kind": "feature",
@@ -940,7 +878,7 @@
     },
     {
       "id": "todo-92yf",
-      "rank": 15,
+      "rank": 14,
       "title": "pr-review: session ends its turn after the Phase 3 summary instead of entering Phase 5",
       "keyword": "pr-review",
       "kind": "bug",
@@ -1001,7 +939,7 @@
     },
     {
       "id": "todo-g3zz",
-      "rank": 16,
+      "rank": 15,
       "title": "a-w attach drops a receipts plan's gitignored live.js, so the target's HTML PIP shows every item pending: rebuild live.js on attach and warn in plan.py check",
       "keyword": "plan_live",
       "kind": "bug",
@@ -1070,7 +1008,7 @@
     },
     {
       "id": "todo-8ywz",
-      "rank": 17,
+      "rank": 16,
       "title": "pr-review: stats headline counts machine-generated exclusions",
       "keyword": "pr-review",
       "kind": "feature",
@@ -1132,7 +1070,7 @@
     },
     {
       "id": "todo-2r6p",
-      "rank": 18,
+      "rank": 17,
       "title": "Narrow the PostToolUse Write|Edit|Bash hook that launches validate_pr_json_schema.py",
       "kind": "refactor",
       "status": "NEEDS_DECISION",
@@ -1191,7 +1129,7 @@
     },
     {
       "id": "todo-9a2b",
-      "rank": 19,
+      "rank": 18,
       "title": "pr-review -a: one pooled code refuter makes the Attack lane the critical path; balance code refuters against reviewer slots (#360)",
       "keyword": "review_adversarial",
       "kind": "refactor",
@@ -1255,7 +1193,7 @@
     },
     {
       "id": "todo-g99y",
-      "rank": 20,
+      "rank": 19,
       "title": "working-refs: merged or deleted branches keep their override segment, and a closed issue the open list dropped waits out the 24h recheck",
       "keyword": "working-refs",
       "kind": "feature",
@@ -1325,7 +1263,7 @@
     },
     {
       "id": "todo-57az",
-      "rank": 21,
+      "rank": 20,
       "title": "strap.py rename: do the name-made moves and the in-file name swap instead of leaving them to the developer (#352)",
       "keyword": "strap",
       "kind": "feature",
@@ -1391,7 +1329,7 @@
     },
     {
       "id": "todo-kj3z",
-      "rank": 22,
+      "rank": 21,
       "title": "branch-commit-msg: describe a two-ref range (merge base of REF1 and REF2 up to REF2)",
       "keyword": "branch-commit-msg",
       "kind": "feature",
@@ -1449,7 +1387,7 @@
     },
     {
       "id": "todo-4n8b",
-      "rank": 23,
+      "rank": 22,
       "title": "write-plan: add an inline (serial) execution path to replace executing-plans",
       "keyword": "write-plan",
       "kind": "skill",
@@ -1508,7 +1446,7 @@
     },
     {
       "id": "todo-9scx",
-      "rank": 24,
+      "rank": 23,
       "title": "Act on the context usage report: cheaper general-purpose subagents and harness skill cost",
       "keyword": "roast-my-code",
       "kind": "skill",
@@ -1568,7 +1506,7 @@
     },
     {
       "id": "todo-v55s",
-      "rank": 25,
+      "rank": 24,
       "title": "strap: let a scenario tree check out a throwaway branch so review-local scenarios get past capture",
       "keyword": "strap",
       "kind": "feature",
@@ -1628,7 +1566,7 @@
     },
     {
       "id": "todo-7x8f",
-      "rank": 26,
+      "rank": 25,
       "title": "branch-commit-msg: a regenerated project report (offlineTestReport.json) breaks the build instead of taking a canned message",
       "keyword": "branch-commit-msg",
       "kind": "bug",
@@ -1691,7 +1629,7 @@
     },
     {
       "id": "todo-2es9",
-      "rank": 27,
+      "rank": 26,
       "title": "pr-review: investigate why the roast slot is consistently the longest-running reviewer",
       "keyword": "pr-review",
       "kind": "skill",
@@ -1751,7 +1689,7 @@
     },
     {
       "id": "todo-dv6n",
-      "rank": 28,
+      "rank": 27,
       "title": "pr-reviewer: run without CLAUDE.md, carry project standards in the brief (review.standards)",
       "keyword": "pr-reviewer",
       "kind": "feature",
@@ -1816,7 +1754,7 @@
     },
     {
       "id": "todo-cwp3",
-      "rank": 29,
+      "rank": 28,
       "title": "pr-review: let history rewrites that touch only machine-generated exclusions pass Phase 4 without re-review",
       "keyword": "pr-review",
       "kind": "feature",
@@ -1876,7 +1814,7 @@
     },
     {
       "id": "todo-gv5k",
-      "rank": 30,
+      "rank": 29,
       "title": "todo_sync: add todo.companions so project files citing TODO ids are rewritten on every renumber",
       "keyword": "todo_sync",
       "kind": "feature",
@@ -1938,7 +1876,7 @@
     },
     {
       "id": "todo-kex8",
-      "rank": 31,
+      "rank": 30,
       "title": "pr-review: add an --adversarial (-a) flag and an adversarial-reviewer agent",
       "keyword": "pr-review",
       "kind": "feature",
@@ -2001,7 +1939,7 @@
     },
     {
       "id": "todo-jq3x",
-      "rank": 32,
+      "rank": 31,
       "title": "add-todo hook option: let a TODO item set a session /goal through a session-bookmark hook",
       "keyword": "add_todo",
       "kind": "feature",
@@ -2061,7 +1999,7 @@
     },
     {
       "id": "todo-cvm4",
-      "rank": 33,
+      "rank": 32,
       "title": "bin/ wrappers for plugin scripts (harness-plan first) and actor wording fixes in write-plan and the PIP template",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -2119,7 +2057,7 @@
     },
     {
       "id": "todo-e2jv",
-      "rank": 34,
+      "rank": 33,
       "title": "todo_sync snapshot: a catalog-only change still rewrites the tracked page and todo_live.js",
       "kind": "feature",
       "status": "OPEN",
@@ -2186,7 +2124,7 @@
     },
     {
       "id": "todo-af2e",
-      "rank": 35,
+      "rank": 34,
       "title": "Pydantic model for the TODO catalog item, with agent-facing read/write helpers",
       "keyword": "TodoCatalog",
       "kind": "feature",
@@ -2255,7 +2193,7 @@
     },
     {
       "id": "todo-7xjk",
-      "rank": 36,
+      "rank": 35,
       "title": "writing-docstrings -p relays every writer reply in full; the session reply is long and unreadable",
       "keyword": "writing-docstrings",
       "kind": "skill",
@@ -2314,7 +2252,7 @@
     },
     {
       "id": "todo-zes6",
-      "rank": 37,
+      "rank": 36,
       "title": "pr-team: add --adversarial (-a) to the orchestrator and fixer agents (follow-up to todo-kex8)",
       "keyword": "pr-team",
       "kind": "feature",
@@ -2374,7 +2312,7 @@
     },
     {
       "id": "todo-a2mb",
-      "rank": 38,
+      "rank": 37,
       "title": "Standing bookmark notes get skipped: re-inject turn-end notes each turn and settle their authority over the commit-message rule (#362)",
       "keyword": "session-bookmark",
       "kind": "feature",
@@ -2438,7 +2376,7 @@
     },
     {
       "id": "todo-e7ha",
-      "rank": 39,
+      "rank": 38,
       "title": "Review-response discipline for feedback outside a pr-review run (replaces receiving-code-review)",
       "kind": "skill",
       "status": "OPEN",
@@ -2493,7 +2431,7 @@
     },
     {
       "id": "todo-6mbt",
-      "rank": 40,
+      "rank": 39,
       "title": "strap scaffold: project SKILL.md template emits command and problem-line rules for skills with no API",
       "keyword": "strap_scaffold",
       "kind": "bug",
@@ -2544,7 +2482,7 @@
     },
     {
       "id": "todo-6g9h",
-      "rank": 41,
+      "rank": 40,
       "title": "Fix PR 266 review findings M6, M7, M12, M15, M16, M17 in the next write-plan strap round",
       "kind": "bug",
       "status": "OPEN",
@@ -2592,7 +2530,7 @@
     },
     {
       "id": "todo-nr8j",
-      "rank": 42,
+      "rank": 41,
       "title": "writer-switchgate mod: typed tools that carry agent payloads off the shell command line",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -2667,7 +2605,7 @@
     },
     {
       "id": "todo-x842",
-      "rank": 43,
+      "rank": 42,
       "title": "Replace finishing-a-development-branch with an end-of-branch checklist that routes d-w worktrees through a-w",
       "keyword": "end-of-branch",
       "kind": "skill",
@@ -2726,7 +2664,7 @@
     },
     {
       "id": "todo-q2gb",
-      "rank": 44,
+      "rank": 43,
       "title": "HARNESS_RULES: add a Skill check section (forcing rule, ordering, precedence, subagent exemption)",
       "keyword": "HARNESS_RULES",
       "kind": "skill",
@@ -2783,7 +2721,7 @@
     },
     {
       "id": "todo-d7ba",
-      "rank": 45,
+      "rank": 44,
       "title": "Repoint the executing-plans, subagent-driven-development and finishing-a-development-branch references to harness skills; fold the finishing facts in with a PROVENANCE row",
       "keyword": "superpowers-refs",
       "kind": "skill",
@@ -2851,7 +2789,7 @@
     },
     {
       "id": "todo-2jca",
-      "rank": 46,
+      "rank": 45,
       "title": "parallel2: per-lane implement-review-fix loop (status contract, reviewer templates, capped fix loop)",
       "keyword": "parallel2",
       "kind": "feature",
@@ -2913,7 +2851,7 @@
     },
     {
       "id": "todo-qhe6",
-      "rank": 47,
+      "rank": 46,
       "title": "PR-free review of a local BASE..HEAD range against a plan (replaces requesting-code-review)",
       "keyword": "pr-team-orchestrator",
       "kind": "feature",
@@ -2974,7 +2912,7 @@
     },
     {
       "id": "todo-x4np",
-      "rank": 48,
+      "rank": 47,
       "title": "write-plan: spec coverage, cross-item Produces/Consumes interfaces and a Review Focus",
       "keyword": "write-plan",
       "kind": "feature",
@@ -3036,7 +2974,7 @@
     },
     {
       "id": "todo-6hnd",
-      "rank": 49,
+      "rank": 48,
       "title": "fold-in-review: fold into pr-team runs and import a prior review JSON of the same PR",
       "keyword": "fold-in-review",
       "kind": "feature",
@@ -3104,7 +3042,7 @@
     },
     {
       "id": "todo-m86m",
-      "rank": 50,
+      "rank": 49,
       "title": "strap: pin judgment greens to the parts a scenario runner reads, so library and driver edits stop staling frozen specs",
       "keyword": "strap",
       "kind": "feature",
@@ -3181,7 +3119,7 @@
     },
     {
       "id": "todo-yuy7",
-      "rank": 51,
+      "rank": 50,
       "title": "TODO snapshot as one HTML page in the Snapshots folder, read from RepoToDo.json",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -3241,7 +3179,7 @@
     },
     {
       "id": "todo-tq3u",
-      "rank": 52,
+      "rank": 51,
       "title": "plan.py renumber: move a plan to a new id (files, ledger, seals, tags) in one driver command",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -3318,7 +3256,7 @@
     },
     {
       "id": "todo-ea49",
-      "rank": 53,
+      "rank": 52,
       "title": "harness: rebase-plan skill: plan and check restructures of existing branch commits, sharing branch-commit-msg piping",
       "keyword": "rebase-plan",
       "kind": "skill",
@@ -3380,7 +3318,7 @@
     },
     {
       "id": "todo-t7sw",
-      "rank": 54,
+      "rank": 53,
       "title": "Banner working-refs line: colors for the branch, TODO and plan link text",
       "keyword": "working-refs",
       "kind": "feature",
@@ -3440,7 +3378,7 @@
     },
     {
       "id": "todo-zj3h",
-      "rank": 55,
+      "rank": 54,
       "title": "Port test-driven-development with writing-good-tests.md, scoped to named test files",
       "keyword": "test-driven-development",
       "kind": "skill",
@@ -3503,7 +3441,7 @@
     },
     {
       "id": "todo-33h5",
-      "rank": 56,
+      "rank": 55,
       "title": "Spec-Sheet-Lite: a short goals brief to replace brainstorming spec sheets before write-plan",
       "keyword": "Spec-Sheet-Lite",
       "kind": "skill",
@@ -3563,7 +3501,7 @@
     },
     {
       "id": "todo-8wd7",
-      "rank": 57,
+      "rank": 56,
       "title": "Create the spec-me skill to replace the brainstorming session and its _spec.md",
       "kind": "skill",
       "status": "NEEDS_DECISION",
@@ -3624,7 +3562,7 @@
     },
     {
       "id": "todo-7sfy",
-      "rank": 58,
+      "rank": 57,
       "title": "Red/green spec-me against no skill and against brainstorming",
       "keyword": "strap",
       "kind": "test",
@@ -3683,7 +3621,7 @@
     },
     {
       "id": "todo-wnj3",
-      "rank": 59,
+      "rank": 58,
       "title": "bubble-memo: write a memo for any issue, not only a bubble in a PR-numbered review JSON",
       "keyword": "bubble-memo",
       "kind": "feature",
@@ -3742,7 +3680,7 @@
     },
     {
       "id": "todo-66qe",
-      "rank": 60,
+      "rank": 59,
       "title": "Strap recorder writes absolute machine paths into tracked SkillSpec rows",
       "keyword": "SkillSpec",
       "kind": "bug",
@@ -3796,7 +3734,7 @@
     },
     {
       "id": "todo-t72u",
-      "rank": 61,
+      "rank": 60,
       "title": "write-plan: ignore planned test files in consuming projects, not only here",
       "keyword": "write-plan",
       "kind": "skill",
@@ -3851,7 +3789,7 @@
     },
     {
       "id": "todo-3aye",
-      "rank": 62,
+      "rank": 61,
       "title": "pr-sum: side-by-side BEFORE/AFTER/[CHANGE] diagram format for level 2 and 3 Behavior sections",
       "keyword": "pr-sum",
       "kind": "skill",
@@ -3908,7 +3846,7 @@
     },
     {
       "id": "todo-stw6",
-      "rank": 63,
+      "rank": 62,
       "title": "Reference icon: wi-flood.svg from erikflowers/weather-icons, with license credit",
       "kind": "docs",
       "status": "NEEDS_DECISION",
@@ -3962,7 +3900,7 @@
     },
     {
       "id": "todo-e8y9",
-      "rank": 64,
+      "rank": 63,
       "title": "strap-debugging: standalone description trigger and no superpowers-lt references",
       "keyword": "strap-debugging",
       "kind": "skill",
@@ -4023,7 +3961,7 @@
     },
     {
       "id": "todo-mwy3",
-      "rank": 65,
+      "rank": 64,
       "title": "Decide on skill-trigger and behavior tests; add structure checks for every SKILL.md",
       "keyword": "skill-tests",
       "kind": "test",
@@ -4079,7 +4017,7 @@
     },
     {
       "id": "todo-n9ht",
-      "rank": 66,
+      "rank": 65,
       "title": "PowerShell shortcut functions for harness scripts (plan, todo_sync, ...)",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -4134,7 +4072,7 @@
     },
     {
       "id": "todo-hnp3",
-      "rank": 67,
+      "rank": 66,
       "title": "writing-docstrings B9: add a tier-line reply_lacks check for SC-10/SC-11",
       "kind": "test",
       "status": "OPEN",
@@ -4185,7 +4123,7 @@
     },
     {
       "id": "todo-5xr3",
-      "rank": 68,
+      "rank": 67,
       "title": "Port or drop brainstorming (design doc and approval gate before write-plan)",
       "kind": "skill",
       "status": "NEEDS_DECISION",
@@ -4242,7 +4180,7 @@
     },
     {
       "id": "todo-w2y3",
-      "rank": 69,
+      "rank": 68,
       "title": "Record a decision on diagnosing-superpowers: drop, or port as a session-forensics skill",
       "keyword": "diagnosing-superpowers",
       "kind": "skill",
@@ -4296,7 +4234,7 @@
     },
     {
       "id": "todo-n9jj",
-      "rank": 70,
+      "rank": 69,
       "title": "Decide on writing-skills (project-local port, skill-creator, or drop) and drop its test references",
       "keyword": "writing-skills",
       "kind": "skill",
@@ -4352,7 +4290,7 @@
     },
     {
       "id": "todo-y9er",
-      "rank": 71,
+      "rank": 70,
       "title": "Browser tab icon (favicon) for the harness HTML pages",
       "keyword": "plan_render_html",
       "kind": "feature",
@@ -4414,7 +4352,7 @@
     },
     {
       "id": "todo-9ne6",
-      "rank": 72,
+      "rank": 71,
       "title": "`write-plan`: declared data shapes, and an opt-in repo guard against untyped structures",
       "keyword": "write-plan",
       "kind": "feature",
@@ -4479,7 +4417,7 @@
     },
     {
       "id": "todo-8thf",
-      "rank": 73,
+      "rank": 72,
       "title": "Audit pr-review and parallel2 dispatch for shared fixtures and cross-improvements",
       "keyword": "parallel_lanes",
       "kind": "skill",
@@ -4538,7 +4476,7 @@
     },
     {
       "id": "todo-dx3b",
-      "rank": 74,
+      "rank": 73,
       "title": "Consolidate a-w attach test helpers into one _-prefixed module",
       "kind": "refactor",
       "status": "OPEN",
@@ -4593,7 +4531,7 @@
     },
     {
       "id": "todo-jt35",
-      "rank": 75,
+      "rank": 74,
       "title": "Config key for a per-project browser icon on the harness HTML pages",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -4653,7 +4591,7 @@
     },
     {
       "id": "todo-c7s9",
-      "rank": 76,
+      "rank": 75,
       "title": "Plan receipts: decide how an unplanned item is declared and recorded",
       "kind": "feature",
       "status": "NEEDS_DECISION",
@@ -4716,7 +4654,7 @@
     },
     {
       "id": "todo-3ckt",
-      "rank": 77,
+      "rank": 76,
       "title": "local-llm: run a Claude Code session against Ollama's Anthropic-compatible endpoint",
       "keyword": "local-llm",
       "kind": "docs",
@@ -4772,7 +4710,7 @@
     },
     {
       "id": "todo-nau4",
-      "rank": 78,
+      "rank": 77,
       "title": "writing-docstrings B10: prove the docstring-writer restyles numpy Parameters blocks to 'name: (type)  Description.'",
       "kind": "skill",
       "status": "OPEN",
@@ -4823,7 +4761,7 @@
     },
     {
       "id": "todo-j6tk",
-      "rank": 79,
+      "rank": 78,
       "title": "TODO catalog: record how deeply each item was researched (no research-level field in the item schema) (#356)",
       "keyword": "TodoCatalog",
       "kind": "feature",
@@ -4885,7 +4823,7 @@
     },
     {
       "id": "todo-8rcw",
-      "rank": 80,
+      "rank": 79,
       "title": "local-llm: driver that offloads text generation (commit messages, summaries) to a local Ollama model",
       "keyword": "local-llm",
       "kind": "feature",
@@ -4949,6 +4887,15 @@
   ],
   "trackers": [],
   "close_candidates": [
+    {
+      "number": 238,
+      "title": "merge-commit-msg: relax the squash title check to capitalized, not the branch name, no leading digits, no trailing separator",
+      "url": "https://github.com/t968rs/operator-straps/issues/238",
+      "current_state": "LIKELY_RESOLVED",
+      "evidence": "PR #373 (merged 2026-12-03, merge commit a4ccfab9; fix commits 6181a25a and 01f4e420) adds headline_defect to plugins/harness/lib/harness_lib/pr_title.py and the headline rule to merge_commit_msg.py capture, build and retitle: both modes refuse a title that is not capitalized, starts with a digit or ends in a separator (- _ : / . , ;); squash no longer requires Word(scope): summary, pr-sum keeps its conventional check. Covered in tests/lib/test_pr_title.py and tests/skills/test_merge_commit_msg_squash.py. The PR body says 'Closes #238 (todo-afq8)'; gh reports the issue CLOSED. todo-afq8 retired.",
+      "recommended_action": "None: already closed by PR #373 (merge commit a4ccfab9). Drop this entry once confirmed.",
+      "related_todo_ids": []
+    },
     {
       "number": 355,
       "title": "parallel2 setup refuses a detached HEAD even when the wave holds only read-only lanes",
@@ -5382,7 +5329,8 @@
     "todo-45fq",
     "todo-3a7c",
     "todo-m9mv",
-    "todo-e82z"
+    "todo-e82z",
+    "todo-afq8"
   ],
   "legacy_ids": {
     "migrated": "2026-11-09",
