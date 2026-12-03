@@ -1,0 +1,429 @@
+{
+  "schema_ref": "https://github.com/t968rs/operator-straps/plugins/harness/schemas/PR_REVIEW.schema.json",
+  "version": "2.3.0",
+  "pr": 373,
+  "pr_title": "Fix(harness): merge-commit-msg headline title rule in both modes",
+  "branch": "9027-merge-commit-msg-v5",
+  "base_branch": "main",
+  "base_sha": "300c82107188e7e64556e152df6b4672174f63ac",
+  "head_sha": "0f1ad5181c69747adacc3e5e73803d31a509ae48",
+  "review_date": "2026-12-02",
+  "verdict": "READY TO MERGE - 13 of 14 findings resolved, 1 bubbled",
+  "stats": {
+    "additions": 488,
+    "deletions": 101,
+    "files_changed": 19,
+    "source": {
+      "additions": 488,
+      "deletions": 101,
+      "files_changed": 19
+    }
+  },
+  "reviewers": [
+    "config (sonnet)",
+    "tests (opus)",
+    "runtime (opus)",
+    "docs (opus)",
+    "skill_package (opus)",
+    "roast (opus)"
+  ],
+  "scoped_review_files": [
+    "docs/_scratch/pr_review/0373/pr373_20261202T232941Z/findings/config.json",
+    "docs/_scratch/pr_review/0373/pr373_20261202T232941Z/findings/tests.json",
+    "docs/_scratch/pr_review/0373/pr373_20261202T232941Z/findings/runtime.json",
+    "docs/_scratch/pr_review/0373/pr373_20261202T232941Z/findings/docs.json",
+    "docs/_scratch/pr_review/0373/pr373_20261202T232941Z/findings/skill_package.json",
+    "docs/_scratch/pr_review/0373/pr373_20261202T232941Z/findings/roast.json"
+  ],
+  "bubbles": [
+    "M3"
+  ],
+  "strengths": [
+    "The schema's auto_title description no longer hard-codes the Word(scope): summary shape. It now says 'the skill's title check', which fits both skills: merge-commit-msg uses the headline rule and pr-sum uses the conventional rule.",
+    "The new wording matches the README auto_title key row and the README merge-commit-msg paragraph. The type (boolean) and the default (false in defaults.json) are unchanged, so config.py and the schema keep agreeing.",
+    "test_capture_names_the_failed_rule_in_both_modes loops all three headline defects over merge and squash, pinning the shared rule end to end through capture.",
+    "Retitle tests in the squash file run the real change_pr_title with only gh swapped; test_retitle_sets_a_plain_title fails if the driver regresses to the conventional rule, since PLAIN_TITLE has no Word(scope) shape.",
+    "test_a_branch_name_echo_is_named_before_the_digit pins the check order in title_defect, so a digit-led branch echo keeps the more useful defect.",
+    "test_squash_build_refuses_a_merge_subject_before_the_title_check was retargeted to LOWER_TITLE, a title that still fails, keeping the ordering assertion meaningful after the conventional rule left.",
+    "TestHeadlineRule covers every HEADLINE_SEPARATORS character and asserts the exact defect phrase, and test_problem_names_the_failed_rule checks the Conventional-Commit text is absent under the headline rule.",
+    "view_defect gives capture, retitle and build one headline check that does not depend on the mode, so the squash and merge paths can no longer drift apart on what a usable title is.",
+    "title_defect runs the empty, one-line and ASCII checks before headline_defect, so the str.isalpha/isupper calls only ever see ASCII and text[-1] never sees an empty string.",
+    "run_build still refuses a merge-form first line in squash mode before the title check, and its docstring was reworded to keep that ordering's reason accurate now that the title check no longer depends on the mode.",
+    "run_retitle passes conventional=False and headline=True explicitly, so the new title is checked by the same rule that refused the old one.",
+    "The r2.2 freeze ledger's blob ids for SKILL.md, merge_commit_msg.py, message_format.md and the contract test match the PR head exactly.",
+    "SKILL.md, message_format.md and the release note list the same separator set (`-`, `_`, `:`, `/`, `.`, `,`, `;`) as `HEADLINE_SEPARATORS`, and the README and the schema's `auto_title` description no longer name the retired rule.",
+    "New contract tests fail if the `Word(scope): summary` wording returns to SKILL.md or to the message_format.md Rules, or if a rule drops out; the shipped prose is pinned to the code.",
+    "The dropped_reason on B2 and B3 names the todo, the issue and the exact retired test node, so the spec history explains itself.",
+    "message_format.md gives one concrete example for each refusal (`1758 fixes`, the branch-name echo) and for each accepted form (plain and conventional).",
+    "`view_defect` gives capture, retitle and build one mode-independent predicate, so the three commands cannot drift on which titles they accept.",
+    "Both worked examples in message_format.md pass the new rule, including `[BUG] Worker pool crash on spawn`, because `headline_defect` checks the first letter rather than the first character.",
+    "SKILL.md, message_format.md, README and the module docstring all state the same three headline checks and the same separator set as `HEADLINE_SEPARATORS`, and each problem line names the failed rule.",
+    "`retitle` passes `conventional=False, headline=True` explicitly, so pr-sum keeps the conventional default of `change_pr_title` unchanged.",
+    "One predicate, view_defect, now feeds capture, build and retitle, so the squash flag no longer runs through check_title and title_defect, and the two modes cannot drift apart.",
+    "The headline checks run after the empty, one-line, ASCII and branch-name checks, and test_a_branch_name_echo_is_named_before_the_digit pins that order.",
+    "The new TestHeadlineTitle and TestChangePrTitleHeadline tests go through the real change_pr_title and fake only the gh subprocess, so they test behavior and not wiring.",
+    "The spec records are tidy: B2/B3 are dropped with named reasons, round 1 is relinked to 79cc481, and the r2.2 freeze blob ids match the head blobs of SKILL.md, the driver, message_format.md and the contract test.",
+    "The schema description, the README key table, SKILL.md, message_format.md, the release notes and the plugin.json bump (0.91.2, matching the v1.1.0 table) all move together."
+  ],
+  "issues": {
+    "critical": [],
+    "important": [
+      {
+        "id": "I1",
+        "name": "Headline rule refuses Word(scope): summary titles the docstring says pass, and pr-sum still accepts them",
+        "file": "plugins/harness/lib/harness_lib/pr_title.py",
+        "files": [
+          "plugins/harness/lib/harness_lib/pr_title.py",
+          "plugins/harness/skills/merge-commit-msg/commands/merge_commit_msg.py",
+          "plugins/harness/scripts/pr_sum.py",
+          "plugins/harness/skills/merge-commit-msg/SKILL.md",
+          "README.md",
+          "plugins/harness/skills/merge-commit-msg/message_format.md"
+        ],
+        "lines": "3-10,35-46,91-99",
+        "reviewer": "runtime, roast",
+        "both_reviewers": true,
+        "fix_kind": "judgment",
+        "summary": "The module docstring (pr_title.py:9) and merge_commit_msg.py:10-11 state that a Word(scope): summary title passes the headline rule. The conventional check behind that shape (commit_txt._SUBJECT, ^([A-Za-z]+)(?:\\(([^)]*)\\))?:\\s*(.*)$) accepts a lower-case type and any trailing character, but headline_defect (pr_title.py:41-45) refuses both: 'fix(harness): handle foo' fails as not capitalized and 'Fix(harness): handle foo.' fails on the trailing separator. pr-sum still checks titles with conventional=True only (scripts/pr_sum.py:299,305,319), so a title pr-sum accepts or writes through --auto-title can then be refused by merge-commit-msg capture and build. The docstring claim is false, and the two skills that share this module disagree on what a usable title is.\n\nAlso (roast): The old module docstring promised that a title change_pr_title writes 'heads either subject'; this PR deleted that line and the guarantee with it. pr-sum still checks and writes titles with conventional=True and no headline (plugins/harness/scripts/pr_sum.py:299,305,319), and subject_parts accepts any run of letters as the type, so pr-sum accepts and keeps `fix(workers): pool crash` or `Fix(workers): pool crash.`. merge-commit-msg then refuses both in either mode ('is not capitalized' / 'ends in the separator'). The same auto_title key is documented as consent for both skills (README.md:382-383), yet the pr-sum retitle can leave a title the merge step rejects. On top of that, SKILL.md:47, README.md:378-379, message_format.md Rules and pr_title.py:9 all say a Conventional-Commit title passes, and the canonical lower-case form (`feat: x`, `fix: x`) does not. Two skills share one title module and now disagree about what a good title is.\n\nAlso (runtime): The module docstring says change_pr_title 'applies the conventional rule unless its caller picks the headline rule', which reads as headline replacing conventional. The signature defaults conventional=True (pr_title.py:91), so change_pr_title(..., headline=True) applies both rules, and only a caller that also passes conventional=False (as merge_commit_msg.py:330 does) gets the headline rule alone. A future caller that follows the docstring gets a stricter check than it asked for.",
+        "fix": [
+          "Narrow the claim in both docstrings to what the code does, for example 'a capitalized Word(scope): summary title with no trailing separator passes it', and leave pr-sum on the conventional rule.",
+          "Have pr-sum apply both rules (title_defect(..., conventional=True, headline=True) at pr_sum.py:299,305,507 and change_pr_title(..., headline=True) at :319), so any title pr-sum accepts or writes also heads a merge-commit-msg subject, and keep the docstring claim.",
+          "In pr_sum.py, call title_defect(new, meta.head, conventional=True, headline=True) in auto_title_problems and change_pr_title(meta.number, new, repo, meta.head, headline=True) in apply_auto_title. pr-sum keeps its conventional check on existing titles, and the titles it writes also head merge-commit-msg's subject. Restore the 'heads either subject' sentence in the pr_title.py docstring.",
+          "If pr-sum must stay untouched, qualify the claim everywhere it appears: 'a capitalized Word(scope): summary title passes; a lower-case type such as fix: does not'. Do this in SKILL.md:47, README.md:378-379, message_format.md Rules and pr_title.py:9, and add a README note that a title pr-sum accepts can still fail merge-commit-msg.",
+          "Make the default follow the docstring: conventional: Optional[bool] = None, resolved as 'not headline' when None.",
+          "Reword the docstrings (pr_title.py:9-10 and 95-97) to say the conventional rule applies unless the caller passes conventional=False, and headline=True adds the headline rule."
+        ]
+      },
+      {
+        "id": "I3",
+        "name": "Auto-title guidance steers the agent into a title the new rule refuses",
+        "file": "plugins/harness/skills/merge-commit-msg/SKILL.md",
+        "files": [
+          "plugins/harness/skills/merge-commit-msg/SKILL.md",
+          "plugins/harness/skills/merge-commit-msg/commands/merge_commit_msg.py"
+        ],
+        "lines": "67-70,80",
+        "reviewer": "docs, skill_package, roast",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "SKILL.md Step 1 still tells the agent, under --auto-title, that the new title's prefix is the `Type(scope):` the branch's commit subjects use most. The plugin is generic, and many consuming projects write lower-case Conventional-Commit types (`feat(api):`, `fix:`). Copying that prefix gives a title whose first letter is lower-case, which `headline_defect` (pr_title.py:41-43) refuses, so `retitle` rejects the title its own skill told the agent to write. The driver hint in `retitle_lines` (merge_commit_msg.py:264-270) already says 'capitalized, with no leading digit and no trailing separator', so the skill and the driver now give the agent different instructions.\n\nAlso (skill_package): SKILL.md Step 1 (lines 68-70) still tells the agent to build the new title from the `Type(scope):` prefix the branch's commit subjects use most, and states none of the headline rule this PR introduces. A project whose commit subjects use lower-case types (`fix(x): ...`) gets a copied lower-case prefix, which `headline_defect` (pr_title.py:41-43) refuses as 'is not capitalized'; a summary ending in '.' is refused as a trailing separator. The same skill states at lines 45-47 that a Conventional-Commit prefix is not required, and the capture hint `retitle_lines` (merge_commit_msg.py:267-270) asks for a plain capitalized title with no prefix requirement, so the two instructions the agent reads disagree and the SKILL one can drive a refused-retitle loop.\n\nAlso (roast): The title rule no longer depends on the mode (view_defect is 'the same in both modes'), yet some text still ties acceptance to the mode. SKILL.md:67 ('a title the mode refuses') and SKILL.md:80 ('A title the mode accepts') do it. So do merge_commit_msg.py:26 ('a PR title the mode refuses') and the --auto-title help text, and the run_retitle refusal ('already heads the squash subject'). Readers will look for a squash-only rule that is gone.",
+        "fix": [
+          "Reword SKILL.md:69-70: the prefix is optional; when the branch's commit subjects use one, take the most common `Type(scope):` with its first letter upper-cased (`feat(api):` becomes `Feat(api):`); otherwise write a plain capitalized title. Either way the title has no leading digit and no trailing separator. Keep the string `Word(scope): summary` out, since the contract test bans it.",
+          "Drop the prefix sentence and point at the Step 1 title rule: a capitalized ASCII line from the Facts, Commits and Diff, with no leading digit and no trailing separator.",
+          "Rewrite SKILL.md lines 68-70 to: 'Write a new title from the Facts, Commits and Diff: one ASCII line that names what the PR changes, capitalized (`Fix`, not `fix`), with no leading digit and no trailing separator. A `Type(scope):` prefix the branch's commit subjects use (capitalized) fits but is not required.'",
+          "Keep the prefix guidance but add 'capitalize its first letter (`Fix`, not `fix`); no leading digit, no trailing separator' after the prefix sentence, and mirror the prefix suggestion in `retitle_lines` so capture and SKILL.md give the same instruction.",
+          "Replace 'the mode refuses/accepts' with 'the title rule refuses/accepts' in SKILL.md:67,80, the merge_commit_msg.py module docstring and the --auto-title help string. The run_retitle message can stay as written, since its subject text is still mode-specific."
+        ]
+      },
+      {
+        "id": "I4",
+        "name": "edits fixture now discards the rule kwargs, so the retitle call assertion cannot see the change this PR made",
+        "file": "tests/skills/test_merge_commit_msg_auto_title.py",
+        "lines": "65-70,130-138",
+        "reviewer": "roast, tests",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "The edits fixture stubs change_pr_title and records its call. It was widened to `lambda *args, **_rule: calls.append(args)` (test_merge_commit_msg_auto_title.py:69), which drops conventional=False and headline=True on the floor. test_retitle_sets_the_title_and_prints_the_squash_subject then asserts `edits == [(7, TITLE, root.resolve(), HEAD)]` (line 135). If run_retitle went back to `change_pr_title(pr, title, repo, head)` with the conventional default, this assertion would still pass. That part of the test is wiring against a stub: it checks that the stub was called, not what was decided. TestHeadlineTitle.test_retitle_sets_a_plain_title already covers the behavior through the real change_pr_title with only the gh subprocess faked. So the stubbed assertion adds nothing and only looks like coverage of the rule switch.\n\nAlso (tests): The edits fixture now swallows keyword arguments (lambda *args, **_rule: calls.append(args)), so TestRetitle's recorded calls no longer show which rule run_retitle picks (conventional=False, headline=True at merge_commit_msg.py:330). The rule is pinned only indirectly by test_retitle_sets_a_plain_title in the squash file; in this file a regression to the conventional rule would pass every edits-based test.",
+        "fix": [
+          "Record the kwargs (`calls.append((args, _rule))`) and assert `[((7, TITLE, root.resolve(), HEAD), {'conventional': False, 'headline': True})]` at line 135.",
+          "Replace the change_pr_title stub with the subprocess seam (`_gh_runs` from test_merge_commit_msg_squash.py) and assert the gh argv. The real rule then runs, and the tests become behavioral.",
+          "Record the keywords too (calls.append((args, rule))) and assert edits == [((7, TITLE, root.resolve(), HEAD), {\"conventional\": False, \"headline\": True})] in test_retitle_sets_the_title_and_prints_the_squash_subject."
+        ]
+      }
+    ],
+    "minor": [
+      {
+        "id": "M1",
+        "name": "'A Conventional-Commit title passes' is false for lower-case types",
+        "file": "README.md",
+        "files": [
+          "README.md",
+          "plugins/harness/skills/merge-commit-msg/SKILL.md",
+          "plugins/harness/skills/merge-commit-msg/commands/merge_commit_msg.py",
+          "plugins/harness/lib/harness_lib/pr_title.py",
+          "docs/RELEASES/v1.1.0.md"
+        ],
+        "lines": "377-379",
+        "reviewer": "docs",
+        "fix_kind": "mechanical",
+        "summary": "README, SKILL.md, the merge_commit_msg.py and pr_title.py docstrings and SkillSpec B6 all say a Conventional-Commit (`Word(scope): summary`) title passes the headline rule. `subject_parts` accepts any word of letters, and the common Conventional-Commit form uses lower-case types (`feat:`, `fix(x):`), which `headline_defect` refuses as not capitalized. Squash mode accepted those titles before this PR and merge mode accepted any shape. The docs present the change as a pure relaxation, but it also tightens both modes against lower-case conventional titles. The release note says both modes refuse an uncapitalized title, but it never says that lower-case conventional titles are among them.",
+        "fix": [
+          "Qualify each claim: 'a capitalized Conventional-Commit title (`Fix(workers): pool crash`) passes; a lower-case type (`feat:`, `fix(x):`) is refused as not capitalized'. Apply this at README.md:378-379, SKILL.md:47, merge_commit_msg.py:10-11 and pr_title.py:9. In docs/RELEASES/v1.1.0.md:228-232, add one clause saying lower-case Conventional-Commit titles, formerly accepted, are now refused in both modes."
+        ]
+      },
+      {
+        "id": "M2",
+        "name": "Release-note entry lacks its PR tag and the round-2 freeze",
+        "file": "docs/RELEASES/v1.1.0.md",
+        "lines": "228-234",
+        "reviewer": "docs",
+        "fix_kind": "mechanical",
+        "summary": "Line 5 of docs/RELEASES/v1.1.0.md says every change line is tagged with its PR number, and every other entry starts with `#NNN`. The new entry starts with a bare `Fix(harness):`. It also records only that the strap spec reopened as round 2. The other strap entries name the refreeze hash, and ledger r2.2-freeze.json froze round 2 at skill_hash `7c4005db1032`.",
+        "fix": [
+          "At v1.1.0.md:228, start the entry with `#373 Fix(harness): ...`. At line 234, append 'and froze at `7c4005db1032`' after the reopen clause."
+        ]
+      },
+      {
+        "id": "M3",
+        "name": "SkillSpec drops B2 and B3 whole and leaves B4's statement stale",
+        "file": "docs/plans/strap/merge-commit-msg/SkillSpec.json",
+        "lines": "50-129",
+        "reviewer": "docs",
+        "fix_kind": "judgment",
+        "summary": "B2 and B3 are each marked dropped because one node retired. The other nodes still pin live behavior: three in B2 (squash subject, `- Mode:` facts, the merge-mode line) and four in B3 (squash build subject and receipt, either exact subject without a flag, paraphrase rejection, the cross-mode flag hint). Round 2's B6-B9 do not carry them, so the spec no longer tracks squash-mode subject and build behavior as green. B4 still says `subject_parts` is 'the one Conventional-Commit subject parser the squash title check uses'. Merge-commit-msg no longer calls it, and only pr-sum's conventional rule does.",
+        "fix": [
+          "Add a round-2 behavior (B10) that carries the seven surviving B2 and B3 nodes as green, with statements that leave out the retired title rule. Reword B4's statement to name pr-sum's conventional title check as the caller.",
+          "When the strap tool allows it, amend B2 and B3 in place: remove the retired node and the title clause from each statement, and keep both green."
+        ]
+      },
+      {
+        "id": "M4",
+        "name": "A title with no letters gets a misleading capitalization defect",
+        "file": "plugins/harness/lib/harness_lib/pr_title.py",
+        "lines": "41-43",
+        "reviewer": "runtime",
+        "fix_kind": "mechanical",
+        "summary": "headline_defect falls back to '' when the title holds no letter (pr_title.py:41), so a title such as '#42 ?!' or '(-)' is reported as 'is not capitalized (its first letter is not upper-case)', even though it has no first letter. The refusal is correct; the reason sent to the developer and to the retitle hint is wrong.",
+        "fix": [
+          "Return a distinct phrase when first is empty, for example 'holds no letter', before the isupper check."
+        ]
+      },
+      {
+        "id": "M5",
+        "name": "title_problem docstring claims the line names the failed rule",
+        "file": "plugins/harness/lib/harness_lib/pr_title.py",
+        "lines": "75-88",
+        "reviewer": "runtime",
+        "fix_kind": "mechanical",
+        "summary": "The docstring now says the problem line names 'the failed rule' (pr_title.py:77), but the code is unchanged: it formats 'PR #N title T <defect>; <fix>' (line 88). A headline defect such as 'starts with a digit' or 'is not capitalized (...)' names the failed check, not the headline rule. The docstring promises more than the code delivers.",
+        "fix": [
+          "Drop 'the failed rule' from the docstring, or say 'the defect'.",
+          "Have title_problem name the rule (for example '(headline rule)' when headline is set) so the docstring holds."
+        ]
+      },
+      {
+        "id": "M6",
+        "name": "Mode-dependent title wording survives a mode-independent rule",
+        "file": "plugins/harness/skills/merge-commit-msg/commands/merge_commit_msg.py",
+        "files": [
+          "plugins/harness/skills/merge-commit-msg/commands/merge_commit_msg.py",
+          "plugins/harness/skills/merge-commit-msg/SKILL.md"
+        ],
+        "lines": "21,27,307,319,457,463",
+        "reviewer": "skill_package",
+        "fix_kind": "mechanical",
+        "summary": "The title rule is now the same in both modes (`view_defect`, merge_commit_msg.py:141-143), yet the docstrings, help strings and SKILL prose still speak of 'a title the mode refuses', 'cannot head the subject of the mode' and 'A title the mode accepts' (merge_commit_msg.py:21, 27, 307, 319, 457, 463; SKILL.md:67, 80-81). The wording is not wrong, but it implies a per-mode rule a reader will look for and not find.",
+        "fix": [
+          "Replace 'the mode refuses' / 'the mode accepts' / 'cannot head the subject of the mode' with 'the headline rule refuses' / 'passes the headline rule' / 'fails the headline rule' at the listed lines."
+        ]
+      },
+      {
+        "id": "M8",
+        "name": "Auto-title docstring and loose-title test still frame the rule as per mode",
+        "file": "tests/skills/test_merge_commit_msg_auto_title.py",
+        "lines": "1-6,117-121",
+        "reviewer": "tests, roast",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "The module docstring says --auto-title handles \"a PR title the mode refuses\" / one that \"cannot head the subject of the mode\", and test_merge_mode_keeps_a_loose_title checks LEGACY_TITLE only in merge mode, implying squash refuses it. Since this PR both modes apply the same headline rule (view_defect, merge_commit_msg.py:141-143) and LEGACY_TITLE passes in squash too (test_squash_build_without_a_flag_takes_a_plain_title).\n\nAlso (roast): test_merge_commit_msg_auto_title.py:117-121 shows merge mode keeping LEGACY_TITLE ('[BUG] Worker pool crash on spawn') as a 'loose' title, which only made sense while squash mode refused it. Now both modes accept it (test_merge_commit_msg_squash.py TestHeadlineTitle.test_squash_build_without_a_flag_takes_a_plain_title). The test's name and premise describe the retired rule.",
+        "fix": [
+          "Reword the docstring to \"a PR title the headline rule refuses\" and either rename the test to test_a_loose_title_passes_in_both_modes looping over () and (\"--squash\",), or drop the merge-mode wording from its name.",
+          "Rename it to test_a_usable_title_asks_for_no_rename and run it in both modes (loop over (), ('--squash',)), asserting no 'Title problem' line in either mode."
+        ]
+      },
+      {
+        "id": "M9",
+        "name": "Skill-contract docstring omits the headline title rule",
+        "file": "tests/skills/test_merge_commit_msg_skill_contract.py",
+        "lines": "1-8",
+        "reviewer": "tests",
+        "fix_kind": "mechanical",
+        "summary": "The module docstring lists every contract the file pins (stdin route, squash forms, --auto-title consent) but not the two new tests' contract: SKILL.md and the format card's Rules state the headline title rule and no longer name Word(scope).",
+        "fix": [
+          "Append a sentence: \"Both docs state the headline title rule (capitalized, no leading digit, no trailing separator) and no longer require the Word(scope): summary shape.\""
+        ]
+      },
+      {
+        "id": "M10",
+        "name": "No build test for a headline-only title refusal",
+        "file": "tests/skills/test_merge_commit_msg_squash.py",
+        "lines": "292-298",
+        "reviewer": "tests",
+        "fix_kind": "mechanical",
+        "summary": "The removed test_squash_subject_without_a_flag_still_needs_a_conventional_title was the build-path refusal case; its replacement covers only acceptance. No build test now feeds a title that fails only the headline rule (lower-case first letter, leading digit or trailing separator), so build's check_title(view, pr, offer_auto_title=False) path (merge_commit_msg.py:426) is untested for the new rule and for the hint without --auto-title.",
+        "fix": [
+          "Add a TestHeadlineTitle case that builds a matching subject for LOWER_TITLE (and a trailing-separator title) in both modes, asserting code 1, no TXT, the rule phrase in err and \"--auto-title\" not in err."
+        ]
+      },
+      {
+        "id": "M11",
+        "name": "Auto-title hint test passes on the defect fact, not the hint",
+        "file": "tests/skills/test_merge_commit_msg_squash.py",
+        "lines": "320-326",
+        "reviewer": "tests",
+        "fix_kind": "mechanical",
+        "summary": "test_auto_title_hint_states_the_headline_rule asserts \"capitalized\" in captured.out, but with title LOWER_TITLE the facts already hold \"- Title problem: is not capitalized (its first letter ...)\", so the \"capitalized\" half is satisfied by the defect line and cannot fail if retitle_lines (merge_commit_msg.py:264-270) dropped the word. \"leading digit\" is not checked at all, though the hint names all three rules.",
+        "fix": [
+          "Select the hint paragraph (the line starting \"The PR title cannot head the subject\") and assert \"capitalized\", \"leading digit\" and \"trailing separator\" in that line only."
+        ]
+      },
+      {
+        "id": "M12",
+        "name": "CONVENTIONAL problem text still says a squash commit needs Word(scope): summary",
+        "file": "plugins/harness/lib/harness_lib/pr_title.py",
+        "files": [
+          "plugins/harness/lib/harness_lib/pr_title.py",
+          "plugins/harness/skills/pr-sum/SKILL.md",
+          "README.md"
+        ],
+        "lines": "22-23",
+        "reviewer": "roast, skill_package, docs",
+        "both_reviewers": true,
+        "fix_kind": "mechanical",
+        "summary": "pr_title.py:22-23 still ends the CONVENTIONAL defect with ', which a squash commit needs'. This PR removed exactly that requirement from merge-commit-msg squash mode. pr-sum prints this phrase in its problem lines (pr_sum.py:305-308 and 507), so a pr-sum user is told the squash rule this PR retired. pr-sum SKILL.md:74 repeats it ('a title a squash commit cannot use'). It is a user-facing message that contradicts the same PR's rule, and the module's own docstring now calls this 'the conventional rule (pr-sum)'.\n\nAlso (skill_package): The CONVENTIONAL defect phrase (pr_title.py:22-23) ends 'which a squash commit needs', and pr-sum SKILL.md:74 calls a non-conventional title 'a title a squash commit cannot use'. After this PR, merge-commit-msg squash mode accepts a plain capitalized title (message_format.md:52-54, SKILL.md:47), so the squash justification now contradicts the skill that builds squash commits. The pr_title.py module docstring was updated in this PR; the constant beside it was not.\n\nAlso (docs): After this PR, merge-commit-msg squash mode takes plain titles. pr-sum's problem text still gives the conventional requirement as the reason: `CONVENTIONAL` in pr_title.py:22-23 ends 'which a squash commit needs', and pr-sum/SKILL.md:74 calls a non-conventional title 'a title a squash commit cannot use'. Both now state a false reason. The two skills share the `auto_title` key and now judge titles in opposite directions: pr-sum keeps `feat(x): y` and replaces `Decompose Skills Rewrite: Phases 1-3`, and merge-commit-msg does the reverse. Neither the README nor pr-sum's docs say so.",
+        "fix": [
+          "Drop ', which a squash commit needs' from CONVENTIONAL in pr_title.py:23, or reword it to ', which pr-sum's title check needs'. Replace 'a title a squash commit cannot use' in plugins/harness/skills/pr-sum/SKILL.md:74 with 'the shape pr-sum's title check needs'. No test asserts the clause (grep 'squash commit needs' finds only pr_title.py).",
+          "Change pr_title.py:23 to end '...a colon and a non-empty summary)' (drop ', which a squash commit needs'), or to ', which pr-sum requires'.",
+          "In pr-sum SKILL.md:74 replace 'a title a squash commit cannot use' with 'a title pr-sum refuses'.",
+          "Drop 'which a squash commit needs' from `CONVENTIONAL` (pr_title.py:22-23) and drop 'a title a squash commit cannot use' from pr-sum/SKILL.md:74. Add one README sentence near line 381 saying pr-sum keeps the `Word(scope): summary` rule while merge-commit-msg applies the headline rule, so one title can pass one skill and fail the other."
+        ]
+      }
+    ]
+  },
+  "bubble_up": [
+    {
+      "id": "M3",
+      "classification": "needs_follow_up",
+      "reason": "Round-2 SkillSpec is frozen and changes only via strap.py; carrying B2/B3 nodes as B10 and rewording B4 needs a strap reopen (round 3) on the developer's OK."
+    }
+  ],
+  "verification_log": {
+    "dispatch_time": {
+      "pr_metadata_check": {
+        "command": "gh pr view 373 --json number,title,headRefName,baseRefName,state,url,commits,headRefOid,mergeCommit --jq '{number, title, headRefName, baseRefName, state, url, headRefOid, mergeCommit: .mergeCommit.oid, commits_count: (.commits|length), first_sha: .commits[0].oid, last_sha: .commits[-1].oid}'",
+        "stdout": "{\"baseRefName\":\"main\",\"commits_count\":2,\"first_sha\":\"6181a25aba8470ae2238e50602bbb1028dfd1f09\",\"headRefName\":\"9027-merge-commit-msg-v5\",\"headRefOid\":\"0f1ad5181c69747adacc3e5e73803d31a509ae48\",\"last_sha\":\"0f1ad5181c69747adacc3e5e73803d31a509ae48\",\"mergeCommit\":null,\"number\":373,\"state\":\"OPEN\",\"title\":\"Fix(harness): merge-commit-msg headline title rule in both modes\",\"url\":\"https://github.com/t968rs/operator-straps/pull/373\"}\n",
+        "result": "OK (state=OPEN)"
+      },
+      "structural_guards_check": {
+        "applies": false,
+        "command": "",
+        "stdout_tail": "",
+        "result": "SKIPPED (no CICD/test-infra paths in PR)"
+      }
+    },
+    "pre_fix_time": {
+      "current_branch_check": {
+        "command": "git rev-parse --abbrev-ref HEAD",
+        "stdout": "9027-merge-commit-msg-v5",
+        "result": "OK"
+      },
+      "branch_match_check": {
+        "assertion": "CURRENT_BRANCH == headRefName",
+        "current_branch": "9027-merge-commit-msg-v5",
+        "head_ref_name": "9027-merge-commit-msg-v5",
+        "result": "OK (match)"
+      },
+      "clean_tree_check": {
+        "command": "git status --porcelain --untracked-files=all",
+        "stdout": "",
+        "filtered_stdout": "",
+        "exclusions_fixture": ".claude/pr_review_exclusions.json",
+        "result": "OK (empty after exclusions)"
+      },
+      "sha_ancestry_check": {
+        "base_sha": "6181a25aba8470ae2238e50602bbb1028dfd1f09",
+        "head_sha": "0f1ad5181c69747adacc3e5e73803d31a509ae48",
+        "base_ancestor_command": "git merge-base --is-ancestor 6181a25aba8470ae2238e50602bbb1028dfd1f09 HEAD",
+        "base_ancestor_exit": 0,
+        "head_ancestor_command": "git merge-base --is-ancestor 0f1ad5181c69747adacc3e5e73803d31a509ae48 HEAD",
+        "head_ancestor_exit": 0,
+        "result": "OK (both ancestors)"
+      },
+      "base_branch_recorded": {
+        "source": "gh pr view <PR> --json baseRefName --jq .baseRefName",
+        "value": "main",
+        "result": "OK (recorded; configured base)"
+      }
+    }
+  },
+  "post_review_resolutions": [
+    {
+      "id": "M1",
+      "status": "RESOLVED",
+      "date": "2026-12-02",
+      "evidence": "0f1ad518 (working-tree snapshot; developer commits) - README.md:377-381 qualifies the Conventional-Commit claim (capitalized form passes, lower-case type refused in both modes); pr_title.py module docstring qualified the same way. Other parts (SKILL.md, merge_commit_msg.py, v1.1.0.md) left to their fixer.; SKILL.md Step 1 and the merge_commit_msg.py module docstring now say a capitalized Conventional-Commit title (`Fix(workers): pool crash`) passes and a lower-case type (`feat:`, `fix(x):`) is refused as not capitalized; README, pr_title.py and the v1.1.0 release note are the other fixer's part.; docs/RELEASES/v1.1.0.md merge-commit-msg entry: added a clause that a capitalized Conventional-Commit title still passes and lower-case types (feat:, fix(x):), formerly accepted by squash mode, are now refused in both modes as not capitalized; README, SKILL.md, merge_commit_msg.py and pr_title.py are the other part's files"
+    },
+    {
+      "id": "M4",
+      "status": "RESOLVED",
+      "date": "2026-12-02",
+      "evidence": "0f1ad518 (working-tree snapshot; developer commits) - pr_title.py headline_defect returns 'holds no letter' when the title has no alphabetic character, before the isupper check."
+    },
+    {
+      "id": "M5",
+      "status": "RESOLVED",
+      "date": "2026-12-02",
+      "evidence": "0f1ad518 (working-tree snapshot; developer commits) - pr_title.py title_problem docstring now says 'the defect' instead of 'the failed rule'."
+    },
+    {
+      "id": "M12",
+      "status": "RESOLVED",
+      "date": "2026-12-02",
+      "evidence": "0f1ad518 (working-tree snapshot; developer commits) - pr_title.py CONVENTIONAL drops ', which a squash commit needs'; README.md capture paragraph adds that pr-sum keeps the Word(scope): summary rule while merge-commit-msg applies the headline rule. pr-sum SKILL.md:74 is in the other part and left to its fixer.; plugins/harness/skills/pr-sum/SKILL.md:74: replaced 'a title a squash commit cannot use' with 'a title pr-sum refuses'; pr_title.py CONVENTIONAL and README are the other part's files"
+    },
+    {
+      "id": "M6",
+      "status": "RESOLVED",
+      "date": "2026-12-02",
+      "evidence": "0f1ad518 (working-tree snapshot; developer commits) - Replaced 'the mode refuses/accepts' and 'cannot head the subject of the mode' with headline-rule wording in merge_commit_msg.py (module help, capture/retitle docstrings, run_capture, run_retitle, retitle and --auto-title help, retitle_lines hint) and SKILL.md lines 67 and 80."
+    },
+    {
+      "id": "I3",
+      "status": "RESOLVED",
+      "date": "2026-12-02",
+      "evidence": "0f1ad518 (working-tree snapshot; developer commits) - SKILL.md Step 1 now states the headline rule (one ASCII line, capitalized, no leading digit, no trailing separator); the Type(scope) prefix is optional and, when used, its first letter is upper-cased (`feat(api):` becomes `Feat(api):`). Mode wording at SKILL.md:67/80 and the --auto-title help text moved to the headline rule; run_retitle's squash-subject message is unchanged."
+    },
+    {
+      "id": "M8",
+      "status": "RESOLVED",
+      "date": "2026-12-02",
+      "evidence": "0f1ad518 (working-tree snapshot; developer commits) - Reworded the module docstring to the headline rule (no 'mode' wording); renamed test_merge_mode_keeps_a_loose_title to test_a_loose_title_passes_in_both_modes, parametrized over merge and squash, asserting no Title problem line and no placeholder fence"
+    },
+    {
+      "id": "I4",
+      "status": "RESOLVED",
+      "date": "2026-12-02",
+      "evidence": "0f1ad518 (working-tree snapshot; developer commits) - edits fixture now records (positional args, rule keywords) and test_retitle_sets_the_title_and_prints_the_squash_subject asserts conventional=False, headline=True on the change_pr_title call"
+    },
+    {
+      "id": "M10",
+      "status": "RESOLVED",
+      "date": "2026-12-02",
+      "evidence": "0f1ad518 (working-tree snapshot; developer commits) - Added test_build_refuses_a_headline_defect_without_the_flag to TestHeadlineTitle, parametrized over lower-case, leading-digit and trailing-separator titles in both modes: asserts code 1, no TXT, the rule phrase in err and no --auto-title in err"
+    },
+    {
+      "id": "M11",
+      "status": "RESOLVED",
+      "date": "2026-12-02",
+      "evidence": "0f1ad518 (working-tree snapshot; developer commits) - test_auto_title_hint_states_the_headline_rule now selects the 'The PR title cannot head the subject' line and asserts capitalized, leading digit and trailing separator within that line"
+    },
+    {
+      "id": "M2",
+      "status": "RESOLVED",
+      "date": "2026-12-02",
+      "evidence": "0f1ad518 (working-tree snapshot; developer commits) - docs/RELEASES/v1.1.0.md merge-commit-msg entry: prefixed with #373 and appended 'and froze at `7c4005db1032`' after the round-2 reopen clause"
+    },
+    {
+      "id": "M9",
+      "status": "RESOLVED",
+      "date": "2026-12-02",
+      "evidence": "0f1ad518 (working-tree snapshot; developer commits) - tests/skills/test_merge_commit_msg_skill_contract.py module docstring: appended a sentence stating both docs pin the headline title rule and no longer require the Word(scope): summary shape"
+    },
+    {
+      "id": "I1",
+      "status": "RESOLVED",
+      "date": "2026-12-02",
+      "evidence": "0f1ad518 (working-tree snapshot; developer commits) - Narrowed the claim, leaving pr-sum on the conventional rule: pr_title.py module docstring now says a capitalized Word(scope): summary title with no trailing separator passes the headline rule, notes that a title pr-sum accepts can still fail it, and says change_pr_title applies the conventional rule unless conventional=False with headline=True adding the headline rule (the change_pr_title docstring now says the same); message_format.md Rules now qualifies the Conventional-Commit pass as capitalized-only and says a lower-case type is refused though pr-sum accepts it. Cited files: merge_commit_msg.py:9-12, SKILL.md:45-47 and README.md:378-381 already carry the qualification (capitalized, no trailing separator, lower-case type refused; README also notes pr-sum keeps the Word(scope): summary rule); pr_sum.py stays on the conventional rule under this option."
+    }
+  ]
+}
